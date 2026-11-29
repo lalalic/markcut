@@ -145,3 +145,20 @@ describe('caller-selected CLI profiles',()=>{
  });
 
 });
+
+describe('Vision profile prompt inheritance',()=>{
+ it('merges inherited prompts, file overrides and explicit CLI overrides without changing CLI templates',()=>{
+  const d=fixture();
+  writeFileSync(join(d,'parent.json'),JSON.stringify({prompts:{'image-perception':'parent image','video-perception':'parent video'}}));
+  writeFileSync(join(d,'child.json'),JSON.stringify({extends:'./parent.json',prompts:{'video-perception':'child video'}}));
+  writeFileSync(join(d,'override.md'),'## video-perception\n\n~~~md\nfile video\n~~~\n');
+  const runVision=(more:string[])=>run(d,['vision','--profile','child.json','--show-prompts',...more]);
+  expect(runVision([])).toContain('parent image');
+  expect(runVision([])).toContain('child video');
+  expect(runVision(['--prompts-file','override.md'])).toContain('file video');
+  expect(runVision(['--prompts-file','override.md','--video-perception','explicit video'])).toContain('explicit video');
+  expect(runVision(['--video-perception','explicit video'])).toContain('parent image');
+  writeFileSync(join(d,'bad.json'),JSON.stringify({prompts:{'typo':'not a prompt'}}));
+  expect(spawnSync(process.execPath,[bin,'vision','--profile','bad.json','--show-prompts'],{cwd:d,env,encoding:'utf8'}).status).not.toBe(0);
+ });
+});

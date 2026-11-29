@@ -36,7 +36,9 @@ it('generic --vtt/--itt plus --agent uses the existing STT→semantic segment wo
     'const prompt=args[args.indexOf("--prompt")+1];',
     'const sample=args.includes("--sample-interval")?args[args.indexOf("--sample-interval")+1]:null;',
     'if(sample && sample!=="2")process.exit(14);',
-    'console.log("Recognized landscape from WebHelm-style ITT/VTT hook. " + prompt.slice(0,60));',
+    'const input=args[args.indexOf("--input")+1];',
+    'if(input.includes("_seg_")){const {execFileSync}=await import("node:child_process");if(!execFileSync("ffprobe",["-v","error","-select_streams","a:0","-show_entries","stream=index","-of","csv=p=0",input],{encoding:"utf8"}).trim())process.exit(21);if(!prompt.includes("Original source interval:"))process.exit(22);}',
+    'console.log("Recognized landscape from WebHelm-style ITT/VTT hook. " + prompt.slice(0,60)+" "+ "a".repeat(700)+" END_EVIDENCE");',
   ].join('\n'));
   writeFileSync(semantic,[
     'const args=process.argv.slice(2);',
@@ -62,8 +64,11 @@ it('generic --vtt/--itt plus --agent uses the existing STT→semantic segment wo
   expect(meta['photo.png'].perception.desc).toContain('Recognized landscape');
   expect(meta['clip.mp4'].perception.subtitle).toBe('clip.vtt');
   expect(meta['clip.mp4'].perception.desc).toContain('Recognized landscape');
+  expect(meta['clip.mp4'].perception.desc).toContain('END_EVIDENCE');
+  expect(meta['clip.mp4'].perception.speechStatus).toBe('supplied');
   expect(Object.keys(meta['clip.mp4'].perception.segments)).toEqual(['0to2000','2000to4000']);
-  expect(meta['clip.mp4'].perception.segments['0to2000'].vision).toContain('Recognized landscape');
+  expect(meta['clip.mp4'].perception.segments['0to2000'].vision).toContain('END_EVIDENCE');
+  expect(meta['clip.mp4'].perception.segments['0to2000'].subtitle).toContain('骑行刚开始');
   expect(meta['clip.mp4'].perception.segments['2000to4000'].instructions).toEqual([
     {utterance:'嘿 Neo，这里是一个重要镜头',intent:'emphasize later',time_seconds:2.2,confidence:'high'},
   ]);

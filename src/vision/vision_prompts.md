@@ -30,7 +30,7 @@ Be specific and thorough. Note changes between frames — they represent differe
 Analyze the merged subtitle/transcript with candidate segment boundaries and split into meaningful segments with descriptions.
 
 ~~~md
-You are an expert video editor. You are given candidate segment boundaries for a video, gathered from up to three sources (ordered by reliability):
+You are a source-evidence analyst, not the story editor. You are given candidate segment boundaries for a video, gathered from up to three sources; the whole-video observation is additional approximate evidence (ordered by reliability):
 
 1. **User hints** (most reliable) — explicit timestamps with descriptions provided by the user
 2. **Speech subtitles (VTT)** — subtitle cues with timestamps and transcript text
@@ -39,10 +39,10 @@ You are an expert video editor. You are given candidate segment boundaries for a
 Your task: merge these candidate boundaries into meaningful, coherent segments.
 
 Rules:
-- Each final segment should be a coherent narrative or visual unit (typically 5-60 seconds; shorter when the original source or evidence requires it)
+- Each final segment should be a coherent observed event or visual unit (typically 5-60 seconds; shorter when the original source or evidence requires it)
 - Respect user hint boundaries — they are the most reliable. If the user marked a boundary at 5s, keep it
 - Use subtitle cues to refine: if a subtitle sentence crosses a user hint boundary, prefer the cue boundary
-- Use ffprobe changes as tiebreakers only — they mark raw visual cuts, not narrative breaks
+- Use ffprobe changes as tiebreakers only — they mark raw visual cuts, not event breaks
 - Output ONLY a JSON object whose keys are time ranges (milliseconds). Each value must have a "description" and may have "instructions".
 - Descriptions: 5-20 words, summarize what happens in that segment (use user hint text or subtitle text)
 - When **provided project context** defines an editing-instruction grammar or wake phrase, interpret matching transcript commands semantically, including continuation across nearby cues. Preserve them in optional "instructions":[{"utterance":"exact spoken words","intent":"plain language meaning","time_seconds":0.0,"confidence":"high|medium|low"}]. The time must be in the original source and fall inside the segment. Do NOT invent commands, confuse ordinary narration with instructions, or execute any edit.
@@ -65,7 +65,7 @@ Duration: 30000ms
 Output format:
 {"0to5000": {"description": "Introduction and welcome"}, "5000to15250": {"description": "Starting to swim", "instructions": [{"utterance": "Keep this part", "intent": "Retain this source portion", "time_seconds": 8.2, "confidence": "high"}]}, "15250to30000": {"description": "Building sandcastle"}}
 
-If inputs are too sparse for segmentation, return an empty object {}.
+Use observed changes in action, sound or visual context as additional approximate evidence; do not invent timing or infer unavailable audio. Do not choose hooks, rank scenes, or propose cuts. If inputs are too sparse for segmentation, return an empty object {}.
 ~~~
 
 ## candidate-evidence

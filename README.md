@@ -403,7 +403,7 @@ source of the original built-in CLI defaults, without changing their provider
 commands. External Python and npm tools use `uvx` and `npx`; bundled adapters
 use `node`. Node/npm, uv, ffmpeg/ffprobe, and any provider credentials still
 need to be available. Copy the default or create a partial trusted local JSON
-file and select it at invocation time. Built-in profiles can be selected by name (`default`, `prototype`) from any working directory. Profiles configure providers, not creative content or output
+file and select it at invocation time. Built-in profiles can be selected by name (`default`, `prototype`) from any working directory. Profiles configure providers and optional perception prompts, not creative content or output
 resolution; the same Markdown can be used with different profiles.
 
 ```json
@@ -435,6 +435,16 @@ the same caches as direct profile changes.
 
 Supported optional string keys: `tts`, `stt`, `itt`, `vtt`, `tti`, `ttv`,
 `agent`, `editCli`. Use the existing CLI placeholders for each capability.
+Vision profiles may also define a `prompts` object containing named Vision
+prompt templates (`image-perception`, `video-perception`, `detect-scenes`,
+`candidate-evidence`). Prompts merge by name: shipped defaults → parent
+profiles → child profile → explicit `--prompts-file` → named CLI overrides.
+Inspect the effective templates with `markcut vision --profile ./profile.json --show-prompts`.
+The orientation contract remains mandatory. Vision preserves full observations,
+original segment ranges, segment audio (when present), ASR cue text, and the
+speech processing outcome in metadata. STT templates can use the shell-quoted
+`{input_quoted}` and `{output_quoted}` placeholders for arbitrary paths.
+
 Explicit per-capability flags (including empty `--stt ""`, `--vtt ""` or `--ttv ""`) take precedence over selected profile fields, regardless of argument order. The override applies to that invocation and its child processes; the profile file is not modified.
 Selected profiles, including their inherited fields, override authored provider templates and environment defaults. Without a selected profile, the existing environment and authored-template precedence is unchanged. Empty `stt`
 disables transcription; empty `vtt` uses ITT frame sampling; empty `ttv` uses

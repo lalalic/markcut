@@ -32,7 +32,7 @@ function validateTemplate(key,value) {
 // Profiles are trusted local executable configuration, never media inputs.
 // Parent file paths are relative to their declaring file; canonical paths
 // detect cycles even through symlinks. Return only effective template fields.
-export function readCliProfile(reference) {
+export function readProfile(reference) {
   if (!reference) return {};
   const seen = new Set();
   const root = realpathSync(DEFAULT_PROFILE_PATH);
@@ -47,7 +47,10 @@ export function readCliProfile(reference) {
     catch (error) { throw new Error(`Invalid Markcut profile ${path}: ${error.message}`); }
     if (!profile || typeof profile !== 'object' || Array.isArray(profile))
       throw new Error(`Markcut profile must be a JSON object: ${path}`);
-    const {extends: parent, ...fields}=profile;
+    const {extends: parent, prompts, ...fields}=profile;
+    if (Object.hasOwn(profile,'prompts') && (!prompts || typeof prompts !== 'object' || Array.isArray(prompts) ||
+      Object.entries(prompts).some(([key,value])=>!['image-perception','video-perception','detect-scenes','candidate-evidence'].includes(key)||typeof value!=='string'||!value.trim())))
+      throw new Error(`Invalid Markcut profile prompts: ${path}`);
     for (const [key,value] of Object.entries(fields)) {
       if (!CLI_PROFILE_KEYS.includes(key) || typeof value !== 'string' || (!value.trim() && !(value === '' && OPTIONAL_EMPTY.has(key))))
         throw new Error(`Invalid Markcut profile field: ${key} (${path})`);
@@ -55,12 +58,18 @@ export function readCliProfile(reference) {
     const inherited=Object.hasOwn(profile,'extends')
       ? load(resolveProfileReference(parent,dirname(canonical)))
       : canonical === root ? {} : load(root);
-    const effective={...inherited,...fields};
+    const effective={...inherited,...fields,...(inherited.prompts||prompts ? {prompts:{...inherited.prompts,...prompts}} : {})};
     if (canonical === root && CLI_PROFILE_KEYS.some(key=>!Object.hasOwn(effective,key)))
       throw new Error(`Incomplete Markcut default profile: ${path}`);
     return effective;
   };
   return load(resolveProfileReference(reference));
+}
+
+// Keep the historical template-only API for render/config callers.
+export function readCliProfile(reference) {
+  const {prompts,...templates}=readProfile(reference);
+  return templates;
 }
 
 // Resolve relative to the original caller, before subprocesses change cwd.

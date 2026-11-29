@@ -50,11 +50,11 @@ import { fileURLToPath } from "node:url";
 import {
   IMAGE_EXTS, VIDEO_EXTS,
   MAX_IMAGE_DIMENSION, MAX_VIDEO_DURATION, MAX_VIDEO_DIMENSION,
-  DEFAULT_ITT_CLI, DEFAULT_VTT_SAMPLE_INTERVAL, DEFAULT_VTT_CLI, DEFAULT_STT_CLI, DEFAULT_AGENT_CLI, PROFILE_CACHE_KEY,
+  DEFAULT_ITT_CLI, DEFAULT_VTT_SAMPLE_INTERVAL, DEFAULT_VTT_CLI, DEFAULT_STT_CLI, DEFAULT_AGENT_CLI, PROFILE_CACHE_KEY, PROFILE_PATH,
 } from "../config.mjs";
 import { runCandidateVision } from "./candidate.mjs";
 import { orientationInstructions, correctOrientations } from "./orientation.mjs";
-import { extractProfileArgument } from "../cli-profile.mjs";
+import { extractProfileArgument, readProfile } from "../cli-profile.mjs";
 
 // ── Paths ─────────────────────────────────────────────────────────────────
 
@@ -64,6 +64,7 @@ const __dirname = dirname(__filename);
 // ── Constants ─────────────────────────────────────────────────────────────
 
 const PROMPTS_FILE = join(__dirname, "vision_prompts.md");
+const visionProfile = PROFILE_PATH ? basename(PROFILE_PATH, ".json") : null;
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -150,11 +151,7 @@ function loadPrompts(filePath) {
 }
 
 function substituteTemplate(tmpl, vars) {
-  let result = tmpl;
-  for (const [key, value] of Object.entries(vars)) {
-    result = result.replace(new RegExp(`\\{${key}\\}`, "g"), String(value));
-  }
-  return result;
+  return tmpl.replace(/\{([a-z_]+)\}/g, (match,key)=>Object.hasOwn(vars,key) ? String(vars[key]) : match);
 }
 
 function getPrompt(prompts, name) {
@@ -435,17 +432,8 @@ function runVTT(videoPath, promptText, vttCli, ittCli, sampleInterval = DEFAULT_
       input: shQuote(videoPath), prompt: promptText, prompt_quoted: shQuote(promptText),
       sample_interval: String(sampleInterval),
     }); return run(cmd, { timeout: 0 }).trim(); };
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try { return tryRun(); } catch (e) {
-        const msg = e.message || "";
-        if (attempt === 0 && msg.includes("Cannot open video") || msg.includes("moov atom not found")) {
-          emitWarn(`  Corrupted video file, removing and retrying...`);
-          try { rmSync(videoPath, { force: true }); } catch {} continue;
-        }
-        throw new Error(`VTT failed for ${basename(videoPath)}: ${msg}`);
-      }
-    }
-    return "";
+    try { return tryRun(); }
+    catch (e) { throw new Error(`VTT failed for ${basename(videoPath)}: ${e.message}`); }
   }
   let extracted;
   try { extracted = extractVideoFrames(videoPath, sampleInterval); }
@@ -476,22 +464,27 @@ function runSTT(videoPath, normDir, sttCli) {
   const mediaDir = dirname(videoPath);
   const audioPath = join(normDir, `${base}_audio.mp3`);
   const vttPath = join(mediaDir, `${base}.vtt`);
-  if (existsSync(vttPath)) return `${base}.vtt`; // supplied transcript remains authoritative
-  if (!sttCli) return null;
+  if (existsSync(vttPath)) return {subtitle:`${base}.vtt`,speechStatus:"supplied"}; // supplied transcript remains authoritative
+  if (!sttCli) return {subtitle:null,speechStatus:"disabled"};
   const profileVtt = PROFILE_CACHE_KEY ? join(normDir, `${base}-${perceptionCacheKey(videoPath, sttCli, "stt")}.vtt`) : vttPath;
   const subtitlePath = PROFILE_CACHE_KEY ? `.normalized/${basename(profileVtt)}` : `${base}.vtt`;
-  if (existsSync(profileVtt)) return subtitlePath;
+  if (existsSync(profileVtt)) return {subtitle:subtitlePath,speechStatus:"transcribed"};
 
-  try { run(`ffmpeg -y -i ${shQuote(videoPath)} -vn -acodec libmp3lame -q:a 2 ${shQuote(audioPath)}`, { timeout: 300_000 }); }
-  catch (e) { emitWarn(`Audio extraction failed for ${base}: ${e.message}`); return null; }
+  try {
+    const audioStreams = run(`ffprobe -v error -select_streams a:0 -show_entries stream=index -of csv=p=0 ${shQuote(videoPath)}`).trim();
+    if (!audioStreams) return {subtitle:null,speechStatus:"no-audio"};
+    run(`ffmpeg -y -i ${shQuote(videoPath)} -vn -acodec libmp3lame -q:a 2 ${shQuote(audioPath)}`, { timeout: 300_000 });
+  }
+  catch (e) { emitWarn(`Audio extraction failed for ${base}: ${e.message}`); return {subtitle:null,speechStatus:"failed"}; }
 
   const tmpl = sttCli || DEFAULT_STT_CLI;
-  const cmd = substituteTemplate(tmpl, { input: audioPath, output: normDir });
-  try { run(cmd, { timeout: 600_000 }); } catch (e) { emitWarn(`STT failed for ${base}: ${e.message}`); return null; }
+  const cmd = substituteTemplate(tmpl, { input: audioPath, output: normDir, input_quoted: shQuote(audioPath), output_quoted: shQuote(normDir) });
+  rmSync(join(normDir, `${base}_audio.vtt`), {force:true});
+  try { run(cmd, { timeout: 600_000 }); } catch (e) { emitWarn(`STT failed for ${base}: ${e.message}`); return {subtitle:null,speechStatus:"failed"}; }
 
   const whisperVtt = join(normDir, `${base}_audio.vtt`);
   if (existsSync(whisperVtt)) renameSync(whisperVtt, profileVtt);
-  return existsSync(profileVtt) ? subtitlePath : null;
+  return existsSync(profileVtt) ? {subtitle:subtitlePath,speechStatus:"transcribed"} : {subtitle:null,speechStatus:"failed"};
 }
 
 function parseVTT(vttPath) {
@@ -593,7 +586,7 @@ function extractRawText(text) {
   let result = respLines.join("\n").trim();
   result = result.replace(/\n={3,}[\s\S]*$/, "").trim();
   result = result.replace(/^```(?:json)?\s*\n?/i, "").replace(/\n?```\s*$/i, "").trim();
-  return result;
+  return result || (!seenAssistant ? text.trim() : "");
 }
 
 function stripThinkBlocks(text) {
@@ -768,7 +761,7 @@ function analyzeImage(imagePath, normPath, prompts, context = "", userHint = "",
   const parsed = looseJSONParse(raw);
   const rawText = stripThinkBlocks(extractRawText(raw));
   return normalizePerception({
-    desc: rawText.slice(0, 500) || parsed?.desc || raw.slice(0, 500),
+    desc: (typeof parsed?.desc === "string" ? parsed.desc : rawText).trim(),
   });
 }
 
@@ -841,10 +834,8 @@ function extractOriginalSegment(original, output, startSec, durationSec) {
     throw new Error("Invalid source segment range");
   }
   const clipFilter = "scale='min(360,iw)':'min(360,ih)':force_original_aspect_ratio=decrease,pad='ceil(iw/2)*2':'ceil(ih/2)*2':-1:-1";
-  if (!existsSync(output) || getVideoDuration(output) <= 0) {
-    try { rmSync(output, { force: true }); } catch {}
-    run(`ffmpeg -y -i ${shQuote(original)} -ss ${startSec} -t ${durationSec} -map_metadata -1 -map_chapters -1 -vf ${shQuote(clipFilter)} -c:v libx264 -preset fast -crf 28 -an -fflags +genpts ${shQuote(output)}`, { timeout: 120_000 });
-  }
+  try { rmSync(output, { force: true }); } catch {}
+  run(`ffmpeg -y -i ${shQuote(original)} -ss ${startSec} -t ${durationSec} -map_metadata -1 -map_chapters -1 -vf ${shQuote(clipFilter)} -map 0:v:0 -map 0:a:0? -c:v libx264 -preset fast -crf 28 -c:a aac -b:a 64k -fflags +genpts ${shQuote(output)}`, { timeout: 120_000 });
   const actualDuration = getVideoDuration(output);
   if (!Number.isFinite(actualDuration) || actualDuration <= 0) {
     try { rmSync(output, { force: true }); } catch {}
@@ -866,15 +857,16 @@ function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "", userH
   const descRaw = runVTT(normInfo.path, descPrompt, DEFAULT_VTT_CLI, DEFAULT_ITT_CLI, sampleInterval);
   if (!descRaw.trim()) throw new Error("Video-to-text returned no verified visual response");
   const descText = stripThinkBlocks(extractRawText(descRaw));
-  perception.desc = descText.slice(0, 500) || looseJSONParse(descRaw)?.desc || descRaw.slice(0, 500);
+  perception.desc = descText.trim();
 
   // 2. STT → VTT subtitle
   if (skipSTT) {
     emitInfo(`  Skipping speech-to-text...`);
     perception.subtitle = null;
+    perception.speechStatus = "skipped";
   } else {
     emitInfo(`  Running speech-to-text...`);
-    perception.subtitle = runSTT(videoPath, normDir, DEFAULT_STT_CLI);
+    Object.assign(perception, runSTT(videoPath, normDir, DEFAULT_STT_CLI));
   }
 
   // 3. Build merged cue timeline from VTT + user hints + ffprobe
@@ -899,11 +891,11 @@ function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "", userH
 
   // 4. Feed the merged timeline to the LLM for final segment merging
   let segments = {};
-  if (mergedCues.length > 0) {
+  if (mergedCues.length > 0 || (DEFAULT_VTT_CLI && perception.desc)) {
     const candidateLines = mergedCues.map(c => `- ${c.timeMs}ms [${c.sourceTag}]: ${c.label}`).join("\n");
     const transcript = cues.map(c => `${formatTime(c.start)} --> ${formatTime(c.end)}\n${c.text}`).join("\n\n");
 
-    const segInput = `Candidates:\n${candidateLines}\n\nTranscript:\n${transcript || "(no speech)"}\n\nDuration: ${totalDurMs}ms`;
+    const segInput = `Candidates:\n${candidateLines}\n\nTranscript:\n${transcript || "(no transcript available)"}\n\nObserved whole-video evidence (approximate timing; corroborate with cues):\n${perception.desc}\n\nDuration: ${totalDurMs}ms`;
     const segPrompt = ctx + getPrompt(prompts, "detect-scenes");
     // Use agent CLI with a dummy input (detect-scenes is text reasoning; agent CLI handles text + vision)
     const tmpDir = join(__dirname, ".tmp");
@@ -965,7 +957,7 @@ function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "", userH
   if (Object.keys(segments).length > 0) {
     const segDir = join(normDir, "segments");
     mkdirSync(segDir, { recursive: true });
-    const visSegPrompt = getPrompt(prompts, "video-perception");
+    const visSegPrompt = ctx + getPrompt(prompts, "video-perception");
 
     for (const [key, seg] of Object.entries(segments)) {
       const msMatch = key.match(/^(\d+)to(\d+)$/);
@@ -986,9 +978,12 @@ function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "", userH
       const clipPath = extractOriginalSegment(videoPath, clipOut, startSec, durSec);
 
       // Use runVTT for video clips (extracts frames, then runs ITT)
-      const segRawVis = runVTT(clipPath, visSegPrompt, DEFAULT_VTT_CLI, DEFAULT_ITT_CLI, sampleInterval);
+      const segmentCues = cues.filter(c=>c.end > startSec && c.start < endMs/1000);
+      seg.subtitle = segmentCues.map(c=>c.text).join(" ");
+      const segmentPrompt = visSegPrompt + `\n\nOriginal source interval: ${startSec}s–${endMs/1000}s. Clip time zero corresponds to ${startSec}s in the original. Report approximate times relative to this clip; distinguish from original ASR timing.\nSubtitle cues (ASR or supplied evidence, not ground truth):\n${segmentCues.map(c=>`${formatTime(c.start)} --> ${formatTime(c.end)}\n${c.text}`).join("\n") || "(none available)"}`;
+      const segRawVis = runVTT(clipPath, segmentPrompt, DEFAULT_VTT_CLI, DEFAULT_ITT_CLI, sampleInterval);
       const segVisText = extractRawText(segRawVis);
-      seg.vision = stripThinkBlocks(looseJSONParse(segRawVis)?.desc || segVisText.slice(0, 300) || segRawVis.slice(0, 300));
+      seg.vision = stripThinkBlocks(segVisText).trim();
       if (!seg.vision?.trim()) throw new Error(`Segment ${key} returned no verified visual response`);
       try { rmSync(clipPath, { force: true }); } catch {}
     }
@@ -1130,21 +1125,21 @@ async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pi
     let cacheKey = "";
     const ctx = context ? `Context: ${context}\n\n` : "";
     const imgPrompt = (userHint ? `User hint: ${userHint}\n\n` : "") + ctx + getPrompt(prompts, "image-perception");
-    const imgInput = `@${shQuote(normPath)}`;
+    const imgInput = shQuote(normPath);
     const imgCmd = substituteTemplate(DEFAULT_ITT_CLI, {
       input: imgInput, prompt: imgPrompt, prompt_quoted: shQuote(imgPrompt),
     });
-    cacheKey = perceptionCacheKey(imgPath, imgCmd, "image");
+    cacheKey = perceptionCacheKey(imgPath, imgCmd + "\0av-perception-v2\0" + String(visionProfile), "image");
     if (cache[cacheKey]) {
       perception = cache[cacheKey];
       emitInfo(`  (cached)`);
     } else {
       perception = analyzeImage(imgPath, normPath, prompts, context, userHint, userHints);
-      if (perception.desc) cache[cacheKey] = perception;
+      if (perception.desc && perception.speechStatus !== "failed") cache[cacheKey] = perception;
       emitInfo(`  ${perception.desc?.slice(0, 80)}...`);
     }
-    results[base] = { ...meta, normalized: normPath !== imgPath ? ".normalized/" + basename(normPath) : null, perception, _cache: cacheKey };
-    await finishOrientation(base, imgPath, "image", null, imgCmd, !!cacheMap[cacheKey]);
+    results[base] = { ...meta, normalized: normPath !== imgPath ? ".normalized/" + basename(normPath) : null, perception, _cache: cacheKey, _visionProfile: visionProfile };
+    await finishOrientation(base, imgPath, "image", null, imgCmd + "\0av-perception-v2\0" + String(visionProfile), !!cacheMap[cacheKey]);
 
     // Enrich location for images too
     let location = meta.location;
@@ -1190,20 +1185,20 @@ async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pi
       const framePaths = Array.from({ length: n }, (_, i) => `${basename(normInfo.path, extname(normInfo.path))}_${String(i + 1).padStart(3, "0")}.jpg`);
       vttActualCmd = substituteTemplate(DEFAULT_ITT_CLI, { input: framePaths.map(p => `@${p}`).join(" "), prompt: vidPrompt, prompt_quoted: shQuote(vidPrompt) });
     }
-    const cacheCommand = vttActualCmd + (PROFILE_CACHE_KEY ? `\0${PROFILE_CACHE_KEY}\0${vttSampleInterval}\0${skipSTT}` : "");
+    const cacheCommand = vttActualCmd + "\0av-perception-v2\0" + String(visionProfile) + "\0" + getPrompt(prompts, "detect-scenes") + "\0" + JSON.stringify(userHints ?? null) + (PROFILE_CACHE_KEY ? `\0${PROFILE_CACHE_KEY}\0${vttSampleInterval}\0${skipSTT}` : "");
     cacheKey = perceptionCacheKey(vidPath, cacheCommand, "video");
-    if (cache[cacheKey]) {
+    if (cache[cacheKey] && cache[cacheKey].speechStatus !== "failed") {
       perception = cache[cacheKey];
       emitInfo(`  (cached)`);
     } else {
       perception = analyzeVideo(vidPath, normInfo, normDir, prompts, context, userHint, vttSampleInterval, userHints, skipSTT);
-      if (perception.desc) cache[cacheKey] = perception;
+      if (perception.desc && perception.speechStatus !== "failed") cache[cacheKey] = perception;
     }
 
     let location = meta.location;
     if (location) location = await enrichLocation(location);
 
-    results[base] = { ...meta, location, normalized: normInfo.path !== vidPath ? ".normalized/" + basename(normInfo.path) : null, perception, _cache: cacheKey };
+    results[base] = { ...meta, location, normalized: normInfo.path !== vidPath ? ".normalized/" + basename(normInfo.path) : null, perception, _cache: cacheKey, _visionProfile: visionProfile };
     await finishOrientation(base, vidPath, "video", originalDuration, cacheCommand, !!cacheMap[cacheKey]);
   }
 
@@ -1244,9 +1239,11 @@ Prompt overrides:
 }
 
 export async function main(rawArgs) {
-  const args = [...rawArgs.slice(0,2), ...extractProfileArgument(rawArgs.slice(2)).argv];
+  const selection = extractProfileArgument(rawArgs.slice(2));
+  const args = [...rawArgs.slice(0,2), ...selection.argv];
   let folder = "";
   let promptsFile = PROMPTS_FILE;
+  let showPrompts = false;
   let context = "";
   let vttSampleInterval = DEFAULT_VTT_SAMPLE_INTERVAL;
   let skipSTT = false;
@@ -1285,23 +1282,33 @@ export async function main(rawArgs) {
     else if (flag === "--prompts-file" && args[i]) { promptsFile = resolve(args[i++]); }
     else if (flag === "--vtt-sample-interval" && args[i]) { vttSampleInterval = parseInt(args[i++], 10) || DEFAULT_VTT_SAMPLE_INTERVAL; }
     else if (flag === "--instruct" && args[i] || flag === "--context" && args[i]) { context = args[i++]; }
-    else if (flag === "--show-prompts") { console.log(readFileSync(promptsFile, "utf-8")); return; }
+    else if (flag === "--show-prompts") { showPrompts = true; }
     else if (flag === "--skip-stt") { skipSTT = true; }
     else if (flag === "--pick" && args[i]) { for (const f of args[i++].split(",")) pickSet.add(f.trim()); }
     else if (flag === "--dry-run") { dryRun = true; }
     else if (flag.startsWith("--") && args[i]) { promptOverrides.set(flag.slice(2), args[i++]); }
   }
 
-  if (!folder) { throw new Error("No folder specified. Run markcut vision --help for usage."); }
-  folder = resolve(folder);
-  if (!existsSync(folder)) { emitError(`Folder not found: ${folder}`); process.exit(1); }
-
-  const prompts = loadPrompts(promptsFile);
+  const prompts = loadPrompts(PROMPTS_FILE);
+  for (const [name, value] of Object.entries(readProfile(selection.profilePath).prompts || {})) prompts.set(name,value);
+  if (promptsFile !== PROMPTS_FILE) {
+    if (!existsSync(promptsFile)) throw new Error("Prompts file not found: " + promptsFile);
+    for (const [name,value] of loadPrompts(promptsFile)) {
+      if (!prompts.has(name)) throw new Error("Unknown prompt in file: " + name);
+      prompts.set(name,value);
+    }
+  }
   for (const [name, value] of promptOverrides) {
     if (!prompts.has(name)) throw new Error(`Unknown vision option: --${name}. See markcut vision --help and available prompt names.`);
     prompts.set(name, value);
   }
 
+  if (showPrompts) {
+    console.log([...prompts].map(([name,value])=>`## ${name}\n\n~~~md\n${value}\n~~~`).join("\n\n")); return;
+  }
+  if (!folder) { throw new Error("No folder specified. Run markcut vision --help for usage."); }
+  folder = resolve(folder);
+  if (!existsSync(folder)) { emitError(`Folder not found: ${folder}`); process.exit(1); }
   if (candidateMode) {
     if (statSync(folder).isFile() && !VIDEO_EXTS.has(extname(folder).toLowerCase()) && extname(folder).toLowerCase() !== ".json") {
       emitError("Candidate mode accepts one video file or a JSON candidate manifest.");

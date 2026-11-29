@@ -45,6 +45,7 @@ export { DEFAULT_TTS_CLI, DEFAULT_STT_CLI, DEFAULT_TTI_CLI, DEFAULT_TTV_CLI };
  * Placeholders:
  *   {input}  — user text/path (quote-aware escaped)
  *   {output} — output file path (simple escaped)
+ *   {input_quoted}/{output_quoted} — complete shell-quoted values (no surrounding quotes)
  *   {seed}   — integer seed for reproducible generation (or empty string)
  */
 function substituteCli(template: string, input: string, output: string, seed?: number): string {
@@ -74,10 +75,13 @@ function substituteCli(template: string, input: string, output: string, seed?: n
   // "--seed {seed}" become "--seed " (harmless for tools that ignore empty flags).
   const safeSeed = seed !== undefined ? String(seed) : "";
 
-  return template
-    .replace(/\{input\}/g, safeInput)
-    .replace(/\{output\}/g, safeOutput)
-    .replace(/\{seed\}/g, safeSeed);
+  const quote = (value: string) => "'" + value.replace(/'/g, "'\\''") + "'";
+  const values: Record<string,string> = {
+    input: safeInput, output: safeOutput, seed: safeSeed,
+    input_quoted: quote(input), output_quoted: quote(output),
+  };
+  return template.replace(/\{([a-z_]+)\}/g, (match, key: string) =>
+    Object.hasOwn(values, key) ? values[key]! : match);
 }
 
 // ── Exported functions ────────────────────────────────────────────────────
