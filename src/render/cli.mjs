@@ -72,6 +72,9 @@ Commands:
 
   verify <file>                         Parse + validate descriptive file and linked EDL\n  edl <video.md> [--output <file>]       Convert Editor Decision sidecar to playable Markcut Markdown
 
+  inspect <video.md> --audio [--output <directory>]
+                                      Read-only audio timeline report (local prepared media)
+
   preview <file.json|.md>               Open player with live preview
     --delivery event                 Headless human review via Neo Mobile (requires .md)
     --event-template <file.json>     Relay task.interactive_decision envelope from current Task
@@ -243,6 +246,14 @@ agent=${DEFAULT_AGENT_CLI}
 
 edit=${DEFAULT_EDIT_CLI}`);
     process.exit(0);
+  }
+
+  if (args.command === "inspect") {
+    if (!args.file || !args.audio) { emitError("Usage: markcut inspect <video.md> --audio [--output <directory>]"); process.exit(1); }
+    const {inspectAudio} = await import("../inspect/audio.mjs");
+    try { console.log(JSON.stringify(await inspectAudio(resolve(args.file), args.output ? resolve(args.output) : undefined))); }
+    catch (err) { emitError(err.message); process.exit(1); }
+    return;
   }
 
   if (args.command === "vision") {

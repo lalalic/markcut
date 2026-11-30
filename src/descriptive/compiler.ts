@@ -1,3 +1,4 @@
+import { validGain, type Gain } from "../utils/gain";
 import type {
   Audio,
   Component,
@@ -57,6 +58,7 @@ export interface DescriptiveVideo extends DescriptiveBaseNode {
   /** Text-to-video generation prompt. When set without src, triggers TTV pipeline. */
   prompt?: string;
   volume?: number;
+  gain?: Gain;
   playbackRate?: number;
   width?: number;
   height?: number;
@@ -75,6 +77,7 @@ export interface DescriptiveAudio extends DescriptiveBaseNode {
   speaker?: string;
   isNarration?: boolean;
   volume?: number;
+  gain?: Gain;
   foreground?: boolean;
   startFrom?: number;
   endAt?: number;
@@ -595,11 +598,13 @@ function compileLeaf(node: Exclude<DescriptiveNode, DescriptiveContainer | Descr
 
   switch (node.type) {
     case "video": {
+      if (node.gain !== undefined && !validGain(node.gain)) throw new Error(`Invalid gain on ${id ?? node.src}: expected 0–4 or increasing [seconds,multiplier] pairs`);
       const stream: Video = {
         ...base,
         type: "video",
         src: node.src,
         volume: node.volume ?? 1,
+        gain: node.gain,
         playbackRate: node.playbackRate,
         width: node.width ?? 1080,
         height: node.height ?? 1920,
@@ -607,11 +612,13 @@ function compileLeaf(node: Exclude<DescriptiveNode, DescriptiveContainer | Descr
       return { stream, duration: end ?? 0 };
     }
     case "audio": {
+      if (node.gain !== undefined && !validGain(node.gain)) throw new Error(`Invalid gain on ${id ?? node.src}: expected 0–4 or increasing [seconds,multiplier] pairs`);
       const stream: Audio = {
         ...base,
         type: "audio",
         src: node.src,
         volume: node.volume ?? 1,
+        gain: node.gain,
         foreground: node.foreground,
         speaker: node.speaker,
         isNarration: node.isNarration,

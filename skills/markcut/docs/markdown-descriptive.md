@@ -347,6 +347,7 @@ Subtitles are configured at the root level as a VTT overlay. Set via `subtitle:`
 | `startFrom` | trim from source start | video, audio |
 | `endAt` | trim at source position | video, audio |
 | `volume` | 0–1 | video, audio, rhythm |
+| `gain` | 0–4 or increasing `[[seconds,multiplier],...]` | video, audio |
 | `foreground` | bool; ducks parent video audio while playing | audio |
 | `spots` | number[] beat timestamps | rhythm |
 | `fit` | `contain\|cover\|fill` | image |
@@ -831,3 +832,43 @@ For MP4, the CLI selects Chromium `--gl=angle` automatically for streams
 containing `model3d`. `--gl=swangle` is a possible software fallback on a
 headless GPU-less machine. Do not equate compilation with successful WebGL
 rendering; inspect actual frames and seek.
+
+
+### Sound inspection and gain
+
+`markcut inspect video.md --audio` compiles the prepared local-media document without
+generating new TTS, images, video or subtitles. It returns a JSON receipt with
+`audio-report.json` and `audio-timeline.svg` paths under
+`.markcut/inspect/audio/`; `--output <directory>` overrides the report location.
+The report maps scene/stream ID (or tree path), source trim, presentation time,
+background repeats, decoded source/effective RMS and peak (250 ms buckets),
+low-energy ranges, and existing root WebVTT plus source WebVTT referenced by
+media `metadata.json`. Source PCM is cached by file identity under ignored
+`.markcut/inspect/`; inspect again after edits. The estimated combined signal
+is not an actual render or subjective listening result. Missing/unresolved
+media, remote sources, multiple embedded audio streams, opaque components and
+non-unit rate are explicitly diagnosed. No speech separation or inference.
+
+Write edits directly on existing streams, preferably with a unique authored ID:
+
+```md
+# video
+layout:series
+- audio id:music src:assets/music.wav isBackground:true gain:[[0,1.5],[3,1.5],[3.4,0.4],[8,0.4],[8.4,1]]
+## Walk
+layout:parallel
+- video id:walk src:input/001.mov startFrom:5 endAt:11 duration:6 volume:0.8 gain:[[0,0.5],[1,1.5],[5,1.5],[6,0.5]]
+```
+
+`gain` is a linear amplitude multiplier (0–4), not decibels. Effective volume =
+`volume * gain`; omitted gain is 1, and volume 0 remains mute. Keyframe times
+are clip-local presentation seconds after trim/placement; strictly increasing,
+linear interpolation, hold first/last value outside the keyed interval. The
+envelope repeats with a background loop. A scene-relative sound adjustment
+moves with that scene; revisit global music timing after structural changes.
+Authored gain documents retain all sounds in the Remotion graph in hosted
+preview rather than extracting a separate automatically ducked background bed.
+Test actual preview/render; amplification or combined tracks can clip, and
+browser/platform media limitations may affect playback. Do not claim subjective
+quality from the estimated report alone. Pre-mixed audio cannot be independently
+adjusted by component unless the original stems are still available.

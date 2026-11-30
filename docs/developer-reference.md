@@ -375,3 +375,16 @@ Media `contentHash` is only for compiled player retrieval and does not become
 an event revision or Git identity. On event publication failures, preserve
 comments/idempotency and report the transport failure; do not silently change
 delivery channels.
+
+
+### Agent-native audio inspection
+
+`src/inspect/audio.mjs` reads a prepared Markdown document, compiles the existing
+tree, maps media occurrences onto renderer frame timing and probes local audio
+with FFmpeg. The disposable report/cache is not an authoring format. It includes
+source and gain-adjusted signal measurements, existing VTT cue mappings and an
+estimated combined signal; opaque or unresolved media is reported explicitly.
+`src/utils/gain.ts` owns scalar/clip-local linear gain, shared by inspection and
+Remotion video/audio leaves. Legacy volume remains unchanged when gain is absent.
+The authored-gain preview keeps sound in the Remotion composition. See the
+Markdown Skill reference for syntax and limits.

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { validGain, type Gain } from "../utils/gain";
 import { uid } from "../utils/index";
 
 /**
@@ -98,10 +99,13 @@ export const root = folder.extend({
 });
 export type Root = z.infer<typeof root>;
 
+const gainSchema = z.custom<Gain>(validGain, "gain must be a number in [0,4] or increasing [seconds, multiplier] pairs").optional();
+
 export const video = base.extend({
   type: z.literal("video").default("video"),
   src: z.string().optional(),
   volume: z.number().min(0).max(1).default(1),
+  gain: gainSchema,
   playbackRate: z.number().optional(),
   width: z.number().default(1080),
   height: z.number().default(1920),
@@ -112,6 +116,7 @@ export const audio = base.extend({
   type: z.literal("audio").default("audio"),
   src: z.string().optional(),
   volume: z.number().min(0).max(1).default(1),
+  gain: gainSchema,
   foreground: z.boolean().optional().describe("ducks parent video audio while playing"),
   speaker: z.string().optional().describe("speaker name for multi-turn dialogue; set by resolveDialogue"),
   isNarration: z.boolean().optional().describe("generated or explicitly marked recorded narration"),

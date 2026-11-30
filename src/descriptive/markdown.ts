@@ -98,7 +98,7 @@ function pushChild(parent: ParentNode, child: DescriptiveNode): void {
 function preserveVariantAttrs(node: Record<string, unknown>, attrs: Record<string, unknown>): void {
   // Standard keys consumed by leaf node types — anything else is a variant override
   const STANDARD = new Set([
-    "type", "id", "src", "script", "jsx", "volume", "playbackRate",
+    "type", "id", "src", "script", "jsx", "volume", "gain", "playbackRate",
     "start", "duration", "startFrom", "endAt", "loop", "width", "height", "fit",
     "foreground", "visible", "isBackground", "instruction", "style", "effects", "on",
     "spots", "waypoints", "routeColor", "routeWeight", "routeMarker",
@@ -226,6 +226,7 @@ function parseNodeLine(content: string, lineNum?: number): DescriptiveNode {
         startFrom: attrs.startFrom as any,
         endAt: attrs.endAt as any,
         volume: attrs.volume as any,
+        gain: attrs.gain as any,
         playbackRate: attrs.playbackRate as any,
         width: attrs.width as any,
         height: attrs.height as any,
@@ -253,6 +254,7 @@ function parseNodeLine(content: string, lineNum?: number): DescriptiveNode {
         startFrom: attrs.startFrom as any,
         endAt: attrs.endAt as any,
         volume: attrs.volume as any,
+        gain: attrs.gain as any,
         foreground: attrs.foreground as any,
         instruction: attrs.instruction as any,
         script: attrs.script as any,

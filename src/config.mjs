@@ -29,6 +29,7 @@ export const args=(function parseArgs(argv) {
     else if (flag === "--media-output-dir" && argv[i]) args.mediaOutputDir = argv[i++];
     else if (flag === "--cli") args.cli = true;
     else if (flag === "--show-clis") args.showClis = true;
+    else if (flag === "--audio") args.audio = true;
     else if (flag === "--compile") args.compile = true;
     else if (flag === "--force-new") args.forceNew = true;
     else if (flag === "--verbose") args.verbose = true;

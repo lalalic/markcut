@@ -1,6 +1,12 @@
 // The MCP iframe plays HTTPS tracks through Web Audio instead of Remotion media
 // elements. Keep the selected track separate from the visual playback tree.
+function hasAuthoredGain(node:any):boolean {
+ return Boolean(node && ((node.type==='audio'||node.type==='video') && node.gain!==undefined ||
+   Array.isArray(node.children)&&node.children.some(hasAuthoredGain)));
+}
 export function extractRemotePreviewAudio(root:any) {
+ // An authored mix must not pass through the legacy independent BGM player/ducking.
+ if(hasAuthoredGain(root))return {audio:null,playbackRoot:root};
  let audio:any=null;
  const strip=(node:any):any=>{
   if(!node||typeof node!=='object')return node;

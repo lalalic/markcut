@@ -1,3 +1,4 @@
+import {streamVolume} from "../utils/gain";
 import * as React from "react";
 import { Sequence, Audio as RemotionAudio, useRemotionEnvironment, useVideoConfig, staticFile } from "remotion";
 import { AudioContext, useFrameEvents } from "../context/index";
@@ -24,6 +25,7 @@ export function AudioLeaf({ stream }: { stream: Audio }) {
   const startFrom = stream.startFrom ?? 0;
   const endAt = stream.endAt ?? totalDur;
   const volume = stream.volume ?? 1;
+  const effectiveVolume = streamVolume(volume, stream.gain, fps);
   const playbackRate = toPlaybackRate((endAt - startFrom) / (end - start));
   return (
     <Sequence
@@ -38,7 +40,9 @@ export function AudioLeaf({ stream }: { stream: Audio }) {
         startFrom={Math.floor(startFrom * fps)}
         endAt={Math.floor(startFrom * fps) + Math.floor(((endAt - startFrom) * fps) / playbackRate)}
         muted={volume === 0 || !!ctx?.foreground}
-        volume={volume}
+        volume={effectiveVolume}
+        useWebAudioApi={stream.gain !== undefined && environment.isPlayer}
+        crossOrigin={stream.gain !== undefined && environment.isPlayer ? "anonymous" : undefined}
         playbackRate={playbackRate}
         showInTimeline={false}
       />

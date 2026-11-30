@@ -130,3 +130,6 @@ export async function resolveAndCompileMarkdown(
 
 export { compileDescriptiveRoot, resolveVariantOverrides, resolveAll, resolveIncludes, parseMarkdownDescriptive, parseMarkdownVariants, parseImportsBlock, extractDependencySpecs };
 export type { DescriptiveRoot, Root, VariantParseResult } from "../descriptive/markdown";
+
+export { getDurationInSeconds, toPlaybackRate } from "../utils/index";
+export { gainAt } from "../utils/gain";

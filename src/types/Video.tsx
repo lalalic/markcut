@@ -1,3 +1,4 @@
+import {streamVolume} from "../utils/gain";
 import * as React from "react";
 import { Sequence, OffthreadVideo, Video as Html5Video, useRemotionEnvironment, useVideoConfig, staticFile } from "remotion";
 
@@ -26,6 +27,7 @@ export function VideoLeaf({ stream }: { stream: Video }) {
   const startFrom = stream.startFrom ?? 0;
   const endAt = stream.endAt ?? totalDur;
   const volume = stream.volume ?? 1;
+  const effectiveVolume = streamVolume(volume, stream.gain, fps);
   const playbackRate = Math.min(1, toPlaybackRate((endAt - startFrom) / (end - start)));
   const streamStyle = cssJS(stream.style);
   const hasAnimation = "animation" in streamStyle;
@@ -43,7 +45,8 @@ export function VideoLeaf({ stream }: { stream: Video }) {
             startFrom={Math.floor(startFrom * fps)}
             endAt={Math.floor(startFrom * fps) + Math.floor(((endAt - startFrom) * fps) / playbackRate)}
             muted={volume === 0 || !!audio?.foreground}
-            volume={volume}
+            volume={effectiveVolume}
+            {...(isPlayer && stream.gain !== undefined ? {useWebAudioApi:true,crossOrigin:"anonymous" as const} : {})}
             playbackRate={playbackRate}
             pauseWhenBuffering={isPlayer}
             showInTimeline={false}
@@ -56,7 +59,8 @@ export function VideoLeaf({ stream }: { stream: Video }) {
           startFrom={Math.floor(startFrom * fps)}
           endAt={Math.floor(startFrom * fps) + Math.floor(((endAt - startFrom) * fps) / playbackRate)}
           muted={volume === 0 || !!audio?.foreground}
-          volume={volume}
+          volume={effectiveVolume}
+            {...(isPlayer && stream.gain !== undefined ? {useWebAudioApi:true,crossOrigin:"anonymous" as const} : {})}
           playbackRate={playbackRate}
           pauseWhenBuffering={isPlayer}
           showInTimeline={false}
