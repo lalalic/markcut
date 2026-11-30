@@ -11465,6 +11465,7 @@ async function resolveScripts(root, options) {
   }
   for (const { node: node2, id, ttsOverride } of allScriptNodes) {
     scriptsDone++;
+    options.onProgress?.("tts", `Resolving speech ${scriptsDone}/${totalScripts}`, { completed: scriptsDone - 1, total: totalScripts });
     let ttsCli = PROFILE_CLI_OVERRIDES.tts ?? ttsOverride ?? options.ttsCli ?? DEFAULT_TTS_CLI;
     if (node2.speaker && clone.voices) {
       const speakerVoice = clone.voices[node2.speaker];
@@ -11552,7 +11553,9 @@ async function resolveSubtitles(root, options) {
   const mergedLines = ["WEBVTT", ""];
   let cueIndex = 1;
   let sttFailedCount = 0;
+  let clipIndex = 0;
   for (const { audioSrc, offset, speaker } of clips) {
+    options.onProgress?.("stt", `Resolving subtitles ${++clipIndex}/${clips.length}`, { completed: clipIndex - 1, total: clips.length });
     const audioHash = existsSync3(audioSrc) ? createHash2("sha1").update(readFileSync2(audioSrc)).digest("hex").slice(0, 12) : audioSrc;
     const sttCacheKey = computeCacheKey({ audioHash, cli: sttCli });
     const clipName = audioSrc.split("/").pop();
@@ -11648,6 +11651,7 @@ async function resolveGeneratedMedia(root, options) {
   }
   for (const { node: node2, id, type, prompt } of genNodes) {
     done++;
+    options.onProgress?.(type === "image" ? "tti" : "ttv", `Resolving media ${done}/${total}`, { completed: done - 1, total });
     const ext = type === "image" ? "png" : "mp4";
     const cli2 = type === "image" ? PROFILE_CLI_OVERRIDES.tti ?? clone.tti ?? options.ttiCli ?? DEFAULT_TTI_CLI : PROFILE_CLI_OVERRIDES.ttv ?? clone.ttv ?? options.ttvCli ?? DEFAULT_TTV_CLI;
     const seed = options.seed;
@@ -11805,6 +11809,7 @@ async function resolveIncludes(root, options) {
       console.warn(`  \u26A0 Include "${src}" not found at ${absPath}`);
       return;
     }
+    options.onProgress?.("includes", `Resolving include ${src}`);
     const raw = readFileSync2(absPath, "utf-8");
     let subRoot = parseMarkdownDescriptive(raw);
     const variantChain = options.variants;
@@ -11889,6 +11894,7 @@ async function resolveAll2(root, options) {
   }
   const contentSeed = result.seed ?? options.seed ?? 0;
   result = { ...result, seed: contentSeed };
+  options.onProgress?.("includes", "Resolving included documents");
   result = await resolveIncludes(result, options);
   const { resolveAllTemplateVars: resolveAllTemplateVars2 } = await Promise.resolve().then(() => (init_compiler(), compiler_exports));
   result = resolveAllTemplateVars2(result, {
@@ -11900,15 +11906,18 @@ async function resolveAll2(root, options) {
   if (options.storyboard) {
     result = applyStoryboardOverrides(result, { variants: options.variants });
   }
+  options.onProgress?.("media", "Resolving media sources");
   result = await resolveMediaSrcs(result, { baseDir: options.baseDir });
   if (options.mediaOutputDir) {
     result = await resolveGeneratedMedia(result, {
+      onProgress: options.onProgress,
       outputDir: options.mediaOutputDir,
       ttiCli: options.ttiCli,
       ttvCli: options.ttvCli,
       seed: contentSeed
     });
   }
+  options.onProgress?.("duration", "Probing media durations");
   result = await resolveMediaDurations(result, {
     baseDir: options.baseDir,
     skip: options.skip
@@ -11916,6 +11925,7 @@ async function resolveAll2(root, options) {
   result = resolveDialogue(result);
   if (options.scriptOutputDir) {
     result = await resolveScripts(result, {
+      onProgress: options.onProgress,
       outputDir: options.scriptOutputDir,
       ttsCli: options.ttsCli
     });
@@ -11923,16 +11933,20 @@ async function resolveAll2(root, options) {
       baseDir: options.baseDir,
       skip: options.skip
     });
+    options.onProgress?.("compile", "Compiling subtitle timing");
     const compiled = compileDescriptiveRoot(result);
     result = await resolveSubtitles(result, {
+      onProgress: options.onProgress,
       outputDir: options.scriptOutputDir,
       sttCli: options.sttCli,
       compiled,
       mergedOutputDir: options.subtitleOutputDir
     });
   }
+  options.onProgress?.("route", "Resolving route timing");
   result = await resolveRouteStops(result);
   result = relativizeAssetsUnder(result, options.baseDir);
+  options.onProgress?.("resolve", "Resource resolution completed");
   return result;
 }
 var DEFAULT_CHILD_SECONDS = 3;
@@ -12049,6 +12063,7 @@ function isDescriptiveRoot(data) {
 }
 async function resolveAndCompile(data, options) {
   const resolved = await resolveAll2(data, {
+    onProgress: options.onProgress,
     sourcePath: options.sourcePath,
     baseDir: options.baseDir,
     scriptOutputDir: options.scriptOutputDir,
@@ -12061,6 +12076,7 @@ async function resolveAndCompile(data, options) {
     variants: options.variants,
     storyboard: options.storyboard
   });
+  options.onProgress?.("compile", "Compiling resolved stream tree");
   const compiled = compileDescriptiveRoot(resolved, {
     googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY
   });

@@ -11,6 +11,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync, rmSyn
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { templateArguments } from "../cli-profile.mjs";
+import { logMode, progressReporter } from "../cli-progress.mjs";
 import { googleMapErrorLine, nativeMapMissingKey } from "./google-map-health.mjs";
 import {
   DEFAULT_TTS_CLI, DEFAULT_STT_CLI, DEFAULT_TTI_CLI, DEFAULT_TTV_CLI,
@@ -47,6 +48,7 @@ markcut CLI — Markdown/JSON → video pipeline
 npx @lalalic/markcut <command> [options]
 
 global options:
+  --log text|jsonl                     Stream structured progress to stderr (vision/resolve/compile/render/verify/inspect)
   --dev                                Use development build (unminified React error messages)
   --show-clis                          Print effective CLI templates and exit
   --profile <name|file.json>            Select a built-in (default, prototype) or trusted local profile
@@ -127,7 +129,8 @@ Commands:
  * Use --verbose to see every frame line (original behavior).
  */
 
-function renderOne(streamTree, outputPath, verbose, publicDir) {
+function renderOne(streamTree, outputPath, verbose, publicDir, mode) {
+  const progress = progressReporter(mode);
   const tmpProps = join(ROOT, ".tmp", "render-stream.json");
   mkdirSync(dirname(tmpProps), { recursive: true });
   writeFileSync(tmpProps, JSON.stringify({ root: streamTree }));
@@ -138,7 +141,8 @@ console.log(`\n▶ Rendering → ${outputPath}`);
 
   return new Promise((resolvePromise, reject) => {
     // Pass NODE_ENV=development to get unminified React error messages (--dev flag)
-    const spawnOpts = { cwd: ROOT, stdio: ["ignore", "inherit", "pipe"] };
+    const structured = mode === "jsonl";
+    const spawnOpts = { cwd: ROOT, stdio: ["ignore", structured ? "pipe" : "inherit", "pipe"] };
     // args is imported from config.mjs — check dev flag there
     if (args.dev) {
       spawnOpts.env = { ...process.env, NODE_ENV: "development" };
@@ -154,27 +158,33 @@ console.log(`\n▶ Rendering → ${outputPath}`);
     const proc = spawn("npx", renderArgs, spawnOpts);
 
     let lastLoggedFrame = 0;
+    let lastProgressFrame = -1;
     let totalFrames = 0;
-    let lineBuffer = "";
+    const lineBuffers = ["", ""];
     let googleMapFailure = "";
 
     // Parse "Rendered X/Y, time remaining: ..." or "Rendered X/Y" lines
     const progressRe = /^Rendered\s+(\d+)\/(\d+)/;
 
-    proc.stderr.on("data", (chunk) => {
-      lineBuffer += chunk.toString();
-      const lines = lineBuffer.split("\n");
-      // Keep the last (potentially incomplete) segment in the buffer
-      lineBuffer = lines.pop() || "";
+    const readLines = (chunk, stream) => {
+      lineBuffers[stream] += chunk.toString();
+      const lines = lineBuffers[stream].split(/[\r\n]+/);
+      lineBuffers[stream] = lines.pop() || "";
       for (const line of lines) {
         if (!line) continue;
         if (!googleMapFailure) googleMapFailure = googleMapErrorLine(line);
 
-        const match = line.match(progressRe);
+        const match = line.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,"").trimStart().match(progressRe);
         if (match) {
           const currentFrame = parseInt(match[1], 10);
           totalFrames = parseInt(match[2], 10);
 
+          if (currentFrame > lastProgressFrame &&
+              (lastProgressFrame < 0 || currentFrame >= totalFrames || currentFrame-lastProgressFrame >= PROGRESS_INTERVAL)) {
+            progress("render", `Rendered ${currentFrame}/${totalFrames} frames`,
+              {completed: currentFrame, total: totalFrames});
+            lastProgressFrame = currentFrame;
+          }
           if (verbose) {
             // Original behavior: print every line
             console.error(line);
@@ -196,17 +206,17 @@ console.log(`\n▶ Rendering → ${outputPath}`);
           console.error(line);
         }
       }
-    });
+    };
+    proc.stderr.on("data", chunk => readLines(chunk, 1));
+    if (structured) proc.stdout.on("data", chunk => readLines(chunk, 0));
 
     proc.on("error", (err) => {
       reject(err);
     });
 
-    proc.on("exit", (code) => {
-      // Flush any remaining line in the buffer (non-progress lines only)
-      if (lineBuffer && !lineBuffer.match(progressRe)) {
-        if (!googleMapFailure) googleMapFailure = googleMapErrorLine(lineBuffer);
-        console.error(lineBuffer);
+    proc.on("close", (code) => {
+      for (let i=0;i<lineBuffers.length;i++) {
+        if (lineBuffers[i]) readLines("\n", i);
       }
       if (code === 0 && googleMapFailure) {
         rmSync(outputPath,{force:true}); // A valid MP4 container with failed Google maps is NOT a valid video.
@@ -222,6 +232,8 @@ console.log(`\n▶ Rendering → ${outputPath}`);
 }
 
 async function main() {
+  const mode = logMode(process.argv.slice(2));
+  const progress = progressReporter(mode);
   if (!args.command || args.command === "help" || args.command === "--help") {
     usage();
     process.exit(0);
@@ -250,6 +262,7 @@ edit=${DEFAULT_EDIT_CLI}`);
 
   if (args.command === "inspect") {
     if (!args.file || !args.audio) { emitError("Usage: markcut inspect <video.md> --audio [--output <directory>]"); process.exit(1); }
+    progress("inspect", "Inspecting audio timeline");
     const {inspectAudio} = await import("../inspect/audio.mjs");
     try { console.log(JSON.stringify(await inspectAudio(resolve(args.file), args.output ? resolve(args.output) : undefined))); }
     catch (err) { emitError(err.message); process.exit(1); }
@@ -328,6 +341,7 @@ edit=${DEFAULT_EDIT_CLI}`);
   }
 
   if (args.command === "render") {
+    progress("parse", "Reading render inputs");
     let streamTree;
     let rawInput = "";
     let renderPublicDir;  // .markcut base dir → Remotion publicDir for local media
@@ -373,7 +387,8 @@ edit=${DEFAULT_EDIT_CLI}`);
           resolved = resolveVariantOverrides(resolved, args.variant);
         }
 
-        const final = await resolveAll(resolved, options);
+        const final = await resolveAll(resolved, {...options, onProgress:progress});
+        progress("compile", "Compiling resolved stream tree");
         return compileDescriptiveRoot(final, {googleMapsApiKey:process.env.GOOGLE_MAPS_API_KEY});
       }
 
@@ -400,6 +415,7 @@ edit=${DEFAULT_EDIT_CLI}`);
         if (isDescriptiveRoot(root)) {
           const fileDir = dirname(filePath);
           streamTree = await resolveAndCompile(root, {
+            onProgress:progress,
             sourcePath: filePath,
             baseDir: fileDir,
             scriptOutputDir: generatedDir(filePath, "tts"),
@@ -417,6 +433,7 @@ edit=${DEFAULT_EDIT_CLI}`);
       process.exit(1);
     }
 
+    progress("compile", "Stream tree ready");
     // Bundle the ```js imports``` component block (the preview server does this
     // post-compile; the render CLI must do it too, otherwise jsx components are
     // unregistered and slides render as unstyled raw text).
@@ -430,6 +447,7 @@ edit=${DEFAULT_EDIT_CLI}`);
         const extraSpecs = extractDependencySpecs(rawSource);
         const bundleDir = join(ROOT, ".tmp", "component-bundle");
         mkdirSync(bundleDir, { recursive: true });
+        progress("bundle", "Bundling component imports");
         const bundle = await bundleFromEntries(entries, extraSpecs, rawSource, bundleDir);
         if (bundle.url) {
           // Remotion fetches modules from its publicDir, not absolute host paths.
@@ -446,6 +464,7 @@ edit=${DEFAULT_EDIT_CLI}`);
       }
     }
 
+    progress("verify", "Validating render assets");
     // Guard: every local asset must be relative to the source folder (the
     // render publicDir). Absolute paths or ".." escapes would 404 in Remotion
     // (staticFile serves --public-dir), so fail fast with actionable errors.
@@ -466,7 +485,9 @@ edit=${DEFAULT_EDIT_CLI}`);
     // Otherwise Chrome may report ApiProjectMapError yet encode a superficially valid MP4.
     if (nativeMapMissingKey(streamTree,process.env.GOOGLE_MAPS_API_KEY)) throw new Error("Google Maps view requires GOOGLE_MAPS_API_KEY; refusing an invalid map render");
     const output = args.output ? resolve(args.output) : join(ROOT, "out", "video.mp4");
-    await renderOne(streamTree, output, args.verbose, renderPublicDir);
+    progress("render", "Starting video render");
+    await renderOne(streamTree, output, args.verbose, renderPublicDir, mode);
+    progress("render", "Video render completed");
 
     console.log("\n✅ Render complete.");
     process.exit(0);
@@ -486,6 +507,7 @@ function hasScript(root) {
 }
 
   if (args.command === "verify") {
+    progress("verify", "Validating input document");
     const errors = [];
     const warnings = [];
 
@@ -637,6 +659,7 @@ function hasScript(root) {
   }
 
   if (args.command === "resolve") {
+    progress("parse", "Reading resolve input");
     if (!args.file) {
       emitError("No input file provided. Usage: markcut resolve <file.json|.md> --output <path>");
       process.exit(1);
@@ -661,6 +684,7 @@ function hasScript(root) {
 
     const baseDir = dirname(filePath);
     const baseOpts = {
+      onProgress:progress,
       sourcePath: filePath,
       baseDir,
       scriptOutputDir: args.scriptOutputDir || join(baseDir, "assets", "tts"),
@@ -704,6 +728,7 @@ function hasScript(root) {
       const output = resolve(args.output);
       mkdirSync(dirname(output), { recursive: true });
       writeFileSync(output, JSON.stringify(result, null, 2));
+      progress("resolve", "Resolved output written");
       emitSuccess(`Resolved → ${output}`);
       process.exit(0);
     } catch (err) {
@@ -713,6 +738,7 @@ function hasScript(root) {
   }
 
   if (args.command === "compile") {
+    progress("parse", "Reading compile input");
     if (!args.file) {
       emitError("No input file provided. Usage: markcut compile <file.json|.md> --output <path>");
       process.exit(1);
@@ -749,10 +775,12 @@ function hasScript(root) {
         descriptive = root;
       }
 
+      progress("compile", "Compiling stream tree");
       const compiled = compileDescriptiveRoot(descriptive);
       const output = resolve(args.output);
       mkdirSync(dirname(output), { recursive: true });
       writeFileSync(output, JSON.stringify(compiled, null, 2));
+      progress("compile", "Compiled output written");
       emitSuccess(`Compiled → ${output}`);
       process.exit(0);
     } catch (err) {

@@ -535,3 +535,11 @@ markcut recipes show shotcraft:cursor-flyover
 ```
 
 A Markcut-native map recipe supplies an editable `- map` snippet; replace its example coordinates and verify/preview it. Shotcraft cards supply reference timing and demo implementation notes; they are **not executable Markcut scenes** without adaptation. The catalog continues to expose native recipes when video-shotcraft is not installed.
+
+### Structured CLI progress
+
+Use `--log jsonl` with `vision`, `resolve`, `compile`, `render`, `verify` or `inspect` to stream meaningful progress records to stderr alongside existing diagnostics. The default is `--log text`. Stdout and exit codes retain their existing result contract. A progress record is one JSON line with `type: "progress"`, `phase`, `message` and optional integer `completed` and `total` counts. A caller can forward only these records into its own task progress API; no lifecycle or reporting dependency is required.
+
+```sh
+markcut render video.md --output output.mp4 --log jsonl
+```

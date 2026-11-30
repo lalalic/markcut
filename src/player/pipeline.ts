@@ -15,12 +15,13 @@
  *   bash scripts/build-pipeline.sh
  */
 import { compileDescriptiveRoot, resolveVariantOverrides, parseImportsBlock, extractDependencySpecs } from "../descriptive/compiler";
-import { resolveAll, resolveIncludes, resolveMediaDurations } from "../descriptive/resolve";
+import { resolveAll, resolveIncludes, resolveMediaDurations, type ProgressReporter } from "../descriptive/resolve";
 import { parseMarkdownDescriptive, parseMarkdownVariants } from "../descriptive/markdown";
 import type { DescriptiveRoot } from "../descriptive/compiler";
 import type { Root } from "../schema/index";
 
 export interface ResolveAndCompileOptions {
+  onProgress?: ProgressReporter;
   /** Base directory (the source file's folder) for resolving/emitting asset paths.
    *  Always set by the CLI/server; no fallback. */
   baseDir: string;
@@ -93,6 +94,7 @@ export async function resolveAndCompile(
 ): Promise<Root> {
   // 1. Async resolve: durations, TTS, STT, includes
   const resolved = await resolveAll(data, {
+    onProgress: options.onProgress,
     sourcePath: options.sourcePath,
     baseDir: options.baseDir,
     scriptOutputDir: options.scriptOutputDir,
@@ -107,6 +109,7 @@ export async function resolveAndCompile(
   });
 
   // 2. Sync compile: descriptive → stream tree
+  options.onProgress?.("compile", "Compiling resolved stream tree");
   const compiled = compileDescriptiveRoot(resolved, {
     googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY,
   });

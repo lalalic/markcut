@@ -46,6 +46,8 @@ function firstWords(text: string, n: number): string {
   return text.split(/\s+/).slice(0, n).join(" ").replace(/[^a-zA-Z0-9\u4e00-\u9fff\s-]/g, "").slice(0, 60) || text.slice(0, 60);
 }
 
+export type ProgressReporter = (phase: string, message: string, counts?: {completed: number; total: number}) => void;
+
 export interface ResolveMediaOptions {
   /** Source file's folder — every asset path is resolved/emitted relative to it.
    *  Always set by the CLI/server (dirname of the source file); no fallback. */
@@ -389,6 +391,7 @@ export function resolveDialogue(root: DescriptiveRoot): DescriptiveRoot {
 // ── Script → TTS → STT ─────────────────────────────────────────────────────
 
 export interface ResolveScriptOptions {
+  onProgress?: ProgressReporter;
   /** Output directory for generated audio files */
   outputDir: string;
   /** CLI template override (default: edge-tts) */
@@ -440,6 +443,7 @@ export async function resolveScripts(
 
   for (const { node, id, ttsOverride } of allScriptNodes) {
     scriptsDone++;
+    options.onProgress?.("tts", `Resolving speech ${scriptsDone}/${totalScripts}`, {completed:scriptsDone-1,total:totalScripts});
     // Selected profile → nearest authored tts → options → default
     let ttsCli = PROFILE_CLI_OVERRIDES.tts ?? ttsOverride ?? options.ttsCli ?? DEFAULT_TTS_CLI;
 
@@ -506,6 +510,7 @@ export async function resolveSubtitles(
   options: {
     outputDir: string;
     sttCli?: string;
+    onProgress?: ProgressReporter;
     /** Compiled stream tree with action start times, used for correct offset calculation. */
     compiled?: { children?: any[] };
     /** Separate output directory for the merged subtitles.vtt.
@@ -612,7 +617,9 @@ export async function resolveSubtitles(
 
   let sttFailedCount = 0;
 
+  let clipIndex = 0;
   for (const { audioSrc, offset, speaker } of clips) {
+    options.onProgress?.("stt", `Resolving subtitles ${++clipIndex}/${clips.length}`, {completed:clipIndex-1,total:clips.length});
     // Content-addressed STT cache: hash of (audio content + CLI) → hash-named VTT
     const audioHash = existsSync(audioSrc)
       ? createHash("sha1").update(readFileSync(audioSrc)).digest("hex").slice(0, 12)
@@ -694,6 +701,7 @@ export async function resolveSubtitles(
 // ── Image & Video Generation (TTI / TTV) ──────────────────────────────────
 
 export interface ResolveGeneratedMediaOptions {
+  onProgress?: ProgressReporter;
   /** Output directory for generated media files */
   outputDir: string;
   /** Default TTI CLI template (overrides root.tti) */
@@ -758,6 +766,7 @@ export async function resolveGeneratedMedia(
 
   for (const { node, id, type, prompt } of genNodes) {
     done++;
+    options.onProgress?.(type === "image" ? "tti" : "ttv", `Resolving media ${done}/${total}`, {completed:done-1,total});
     const ext = type === "image" ? "png" : "mp4";
 
     const cli = type === "image"
@@ -957,6 +966,7 @@ export function applyStoryboardOverrides(
 // ── Combined Pipeline ──────────────────────────────────────────────────────
 
 export interface ResolveAllOptions extends ResolveMediaOptions {
+  onProgress?: ProgressReporter;
   /** If set, enables script → TTS resolution */
   scriptOutputDir?: string;
   /** TTS CLI template override (default: edge-tts). Overrides root.tts. */
@@ -1046,6 +1056,7 @@ export async function resolveIncludes(
     }
 
     // Read and parse
+    options.onProgress?.("includes", `Resolving include ${src}`);
     const raw = readFileSync(absPath, "utf-8");
     let subRoot = parseMarkdownDescriptive(raw);
 
@@ -1183,6 +1194,7 @@ export async function resolveAll(
   result = { ...result, seed: contentSeed };
 
   // Step 0: Resolve includes (pre-compile referenced .md files to JSON with accurate durations)
+  options.onProgress?.("includes", "Resolving included documents");
   result = await resolveIncludes(result, options);
 
   // Step 1: Resolve template variables (${width}, ${height}, ${fps}, ${variant}) in all string fields.
@@ -1206,11 +1218,13 @@ export async function resolveAll(
 
   // Step 3: Best-match media src resolution — for pattern-based src values
   // (e.g. photo_${width}x${height}.jpg), find the closest existing file.
+  options.onProgress?.("media", "Resolving media sources");
   result = await resolveMediaSrcs(result, { baseDir: options.baseDir });
 
   // Step 4: Generate images/videos from prompts before probing durations.
   if (options.mediaOutputDir) {
     result = await resolveGeneratedMedia(result, {
+      onProgress: options.onProgress,
       outputDir: options.mediaOutputDir,
       ttiCli: options.ttiCli,
       ttvCli: options.ttvCli,
@@ -1219,6 +1233,7 @@ export async function resolveAll(
   }
 
   // Step 4: Media duration probing
+  options.onProgress?.("duration", "Probing media durations");
   result = await resolveMediaDurations(result, {
     baseDir: options.baseDir,
     skip: options.skip,
@@ -1231,6 +1246,7 @@ export async function resolveAll(
   // Step 5: Script → TTS
   if (options.scriptOutputDir) {
     result = await resolveScripts(result, {
+      onProgress: options.onProgress,
       outputDir: options.scriptOutputDir,
       ttsCli: options.ttsCli,
     });
@@ -1242,8 +1258,10 @@ export async function resolveAll(
     });
 
     // Post-compile subtitle generation (uses root.stt, options.sttCli, or default whisper CLI)
+    options.onProgress?.("compile", "Compiling subtitle timing");
     const compiled = compileDescriptiveRoot(result);
     result = await resolveSubtitles(result, {
+      onProgress: options.onProgress,
       outputDir: options.scriptOutputDir,
       sttCli: options.sttCli,
       compiled,
@@ -1254,6 +1272,7 @@ export async function resolveAll(
   // Step 6: Auto-time map overlay children (at:"Waypoint") from the route —
   // arrival + dwell, so the author writes no timing. Only maps with anchored
   // children lacking explicit start trigger Directions calls.
+  options.onProgress?.("route", "Resolving route timing");
   result = await resolveRouteStops(result);
 
   // Final step: emit every generated asset path relative to the source .md
@@ -1262,6 +1281,7 @@ export async function resolveAll(
   // the document root — no render-time normalization needed. baseDir is
   // always the source file's folder (set by the CLI/server) — no fallback.
   result = relativizeAssetsUnder(result, options.baseDir);
+  options.onProgress?.("resolve", "Resource resolution completed");
 
   return result;
 }

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { logMode, progressReporter } from "../cli-progress.mjs";
 /**
  * `markcut vision <folder>` — Vision understanding CLI.
  *
@@ -615,7 +616,7 @@ async function enrichLocation(location) {
 // Metadata extraction (default mode)
 // ═════════════════════════════════════════════════════════════════════════
 
-async function runMetadataMode(folder, pickSet, dryRun) {
+async function runMetadataMode(folder, pickSet, dryRun, progress) {
   emitInfo(`\n🔍 Scanning for metadata: ${folder}`);
   const { images, videos } = scanMedia(folder);
   emitInfo(`  Found ${images.length} images, ${videos.length} videos`);
@@ -635,6 +636,7 @@ async function runMetadataMode(folder, pickSet, dryRun) {
 
     if (dryRun) { if (!results[base]) results[base] = { _dryRun: true }; continue; }
 
+    progress("metadata", `Extracting metadata for ${base}`);
     const meta = extractMetadata(filePath);
     const existing = results[base] || {};
     results[base] = {
@@ -844,7 +846,7 @@ function extractOriginalSegment(original, output, startSec, durationSec) {
   return output;
 }
 
-function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "", userHint = "", sampleInterval = DEFAULT_VTT_SAMPLE_INTERVAL, userHints = null, skipSTT = false) {
+function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "", userHint = "", sampleInterval = DEFAULT_VTT_SAMPLE_INTERVAL, userHints = null, skipSTT = false, progress = () => {}) {
   let ctxParts = [];
   if (context) ctxParts.push(`Context: ${context}`);
   if (userHint && typeof userHint === "string") ctxParts.push(`User hint: ${userHint}`);
@@ -852,6 +854,7 @@ function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "", userH
   const perception = {};
 
   // 1. VTT → overall video description
+  progress("perception", `Understanding ${basename(videoPath)}`);
   emitInfo(`  Running video understanding...`);
   const descPrompt = ctx + getPrompt(prompts, "video-perception");
   const descRaw = runVTT(normInfo.path, descPrompt, DEFAULT_VTT_CLI, DEFAULT_ITT_CLI, sampleInterval);
@@ -865,11 +868,13 @@ function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "", userH
     perception.subtitle = null;
     perception.speechStatus = "skipped";
   } else {
+    progress("stt", `Transcribing ${basename(videoPath)}`);
     emitInfo(`  Running speech-to-text...`);
     Object.assign(perception, runSTT(videoPath, normDir, DEFAULT_STT_CLI));
   }
 
   // 3. Build merged cue timeline from VTT + user hints + ffprobe
+  progress("segmentation", `Building segment boundaries for ${basename(videoPath)}`);
   emitInfo(`  Building merged segment boundaries...`);
   const cues = perception.subtitle ? parseVTT(join(dirname(videoPath), perception.subtitle)) : [];
   const totalDurMs = Math.round((normInfo.trimmedDuration || getVideoDuration(videoPath)) * 1000);
@@ -969,6 +974,7 @@ function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "", userH
       const startSec = startMs / 1000;
       const durSec = (endMs - startMs) / 1000;
 
+      progress("segment-perception", `Analyzing ${basename(videoPath)} segment ${key}`);
       const clipName = `${basename(normInfo.path, extname(normInfo.path))}_seg_${key}.mp4`;
       const clipOut = join(segDir, clipName);
       // Segment keys are ORIGINAL source timestamps. Long recordings have a
@@ -996,13 +1002,13 @@ function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "", userH
 
 // ── Full pipeline runner (step 2: label → normalize → percept → segments) ──
 
-async function runFullPipeline(folder, prompts, context, pickSet, vttSampleInterval, skipSTT, dryRun) {
+async function runFullPipeline(folder, prompts, context, pickSet, vttSampleInterval, skipSTT, dryRun, progress) {
   const metadataPath = join(folder, "metadata.json");
 
   // ── Ensure metadata exists ──────────────────────────────────────────
   if (!existsSync(metadataPath)) {
     emitInfo(`\n📋 No metadata.json found. Extracting metadata first...`);
-    await runMetadataMode(folder, pickSet, false);
+    await runMetadataMode(folder, pickSet, false, progress);
   }
 
   if (!existsSync(metadataPath)) {
@@ -1066,12 +1072,12 @@ async function runFullPipeline(folder, prompts, context, pickSet, vttSampleInter
     return;
   }
 
-  await runNormalizeAndPercept(folder, metadataPath, prompts, context, pickSet, vttSampleInterval, skipSTT);
+  await runNormalizeAndPercept(folder, metadataPath, prompts, context, pickSet, vttSampleInterval, skipSTT, progress);
 }
 
 // ── Normalize + Percept (internal step) ───────────────────────────────────
 
-async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pickSet, vttSampleInterval, skipSTT) {
+async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pickSet, vttSampleInterval, skipSTT, progress) {
   const { results, cacheMap } = loadMetadata(folder);
   // Recover an interrupted atomic orientation replacement before reading pixels.
   const pending = Object.keys(results).filter(name => results[name].orientation?.status === "pending" &&
@@ -1108,6 +1114,9 @@ async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pi
     writeFileSync(metadataPath, JSON.stringify(results, null, 2), "utf-8");
   }
 
+  const selected = [...imageFiles, ...videoFiles].filter(f => !pickSet.size || pickSet.has(f));
+  let completed = 0;
+  progress("vision", `Discovered ${selected.length} media files`, selected.length ? {completed,total:selected.length} : {});
   // Process images
   for (const fileName of imageFiles) {
     if (pickSet.size > 0 && !pickSet.has(fileName)) continue;
@@ -1119,7 +1128,9 @@ async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pi
 
     emitInfo(`\n📷 Image: ${base}${userHint ? ` (hint: "${userHint}")` : ""}`);
     const imgPath = join(folder, fileName);
+    progress("normalize", `Normalizing ${base}`);
     const normPath = normalizeImage(imgPath, normDir);
+    progress("perception", `Analyzing ${base}`);
 
     let perception = {};
     let cacheKey = "";
@@ -1148,6 +1159,7 @@ async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pi
       results[base] = { ...results[base], location };
       writeFileSync(metadataPath, JSON.stringify(results, null, 2), "utf-8");
     }
+    progress("vision", `Processed ${base}`, {completed:++completed,total:selected.length});
   }
 
   // Process videos
@@ -1168,6 +1180,7 @@ async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pi
     if (!Number.isFinite(originalDuration) || originalDuration <= 0)
       throw new Error(`Video has no usable original duration: ${fileName}`);
     meta.duration = originalDuration;
+    progress("normalize", `Normalizing ${base}`);
     const normInfo = normalizeVideo(vidPath, normDir, originalDuration);
     let perception = {};
     let cacheKey = "";
@@ -1191,7 +1204,7 @@ async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pi
       perception = cache[cacheKey];
       emitInfo(`  (cached)`);
     } else {
-      perception = analyzeVideo(vidPath, normInfo, normDir, prompts, context, userHint, vttSampleInterval, userHints, skipSTT);
+      perception = analyzeVideo(vidPath, normInfo, normDir, prompts, context, userHint, vttSampleInterval, userHints, skipSTT, progress);
       if (perception.desc && perception.speechStatus !== "failed") cache[cacheKey] = perception;
     }
 
@@ -1199,7 +1212,9 @@ async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pi
     if (location) location = await enrichLocation(location);
 
     results[base] = { ...meta, location, normalized: normInfo.path !== vidPath ? ".normalized/" + basename(normInfo.path) : null, perception, _cache: cacheKey, _visionProfile: visionProfile };
+    progress("orientation", `Checking orientation for ${base}`);
     await finishOrientation(base, vidPath, "video", originalDuration, cacheCommand, !!cacheMap[cacheKey]);
+    progress("vision", `Processed ${base}`, {completed:++completed,total:selected.length});
   }
 
   emitInfo(`\n✅ Pipeline complete: ${Object.keys(results).length} files → metadata.json`);
@@ -1239,6 +1254,7 @@ Prompt overrides:
 }
 
 export async function main(rawArgs) {
+  const progress = progressReporter(logMode(rawArgs.slice(2)));
   const selection = extractProfileArgument(rawArgs.slice(2));
   const args = [...rawArgs.slice(0,2), ...selection.argv];
   let folder = "";
@@ -1268,6 +1284,7 @@ export async function main(rawArgs) {
   while (i < args.length) {
     const flag = args[i++];
     if (flag === "--help") { printUsage(); return; }
+    else if (flag === "--log") { logMode([flag,args[i++]]); }
     else if (flag === "--label") { doLabel = true; }
     else if (flag === "--normalize-only") { normalizeOnly = true; }
     else if (flag === "--candidate") { candidateMode = true; }
@@ -1335,12 +1352,13 @@ export async function main(rawArgs) {
     const media = scanMedia(folder);
     if (media.images.length + media.videos.length === 0) throw new Error('No Vision Understanding source media');
     // Keep existing perception: normalization only edits proxy and source metadata.
-    await runMetadataMode(folder, new Set(), false);
+    await runMetadataMode(folder, new Set(), false, progress);
     const { results } = loadMetadata(folder);
     const normDir = join(folder, '.normalized');
     mkdirSync(normDir, { recursive: true });
     const files = [];
     for (const original of [...media.images, ...media.videos]) {
+      progress("normalize", `Normalizing ${basename(original)}`, {completed:files.length,total:media.images.length+media.videos.length});
       const filename = basename(original);
       const image = IMAGE_EXTS.has(extname(original).toLowerCase());
       const duration = image ? null : getVideoDuration(original);
@@ -1356,6 +1374,7 @@ export async function main(rawArgs) {
         maxDimension: image ? MAX_IMAGE_DIMENSION : MAX_VIDEO_DIMENSION });
     }
     writeFileSync(join(folder, 'metadata.json'), JSON.stringify(results, null, 2) + '\n');
+    progress("normalize", "Normalization completed", {completed:files.length,total:files.length});
     console.log(JSON.stringify({ status: 'PASS', profile: 'markcut-vision-normalized-v1', usage: 'vision-understanding-only', files }));
     return;
   }
@@ -1365,13 +1384,14 @@ export async function main(rawArgs) {
   }
   if (doLabel) {
     // Full pipeline with interactive labeling
-    await runFullPipeline(folder, prompts, context, pickSet, vttSampleInterval, skipSTT, dryRun);
+    await runFullPipeline(folder, prompts, context, pickSet, vttSampleInterval, skipSTT, dryRun, progress);
   } else {
     // Default: full pipeline without labeling (extract → normalize → percept → segments)
     const metadataPath = join(folder, "metadata.json");
     if (!existsSync(metadataPath)) {
       emitInfo(`\n📋 Extracting metadata...`);
-      await runMetadataMode(folder, pickSet, false);
+      progress("metadata", "Extracting source metadata");
+      await runMetadataMode(folder, pickSet, false, progress);
     }
     if (!existsSync(metadataPath) || Object.keys(JSON.parse(readFileSync(metadataPath, "utf-8"))).length === 0) {
       emitError("No media files found — nothing to process.");
@@ -1382,7 +1402,7 @@ export async function main(rawArgs) {
       emitInfo(`Dry run: pick=${[...pickSet].join(",") || "all"}. No AI request was submitted.`);
       return;
     }
-    await runNormalizeAndPercept(folder, metadataPath, prompts, context, pickSet, vttSampleInterval, skipSTT);
+    await runNormalizeAndPercept(folder, metadataPath, prompts, context, pickSet, vttSampleInterval, skipSTT, progress);
   }
 }
 
