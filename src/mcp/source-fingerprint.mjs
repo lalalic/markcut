@@ -2,6 +2,8 @@ import {createHash} from "node:crypto";
 import {closeSync,openSync,readFileSync,readSync,statSync} from "node:fs";
 import {basename,dirname,isAbsolute,resolve} from "node:path";
 
+import {collectPreviewDocuments} from "../player/preview-documents.mjs";
+
 const assetPattern=/\b(?:src|audio)\s*:\s*["']?([^"'\s;]+\.(?:png|jpe?g|webp|svg|gif|mp4|mov|webm|wav|mp3|m4a|ogg|vtt|srt))/gi;
 function hashFile(path){
   const fd=openSync(path,"r"),buffer=Buffer.allocUnsafe(1024*1024),hash=createHash("sha256");
@@ -19,6 +21,8 @@ export function fingerprintInputs(path, sourceBytes=readFileSync(path)) {
     const file=resolve(base,basename(path,".md")+".wav");
     try {const info=statSync(file);if(info.isFile())assets.push([file,hashFile(file)]);}catch{}
   }
+  const documents=collectPreviewDocuments(path,source.toString("utf8"));
+  for(const doc of documents)assets.push(["preview-document:"+doc.path,createHash("sha256").update(doc.markdown).digest("hex")]);
   assets.sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
-  return {source,assets};
+  return {source,assets,documents};
 }

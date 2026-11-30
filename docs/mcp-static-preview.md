@@ -10,7 +10,8 @@
 - NeoY HTTPS published resources: /files/_neoy/markcut/cache/<hash>.json, /generated/<hash> for frozen local media, and /player/<bundle-hash>.js for the shared MCP player.
 
 ## Lifecycle
-- Input fingerprint covers absolute source path, Markdown, audio and referenced local media metadata. Repeating identical input reuses the cache.
+- Input fingerprint covers absolute source path, Markdown, audio, referenced local media, and declared preview document bytes. Repeating identical input reuses the cache.
+- Explicit `previews` entries and `vision_meta` publish read-only document snapshots at `<hash>.documents.json`; the selector discovers them by content hash. They expire with the corresponding cache revision.
 - Compile with a deterministic seed so parsing does not modify the source Markdown.
 - Publish media and immutable JSON before atomically updating the latest compiled file.
 - Retain latest plus nine older successful compiled results per Video. Compilation errors leave the previous latest intact.

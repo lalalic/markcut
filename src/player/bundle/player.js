@@ -781,7 +781,7 @@ var require_scheduler = __commonJS({
 var require_react_dom_production = __commonJS({
   "../../../markcut/node_modules/react-dom/cjs/react-dom.production.js"(exports2) {
     "use strict";
-    var React65 = require_react();
+    var React66 = require_react();
     function formatProdErrorMessage(code4) {
       var url2 = "https://react.dev/errors/" + code4;
       if (1 < arguments.length) {
@@ -821,7 +821,7 @@ var require_react_dom_production = __commonJS({
         implementation
       };
     }
-    var ReactSharedInternals = React65.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+    var ReactSharedInternals = React66.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
     function getCrossOriginStringAs(as, input) {
       if ("font" === as) return "";
       if ("string" === typeof input)
@@ -957,7 +957,7 @@ var require_react_dom_client_production = __commonJS({
   "../../../markcut/node_modules/react-dom/cjs/react-dom-client.production.js"(exports2) {
     "use strict";
     var Scheduler = require_scheduler();
-    var React65 = require_react();
+    var React66 = require_react();
     var ReactDOM3 = require_react_dom();
     function formatProdErrorMessage(code4) {
       var url2 = "https://react.dev/errors/" + code4;
@@ -1148,7 +1148,7 @@ var require_react_dom_client_production = __commonJS({
       return null;
     }
     var isArrayImpl = Array.isArray;
-    var ReactSharedInternals = React65.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+    var ReactSharedInternals = React66.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
     var ReactDOMSharedInternals = ReactDOM3.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
     var sharedNotPendingObject = {
       pending: false,
@@ -12594,7 +12594,7 @@ var require_react_dom_client_production = __commonJS({
         0 === i6 && attemptExplicitHydrationTarget(target);
       }
     };
-    var isomorphicReactPackageVersion$jscomp$inline_1840 = React65.version;
+    var isomorphicReactPackageVersion$jscomp$inline_1840 = React66.version;
     if ("19.2.5" !== isomorphicReactPackageVersion$jscomp$inline_1840)
       throw Error(
         formatProdErrorMessage(
@@ -251678,15 +251678,15 @@ void main() {
 var require_use_sync_external_store_shim_production = __commonJS({
   "../../../markcut/node_modules/use-sync-external-store/cjs/use-sync-external-store-shim.production.js"(exports2) {
     "use strict";
-    var React65 = require_react();
+    var React66 = require_react();
     function is4(x7, y7) {
       return x7 === y7 && (0 !== x7 || 1 / x7 === 1 / y7) || x7 !== x7 && y7 !== y7;
     }
     var objectIs = "function" === typeof Object.is ? Object.is : is4;
-    var useState41 = React65.useState;
-    var useEffect40 = React65.useEffect;
-    var useLayoutEffect20 = React65.useLayoutEffect;
-    var useDebugValue = React65.useDebugValue;
+    var useState41 = React66.useState;
+    var useEffect40 = React66.useEffect;
+    var useLayoutEffect20 = React66.useLayoutEffect;
+    var useDebugValue = React66.useDebugValue;
     function useSyncExternalStore$2(subscribe, getSnapshot) {
       var value2 = getSnapshot(), _useState = useState41({ inst: { value: value2, getSnapshot } }), inst = _useState[0].inst, forceUpdate = _useState[1];
       useLayoutEffect20(
@@ -251723,7 +251723,7 @@ var require_use_sync_external_store_shim_production = __commonJS({
       return getSnapshot();
     }
     var shim = "undefined" === typeof window || "undefined" === typeof window.document || "undefined" === typeof window.document.createElement ? useSyncExternalStore$1 : useSyncExternalStore$2;
-    exports2.useSyncExternalStore = void 0 !== React65.useSyncExternalStore ? React65.useSyncExternalStore : shim;
+    exports2.useSyncExternalStore = void 0 !== React66.useSyncExternalStore ? React66.useSyncExternalStore : shim;
   }
 });
 
@@ -251743,24 +251743,24 @@ var require_shim = __commonJS({
 var require_with_selector_production = __commonJS({
   "../../../markcut/node_modules/use-sync-external-store/cjs/use-sync-external-store-shim/with-selector.production.js"(exports2) {
     "use strict";
-    var React65 = require_react();
+    var React66 = require_react();
     var shim = require_shim();
     function is4(x7, y7) {
       return x7 === y7 && (0 !== x7 || 1 / x7 === 1 / y7) || x7 !== x7 && y7 !== y7;
     }
     var objectIs = "function" === typeof Object.is ? Object.is : is4;
     var useSyncExternalStore = shim.useSyncExternalStore;
-    var useRef44 = React65.useRef;
-    var useEffect40 = React65.useEffect;
-    var useMemo70 = React65.useMemo;
-    var useDebugValue = React65.useDebugValue;
+    var useRef44 = React66.useRef;
+    var useEffect40 = React66.useEffect;
+    var useMemo71 = React66.useMemo;
+    var useDebugValue = React66.useDebugValue;
     exports2.useSyncExternalStoreWithSelector = function(subscribe, getSnapshot, getServerSnapshot, selector, isEqual) {
       var instRef = useRef44(null);
       if (null === instRef.current) {
         var inst = { hasValue: false, value: null };
         instRef.current = inst;
       } else inst = instRef.current;
-      instRef = useMemo70(
+      instRef = useMemo71(
         function() {
           function memoizedSelector(nextSnapshot) {
             if (!hasMemo) {
@@ -259195,13 +259195,13 @@ var require_react_reconciler_production = __commonJS({
       }
       var exports3 = {};
       "use strict";
-      var React65 = require_react(), Scheduler = require_scheduler2(), assign7 = Object.assign, REACT_LEGACY_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.element"), REACT_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.transitional.element"), REACT_PORTAL_TYPE = /* @__PURE__ */ Symbol.for("react.portal"), REACT_FRAGMENT_TYPE = /* @__PURE__ */ Symbol.for("react.fragment"), REACT_STRICT_MODE_TYPE = /* @__PURE__ */ Symbol.for("react.strict_mode"), REACT_PROFILER_TYPE = /* @__PURE__ */ Symbol.for("react.profiler"), REACT_PROVIDER_TYPE = /* @__PURE__ */ Symbol.for("react.provider"), REACT_CONSUMER_TYPE = /* @__PURE__ */ Symbol.for("react.consumer"), REACT_CONTEXT_TYPE = /* @__PURE__ */ Symbol.for("react.context"), REACT_FORWARD_REF_TYPE = /* @__PURE__ */ Symbol.for("react.forward_ref"), REACT_SUSPENSE_TYPE = /* @__PURE__ */ Symbol.for("react.suspense"), REACT_SUSPENSE_LIST_TYPE = /* @__PURE__ */ Symbol.for("react.suspense_list"), REACT_MEMO_TYPE = /* @__PURE__ */ Symbol.for("react.memo"), REACT_LAZY_TYPE = /* @__PURE__ */ Symbol.for("react.lazy");
+      var React66 = require_react(), Scheduler = require_scheduler2(), assign7 = Object.assign, REACT_LEGACY_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.element"), REACT_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.transitional.element"), REACT_PORTAL_TYPE = /* @__PURE__ */ Symbol.for("react.portal"), REACT_FRAGMENT_TYPE = /* @__PURE__ */ Symbol.for("react.fragment"), REACT_STRICT_MODE_TYPE = /* @__PURE__ */ Symbol.for("react.strict_mode"), REACT_PROFILER_TYPE = /* @__PURE__ */ Symbol.for("react.profiler"), REACT_PROVIDER_TYPE = /* @__PURE__ */ Symbol.for("react.provider"), REACT_CONSUMER_TYPE = /* @__PURE__ */ Symbol.for("react.consumer"), REACT_CONTEXT_TYPE = /* @__PURE__ */ Symbol.for("react.context"), REACT_FORWARD_REF_TYPE = /* @__PURE__ */ Symbol.for("react.forward_ref"), REACT_SUSPENSE_TYPE = /* @__PURE__ */ Symbol.for("react.suspense"), REACT_SUSPENSE_LIST_TYPE = /* @__PURE__ */ Symbol.for("react.suspense_list"), REACT_MEMO_TYPE = /* @__PURE__ */ Symbol.for("react.memo"), REACT_LAZY_TYPE = /* @__PURE__ */ Symbol.for("react.lazy");
       /* @__PURE__ */ Symbol.for("react.scope");
       /* @__PURE__ */ Symbol.for("react.debug_trace_mode");
       var REACT_OFFSCREEN_TYPE = /* @__PURE__ */ Symbol.for("react.offscreen");
       /* @__PURE__ */ Symbol.for("react.legacy_hidden");
       /* @__PURE__ */ Symbol.for("react.tracing_marker");
-      var REACT_MEMO_CACHE_SENTINEL = /* @__PURE__ */ Symbol.for("react.memo_cache_sentinel"), MAYBE_ITERATOR_SYMBOL = Symbol.iterator, REACT_CLIENT_REFERENCE = /* @__PURE__ */ Symbol.for("react.client.reference"), ReactSharedInternals = React65.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, prefix, suffix, reentry = false, isArrayImpl = Array.isArray, rendererVersion = $$$config.rendererVersion, rendererPackageName = $$$config.rendererPackageName, extraDevToolsConfig = $$$config.extraDevToolsConfig, getPublicInstance = $$$config.getPublicInstance, getRootHostContext = $$$config.getRootHostContext, getChildHostContext = $$$config.getChildHostContext, prepareForCommit = $$$config.prepareForCommit, resetAfterCommit = $$$config.resetAfterCommit, createInstance2 = $$$config.createInstance, appendInitialChild = $$$config.appendInitialChild, finalizeInitialChildren = $$$config.finalizeInitialChildren, shouldSetTextContent = $$$config.shouldSetTextContent, createTextInstance = $$$config.createTextInstance, scheduleTimeout = $$$config.scheduleTimeout, cancelTimeout = $$$config.cancelTimeout, noTimeout = $$$config.noTimeout, isPrimaryRenderer = $$$config.isPrimaryRenderer;
+      var REACT_MEMO_CACHE_SENTINEL = /* @__PURE__ */ Symbol.for("react.memo_cache_sentinel"), MAYBE_ITERATOR_SYMBOL = Symbol.iterator, REACT_CLIENT_REFERENCE = /* @__PURE__ */ Symbol.for("react.client.reference"), ReactSharedInternals = React66.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, prefix, suffix, reentry = false, isArrayImpl = Array.isArray, rendererVersion = $$$config.rendererVersion, rendererPackageName = $$$config.rendererPackageName, extraDevToolsConfig = $$$config.extraDevToolsConfig, getPublicInstance = $$$config.getPublicInstance, getRootHostContext = $$$config.getRootHostContext, getChildHostContext = $$$config.getChildHostContext, prepareForCommit = $$$config.prepareForCommit, resetAfterCommit = $$$config.resetAfterCommit, createInstance2 = $$$config.createInstance, appendInitialChild = $$$config.appendInitialChild, finalizeInitialChildren = $$$config.finalizeInitialChildren, shouldSetTextContent = $$$config.shouldSetTextContent, createTextInstance = $$$config.createTextInstance, scheduleTimeout = $$$config.scheduleTimeout, cancelTimeout = $$$config.cancelTimeout, noTimeout = $$$config.noTimeout, isPrimaryRenderer = $$$config.isPrimaryRenderer;
       $$$config.warnsIfNotActing;
       var supportsMutation = $$$config.supportsMutation, supportsPersistence = $$$config.supportsPersistence, supportsHydration = $$$config.supportsHydration, getInstanceFromNode = $$$config.getInstanceFromNode;
       $$$config.beforeActiveInstanceBlur;
@@ -276196,11 +276196,11 @@ Defaulting to 2020, but this will stop working in the future.`);
       constructor() {
         super(...arguments);
         __publicField(this, "ParsedChildren", null);
-        __privateAdd(this, _parseJSX, (jsx90) => {
+        __privateAdd(this, _parseJSX, (jsx91) => {
           const parser34 = Parser3.extend(AcornJSX.default({
             autoCloseVoidElements: this.props.autoCloseVoidElements
           }));
-          const wrappedJsx = `<root>${jsx90}</root>`;
+          const wrappedJsx = `<root>${jsx91}</root>`;
           let parsed = [];
           try {
             parsed = parser34.parse(wrappedJsx, { ecmaVersion: "latest" });
@@ -276498,8 +276498,8 @@ Defaulting to 2020, but this will stop working in the future.`);
         });
       }
       render() {
-        const jsx90 = (this.props.jsx || "").trim().replace(/<!DOCTYPE([^>]*)>/g, "");
-        this.ParsedChildren = __privateGet(this, _parseJSX).call(this, jsx90);
+        const jsx91 = (this.props.jsx || "").trim().replace(/<!DOCTYPE([^>]*)>/g, "");
+        this.ParsedChildren = __privateGet(this, _parseJSX).call(this, jsx91);
         const className2 = [.../* @__PURE__ */ new Set(["jsx-parser", ...String(this.props.className).split(" ")])].filter(Boolean).join(" ");
         return this.props.renderInWrapper ? /* @__PURE__ */ import_react133.default.createElement("div", {
           className: className2
@@ -276636,7 +276636,7 @@ __export(Component_exports, {
   ComponentLeaf: () => ComponentLeaf
 });
 function TweenedJsxParser({
-  jsx: jsx90,
+  jsx: jsx91,
   components: components3,
   data: data7,
   action
@@ -276647,7 +276647,7 @@ function TweenedJsxParser({
     {
       components: components3,
       bindings: React45.useMemo(() => ({ ...data7, ...tweenBindings }), [data7, tweenBindings]),
-      jsx: jsx90,
+      jsx: jsx91,
       renderInWrapper: false,
       blacklistedAttrs: [],
       disableKeyGeneration: true,
@@ -276721,7 +276721,7 @@ function ComponentLeaf({ stream: stream3 }) {
   );
 }
 function EventAwareComponent({
-  jsx: jsx90,
+  jsx: jsx91,
   components: components3,
   data: data7,
   action,
@@ -276729,11 +276729,11 @@ function EventAwareComponent({
   on: on3
 }) {
   useFrameEvents(on3, durFrames);
-  if (!jsx90) return null;
+  if (!jsx91) return null;
   return /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
     TweenedJsxParser,
     {
-      jsx: jsx90,
+      jsx: jsx91,
       components: components3,
       data: data7,
       action
@@ -281400,7 +281400,7 @@ var init_Folder = __esm({
 });
 
 // src/player/browser.tsx
-var React64 = __toESM(require_react(), 1);
+var React65 = __toESM(require_react(), 1);
 var import_client = __toESM(require_client(), 1);
 var ReactDOM2 = __toESM(require_react_dom(), 1);
 init_esm();
@@ -287027,11 +287027,11 @@ function addChildren(props, children2) {
     }
   }
 }
-function productionCreate(_3, jsx90, jsxs28) {
+function productionCreate(_3, jsx91, jsxs30) {
   return create5;
   function create5(_4, type3, props, key) {
     const isStaticChildren = Array.isArray(props.children);
-    const fn3 = isStaticChildren ? jsxs28 : jsx90;
+    const fn3 = isStaticChildren ? jsxs30 : jsx91;
     return key ? fn3(type3, props, key) : fn3(type3, props);
   }
 }
@@ -314820,19 +314820,60 @@ function SharedPlayer({ root: root8, playerRef, ...props }) {
   );
 }
 
-// src/player/components/HeaderBar.tsx
+// src/player/components/PreviewDocument.tsx
 var React58 = __toESM(require_react(), 1);
 var import_jsx_runtime103 = __toESM(require_jsx_runtime(), 1);
+function PreviewDocument({ document: document4 }) {
+  const vision = document4.kind === "vision";
+  const visionEntries = React58.useMemo(() => {
+    if (!vision) return [];
+    try {
+      return Object.entries(JSON.parse(document4.markdown));
+    } catch {
+      return [];
+    }
+  }, [vision, document4.markdown]);
+  const frontmatter = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---(?:[ \t]*\r?\n|[ \t]*$)/.exec(document4.markdown);
+  const markdown = frontmatter ? document4.markdown.slice(frontmatter[0].length) : document4.markdown;
+  return /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("article", { id: "markcut-preview-document", "aria-label": document4.title, style: { width: "100%", maxWidth: 920, margin: "0 auto", padding: "18px 24px", boxSizing: "border-box", overflow: "auto", lineHeight: 1.65, overflowWrap: "anywhere", fontSize: 14, flex: "1 1 auto", minHeight: 0 }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("style", { children: "#markcut-preview-document h1,#markcut-preview-document h2,#markcut-preview-document h3{margin:1em 0 .4em;line-height:1.35}#markcut-preview-document p,#markcut-preview-document ul,#markcut-preview-document ol,#markcut-preview-document pre,#markcut-preview-document table{margin:.65em 0}#markcut-preview-document ul,#markcut-preview-document ol{padding-left:1.6em}#markcut-preview-document pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:rgba(128,128,128,.1);border-radius:6px}#markcut-preview-document td,#markcut-preview-document th{padding:5px 8px;border:1px solid #8886}#markcut-preview-document table{border-collapse:collapse}" }),
+    /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("div", { style: { fontWeight: 650, fontSize: 16 }, children: document4.title }),
+    /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("div", { style: { opacity: 0.65, fontSize: 12 }, children: [
+      document4.path,
+      " \xB7 Read-only"
+    ] }),
+    vision ? /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("section", { "aria-label": "Vision metadata", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("p", { children: [
+        visionEntries.length,
+        " media entries"
+      ] }),
+      visionEntries.map(([name2, data7]) => /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("details", { style: { borderBottom: "1px solid #8885", padding: "8px 0" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("summary", { style: { cursor: "pointer", fontWeight: 600 }, children: name2 }),
+        /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("pre", { children: JSON.stringify(data7, null, 2) })
+      ] }, name2))
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)(import_jsx_runtime103.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime103.jsx)(Markdown, { remarkPlugins: [remarkGfm], skipHtml: true, components: { a: ({ children: children2 }) => /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("span", { children: children2 }), img: ({ alt }) => /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("span", { children: alt || "[image]" }) }, children: markdown }),
+      frontmatter && /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("details", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("summary", { children: "Frontmatter" }),
+        /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("pre", { children: frontmatter[1] })
+      ] })
+    ] })
+  ] });
+}
+
+// src/player/components/HeaderBar.tsx
+var React59 = __toESM(require_react(), 1);
+var import_jsx_runtime104 = __toESM(require_jsx_runtime(), 1);
 function HeaderBar({ mode, sceneInfo, sseConnected, locale: locale3 = "en", selector }) {
   const isZh = locale3 === "zh";
-  const handleClose = React58.useCallback(() => {
+  const handleClose = React59.useCallback(() => {
     navigator.sendBeacon("/api/shutdown", "{}");
     document.body.innerHTML = `<div style='display:flex;align-items:center;justify-content:center;height:100vh;background:#0a0a0a;color:#555;font-family:sans-serif;font-size:16px'>\u2B61 ${isZh ? "\u64AD\u653E\u5668\u5DF2\u5173\u95ED\uFF0C\u8FD4\u56DE\u7EC8\u7AEF" : "player closed \u2014 return to terminal"}</div>`;
   }, [isZh]);
-  return /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("div", { id: "header", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("span", { style: { flex: 1, display: "flex", alignItems: "center", gap: 8 }, children: [
-      mode === "label" && sceneInfo && /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("span", { id: "scene-info", children: sceneInfo }),
-      /* @__PURE__ */ (0, import_jsx_runtime103.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime104.jsxs)("div", { id: "header", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime104.jsxs)("span", { style: { flex: 1, display: "flex", alignItems: "center", gap: 8 }, children: [
+      mode === "label" && sceneInfo && /* @__PURE__ */ (0, import_jsx_runtime104.jsx)("span", { id: "scene-info", children: sceneInfo }),
+      /* @__PURE__ */ (0, import_jsx_runtime104.jsx)(
         "span",
         {
           id: "sse-indicator",
@@ -314848,21 +314889,21 @@ function HeaderBar({ mode, sceneInfo, sseConnected, locale: locale3 = "en", sele
         }
       )
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("div", { id: "header-actions", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime104.jsxs)("div", { id: "header-actions", children: [
       selector,
-      /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("button", { id: "close-btn", title: isZh ? "\u5173\u95ED\u64AD\u653E\u5668\u5E76\u8FD4\u56DE\u7EC8\u7AEF" : "Close player and return to terminal", onClick: handleClose, children: "\u2715" })
+      /* @__PURE__ */ (0, import_jsx_runtime104.jsx)("button", { id: "close-btn", title: isZh ? "\u5173\u95ED\u64AD\u653E\u5668\u5E76\u8FD4\u56DE\u7EC8\u7AEF" : "Close player and return to terminal", onClick: handleClose, children: "\u2715" })
     ] })
   ] });
 }
 
 // src/player/components/EditControls.tsx
-var React59 = __toESM(require_react(), 1);
-var import_jsx_runtime104 = __toESM(require_jsx_runtime(), 1);
+var React60 = __toESM(require_react(), 1);
+var import_jsx_runtime105 = __toESM(require_jsx_runtime(), 1);
 function EditControls({ onStatusChange, suppressReloadRef, currentTime, activeScene, locale: locale3 = "en" }) {
-  const [busy, setBusy] = React59.useState(false);
-  const inputRef = React59.useRef(null);
+  const [busy, setBusy] = React60.useState(false);
+  const inputRef = React60.useRef(null);
   const isZh = locale3 === "zh";
-  const handleApplyEdit = React59.useCallback(
+  const handleApplyEdit = React60.useCallback(
     async (text10) => {
       if (!text10 || busy) return;
       setBusy(true);
@@ -314895,7 +314936,7 @@ function EditControls({ onStatusChange, suppressReloadRef, currentTime, activeSc
     },
     [busy, onStatusChange, suppressReloadRef]
   );
-  const handleKeyDown = React59.useCallback(
+  const handleKeyDown = React60.useCallback(
     (e3) => {
       if (e3.key === "Enter") {
         e3.preventDefault();
@@ -314904,8 +314945,8 @@ function EditControls({ onStatusChange, suppressReloadRef, currentTime, activeSc
     },
     [handleApplyEdit]
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime104.jsxs)("div", { id: "bottom-bar", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime104.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime105.jsxs)("div", { id: "bottom-bar", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime105.jsx)(
       "input",
       {
         ref: inputRef,
@@ -314914,7 +314955,7 @@ function EditControls({ onStatusChange, suppressReloadRef, currentTime, activeSc
         onKeyDown: handleKeyDown
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime104.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime105.jsx)(
       "button",
       {
         id: "edit-btn",
@@ -314928,12 +314969,12 @@ function EditControls({ onStatusChange, suppressReloadRef, currentTime, activeSc
 }
 
 // src/player/components/EditMessagePanel.tsx
-var React60 = __toESM(require_react(), 1);
-var import_jsx_runtime105 = __toESM(require_jsx_runtime(), 1);
+var React61 = __toESM(require_react(), 1);
+var import_jsx_runtime106 = __toESM(require_jsx_runtime(), 1);
 function EditMessagePanel({ entries: entries2, minimized, locale: locale3 = "en", onToggleMinimize }) {
-  const listRef = React60.useRef(null);
+  const listRef = React61.useRef(null);
   const isZh = locale3 === "zh";
-  React60.useEffect(() => {
+  React61.useEffect(() => {
     if (listRef.current) {
       listRef.current.scrollTop = listRef.current.scrollHeight;
     }
@@ -314941,12 +314982,12 @@ function EditMessagePanel({ entries: entries2, minimized, locale: locale3 = "en"
   if (minimized) {
     const latest = entries2[entries2.length - 1];
     const label3 = entries2.length === 0 ? isZh ? "\u2728 \u7F16\u8F91" : "\u2728 Edit" : isZh ? `\u2728 ${entries2.length} \u6761\u7F16\u8F91${latest?.status === "thinking" ? " \u23F3" : ""}` : `\u2728 ${entries2.length} edit${entries2.length > 1 ? "s" : ""}${latest?.status === "thinking" ? " \u23F3" : ""}`;
-    return /* @__PURE__ */ (0, import_jsx_runtime105.jsx)("button", { id: "edit-message-bar", onClick: onToggleMinimize, title: isZh ? "\u663E\u793A\u7F16\u8F91\u5386\u53F2" : "Show edit history", children: label3 });
+    return /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("button", { id: "edit-message-bar", onClick: onToggleMinimize, title: isZh ? "\u663E\u793A\u7F16\u8F91\u5386\u53F2" : "Show edit history", children: label3 });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime105.jsxs)("div", { id: "edit-message-panel", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime105.jsxs)("div", { id: "edit-message-header", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime105.jsx)("span", { children: isZh ? "\u2728 \u7F16\u8F91\u5386\u53F2" : "\u2728 Edit History" }),
-      /* @__PURE__ */ (0, import_jsx_runtime105.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)("div", { id: "edit-message-panel", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)("div", { id: "edit-message-header", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("span", { children: isZh ? "\u2728 \u7F16\u8F91\u5386\u53F2" : "\u2728 Edit History" }),
+      /* @__PURE__ */ (0, import_jsx_runtime106.jsx)(
         "button",
         {
           id: "edit-message-minimize",
@@ -314957,31 +314998,31 @@ function EditMessagePanel({ entries: entries2, minimized, locale: locale3 = "en"
         }
       )
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime105.jsxs)("div", { id: "edit-message-list", ref: listRef, children: [
-      entries2.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime105.jsx)("div", { className: "edit-message-empty", children: isZh ? "\u6682\u65E0\u7F16\u8F91\u8BB0\u5F55\u3002\u8BF7\u5728\u4E0B\u65B9\u8F93\u5165\u4FEE\u6539\u8BF7\u6C42\u3002" : "No edits yet. Type a request below." }),
-      entries2.map((entry) => /* @__PURE__ */ (0, import_jsx_runtime105.jsxs)("div", { className: `edit-message-entry ${entry.status}`, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime105.jsxs)("div", { className: "edit-message-request", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime105.jsx)("span", { className: "edit-role", children: isZh ? "\u4F60:" : "You:" }),
+    /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)("div", { id: "edit-message-list", ref: listRef, children: [
+      entries2.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("div", { className: "edit-message-empty", children: isZh ? "\u6682\u65E0\u7F16\u8F91\u8BB0\u5F55\u3002\u8BF7\u5728\u4E0B\u65B9\u8F93\u5165\u4FEE\u6539\u8BF7\u6C42\u3002" : "No edits yet. Type a request below." }),
+      entries2.map((entry) => /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)("div", { className: `edit-message-entry ${entry.status}`, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)("div", { className: "edit-message-request", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("span", { className: "edit-role", children: isZh ? "\u4F60:" : "You:" }),
           " ",
           entry.request
         ] }),
-        entry.status === "thinking" && /* @__PURE__ */ (0, import_jsx_runtime105.jsxs)("div", { className: "edit-message-thinking", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime105.jsx)("span", { className: "edit-role", children: isZh ? "\u52A9\u624B:" : "Assistant:" }),
+        entry.status === "thinking" && /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)("div", { className: "edit-message-thinking", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("span", { className: "edit-role", children: isZh ? "\u52A9\u624B:" : "Assistant:" }),
           " ",
           isZh ? "\u601D\u8003\u4E2D" : "Thinking",
-          /* @__PURE__ */ (0, import_jsx_runtime105.jsxs)("span", { className: "edit-dots", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime105.jsx)("span", { children: "." }),
-            /* @__PURE__ */ (0, import_jsx_runtime105.jsx)("span", { children: "." }),
-            /* @__PURE__ */ (0, import_jsx_runtime105.jsx)("span", { children: "." })
+          /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)("span", { className: "edit-dots", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("span", { children: "." }),
+            /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("span", { children: "." }),
+            /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("span", { children: "." })
           ] })
         ] }),
-        entry.status === "done" && entry.progress && /* @__PURE__ */ (0, import_jsx_runtime105.jsxs)("div", { className: "edit-message-response", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime105.jsx)("span", { className: "edit-role", children: isZh ? "\u52A9\u624B:" : "Assistant:" }),
+        entry.status === "done" && entry.progress && /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)("div", { className: "edit-message-response", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("span", { className: "edit-role", children: isZh ? "\u52A9\u624B:" : "Assistant:" }),
           " ",
           entry.progress
         ] }),
-        entry.status === "error" && /* @__PURE__ */ (0, import_jsx_runtime105.jsxs)("div", { className: "edit-message-error", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime105.jsx)("span", { className: "edit-role", children: isZh ? "\u9519\u8BEF:" : "Error:" }),
+        entry.status === "error" && /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)("div", { className: "edit-message-error", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("span", { className: "edit-role", children: isZh ? "\u9519\u8BEF:" : "Error:" }),
           " ",
           entry.error || entry.progress || (isZh ? "\u7F16\u8F91\u5931\u8D25" : "Edit failed")
         ] })
@@ -314991,8 +315032,8 @@ function EditMessagePanel({ entries: entries2, minimized, locale: locale3 = "en"
 }
 
 // src/player/components/LabelControls.tsx
-var React61 = __toESM(require_react(), 1);
-var import_jsx_runtime106 = __toESM(require_jsx_runtime(), 1);
+var React62 = __toESM(require_react(), 1);
+var import_jsx_runtime107 = __toESM(require_jsx_runtime(), 1);
 var VIDEO_EXT = {
   ".mov": 1,
   ".mp4": 1,
@@ -315011,14 +315052,14 @@ function formatTime2(sec) {
   return mm + ":" + String(ss).padStart(2, "0");
 }
 function LabelControls({ playerRef, currentTime, onSceneChange }) {
-  const [videoInfo, setVideoInfo] = React61.useState(null);
-  const [labelData, setLabelData] = React61.useState({});
-  const [currentSceneIdx, setCurrentSceneIdx] = React61.useState(0);
-  const [selectedOverride, setSelectedOverride] = React61.useState(-1);
-  const [inputText, setInputText] = React61.useState("");
-  const [saving, setSaving] = React61.useState(false);
-  const inputRef = React61.useRef(null);
-  React61.useEffect(() => {
+  const [videoInfo, setVideoInfo] = React62.useState(null);
+  const [labelData, setLabelData] = React62.useState({});
+  const [currentSceneIdx, setCurrentSceneIdx] = React62.useState(0);
+  const [selectedOverride, setSelectedOverride] = React62.useState(-1);
+  const [inputText, setInputText] = React62.useState("");
+  const [saving, setSaving] = React62.useState(false);
+  const inputRef = React62.useRef(null);
+  React62.useEffect(() => {
     fetch("/api/video-info").then((r3) => r3.json()).then((info3) => {
       setVideoInfo(info3);
       if (info3.scenes?.[0]) {
@@ -315049,7 +315090,7 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
   const scenes = videoInfo?.scenes || [];
   const effectiveIdx = selectedOverride >= 0 ? selectedOverride : currentSceneIdx;
   const currentScene = scenes[effectiveIdx];
-  React61.useEffect(() => {
+  React62.useEffect(() => {
     if (selectedOverride >= 0) return;
     for (let i6 = 0; i6 < scenes.length; i6++) {
       if (currentTime >= scenes[i6].start && currentTime < scenes[i6].end) {
@@ -315058,7 +315099,7 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
       }
     }
   }, [currentTime, scenes, selectedOverride]);
-  React61.useEffect(() => {
+  React62.useEffect(() => {
     if (selectedOverride >= 0 && currentScene) {
       const scene2 = scenes[selectedOverride];
       if (scene2 && (currentTime < scene2.start || currentTime >= scene2.end)) {
@@ -315066,7 +315107,7 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
       }
     }
   }, [currentTime, selectedOverride, scenes, currentScene]);
-  React61.useEffect(() => {
+  React62.useEffect(() => {
     if (!currentScene) {
       onSceneChange?.(currentTime.toFixed(1) + "s");
     } else if (selectedOverride >= 0) {
@@ -315075,7 +315116,7 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
       onSceneChange?.(currentScene.name + " (" + currentTime.toFixed(1) + "s)");
     }
   }, [currentScene, currentTime, selectedOverride, onSceneChange]);
-  const seekToScene = React61.useCallback(
+  const seekToScene = React62.useCallback(
     (index2) => {
       setSelectedOverride(index2);
       setCurrentSceneIdx(index2);
@@ -315087,11 +315128,11 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
     },
     [scenes, playerRef]
   );
-  React61.useEffect(() => {
+  React62.useEffect(() => {
     const entry = labelData[effectiveIdx];
     setInputText(entry && entry.overall || "");
   }, [effectiveIdx, labelData]);
-  const saveLabel = React61.useCallback(() => {
+  const saveLabel = React62.useCallback(() => {
     const text10 = inputText.trim();
     if (!text10 || saving) return;
     setSaving(true);
@@ -315133,7 +315174,7 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
     }).catch(() => {
     }).finally(() => setSaving(false));
   }, [inputText, saving, effectiveIdx, currentTime, scenes]);
-  const deleteTimed = React61.useCallback(
+  const deleteTimed = React62.useCallback(
     (key) => {
       const sceneIdx = effectiveIdx;
       setLabelData((prev2) => {
@@ -315159,7 +315200,7 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
     [effectiveIdx]
   );
   const renderThumbnails = () => {
-    return /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("div", { id: "thumbnails", children: scenes.map((scene2, i6) => {
+    return /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("div", { id: "thumbnails", children: scenes.map((scene2, i6) => {
       const isActive = i6 === effectiveIdx;
       const entry = labelData[i6];
       const hasLabel = entry && (entry.overall || Object.keys(entry.timed).length > 0);
@@ -315167,9 +315208,9 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
       const ext = scene2.src.substring(scene2.src.lastIndexOf(".")).toLowerCase();
       const isVideo = !!VIDEO_EXT[ext];
       if (scene2.src && !isVideo) {
-        thumbContent = /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("img", { src: scene2.src, alt: "", loading: "lazy" });
+        thumbContent = /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("img", { src: scene2.src, alt: "", loading: "lazy" });
       } else if (scene2.src && isVideo) {
-        thumbContent = /* @__PURE__ */ (0, import_jsx_runtime106.jsx)(
+        thumbContent = /* @__PURE__ */ (0, import_jsx_runtime107.jsx)(
           "video",
           {
             src: scene2.src,
@@ -315179,7 +315220,7 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
           }
         );
       } else {
-        thumbContent = /* @__PURE__ */ (0, import_jsx_runtime106.jsx)(
+        thumbContent = /* @__PURE__ */ (0, import_jsx_runtime107.jsx)(
           "div",
           {
             style: {
@@ -315197,7 +315238,7 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
           }
         );
       }
-      return /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)(
+      return /* @__PURE__ */ (0, import_jsx_runtime107.jsxs)(
         "div",
         {
           className: "thumb-item" + (isActive ? " active" : ""),
@@ -315205,7 +315246,7 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
           onClick: () => seekToScene(i6),
           children: [
             thumbContent,
-            /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("div", { className: "thumb-badge" + (hasLabel ? " has-label" : "") })
+            /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("div", { className: "thumb-badge" + (hasLabel ? " has-label" : "") })
           ]
         },
         i6
@@ -315216,12 +315257,12 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
     const entry = labelData[effectiveIdx];
     const timed = entry && entry.timed || {};
     const keys4 = Object.keys(timed).sort();
-    return /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("div", { id: "timed-labels", children: keys4.map((k5) => {
+    return /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("div", { id: "timed-labels", children: keys4.map((k5) => {
       const sec = parseInt(k5.replace("at_", "")) / 1e3;
-      return /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)("div", { className: "timed-label", "data-key": k5, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("span", { className: "tl-time", children: formatTime2(sec) }),
-        /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("span", { className: "tl-text", dangerouslySetInnerHTML: { __html: escHtml(timed[k5]) } }),
-        /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("button", { className: "tl-del", title: "Remove", onClick: () => deleteTimed(k5), children: "\xD7" })
+      return /* @__PURE__ */ (0, import_jsx_runtime107.jsxs)("div", { className: "timed-label", "data-key": k5, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("span", { className: "tl-time", children: formatTime2(sec) }),
+        /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("span", { className: "tl-text", dangerouslySetInnerHTML: { __html: escHtml(timed[k5]) } }),
+        /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("button", { className: "tl-del", title: "Remove", onClick: () => deleteTimed(k5), children: "\xD7" })
       ] }, k5);
     }) });
   };
@@ -315233,12 +315274,12 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
       sceneInfoText = currentScene.name + " (" + currentTime.toFixed(1) + "s)";
     }
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)(import_jsx_runtime106.Fragment, { children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime107.jsxs)(import_jsx_runtime107.Fragment, { children: [
     renderThumbnails(),
     renderTimedLabels(),
-    /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("div", { id: "saved-toast", children: "\u2713 Label saved" }),
-    /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)("div", { id: "bottom-bar", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime106.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("div", { id: "saved-toast", children: "\u2713 Label saved" }),
+    /* @__PURE__ */ (0, import_jsx_runtime107.jsxs)("div", { id: "bottom-bar", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime107.jsx)(
         "input",
         {
           ref: inputRef,
@@ -315254,7 +315295,7 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
           }
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime106.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime107.jsx)(
         "button",
         {
           id: "label-btn",
@@ -315269,11 +315310,11 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
 }
 
 // src/player/components/SceneThumbnails.tsx
-var React62 = __toESM(require_react(), 1);
-var import_jsx_runtime107 = __toESM(require_jsx_runtime(), 1);
+var React63 = __toESM(require_react(), 1);
+var import_jsx_runtime108 = __toESM(require_jsx_runtime(), 1);
 function SceneThumbnails({ currentTime, onSeek, sceneData, commentedScenes = [] }) {
-  const [scenes, setScenes] = React62.useState([]);
-  React62.useEffect(() => {
+  const [scenes, setScenes] = React63.useState([]);
+  React63.useEffect(() => {
     if (sceneData) return;
     const variant = window.VARIANT || "default";
     const url2 = variant !== "default" ? `/api/video-info?variant=${variant}` : "/api/video-info";
@@ -315291,9 +315332,9 @@ function SceneThumbnails({ currentTime, onSeek, sceneData, commentedScenes = [] 
       break;
     }
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("div", { id: "scene-thumbnails", children: displayScenes.map((scene2, i6) => {
+  return /* @__PURE__ */ (0, import_jsx_runtime108.jsx)("div", { id: "scene-thumbnails", children: displayScenes.map((scene2, i6) => {
     const isActive = i6 === activeIdx;
-    return /* @__PURE__ */ (0, import_jsx_runtime107.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime108.jsx)(
       "span",
       {
         className: "scene-pill" + (isActive ? " active" : "") + (commentedScenes.includes(scene2.name) ? " commented" : ""),
@@ -315307,27 +315348,38 @@ function SceneThumbnails({ currentTime, onSeek, sceneData, commentedScenes = [] 
 }
 
 // src/player/components/VariantBar.tsx
-var React63 = __toESM(require_react(), 1);
-var import_jsx_runtime108 = __toESM(require_jsx_runtime(), 1);
-function VariantBar() {
-  const [variants, setVariants] = React63.useState([]);
+var React64 = __toESM(require_react(), 1);
+var import_jsx_runtime109 = __toESM(require_jsx_runtime(), 1);
+function VariantBar({ documents = [], selectedDocument = null, onDocumentChange } = {}) {
+  const [variants, setVariants] = React64.useState([]);
   const currentVariant = (typeof window !== "undefined" ? window.VARIANT : null) || "default";
-  React63.useEffect(() => {
-    fetch("/api/video-info").then((response) => response.json()).then((info3) => {
-      if (Array.isArray(info3.variants) && info3.variants.length > 1) setVariants(info3.variants);
+  React64.useEffect(() => {
+    const refresh = () => fetch("/api/video-info").then((response) => response.json()).then((info3) => {
+      if (Array.isArray(info3.variants)) setVariants(info3.variants);
     }).catch(() => {
     });
+    void refresh();
+    window.addEventListener("refresh-player", refresh);
+    return () => window.removeEventListener("refresh-player", refresh);
   }, []);
-  if (variants.length <= 1) return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime108.jsx)(
+  if (!variants.length || variants.length + documents.length <= 1) return null;
+  return /* @__PURE__ */ (0, import_jsx_runtime109.jsxs)(
     "select",
     {
       id: "video-selector",
       "aria-label": "Video selector",
       title: "Select video",
-      value: currentVariant,
+      value: selectedDocument || currentVariant,
       onChange: (event3) => {
         const variant = event3.currentTarget.value;
+        if (documents.some((doc) => doc.id === variant)) {
+          onDocumentChange?.(variant);
+          return;
+        }
+        if (variant === currentVariant) {
+          onDocumentChange?.(null);
+          return;
+        }
         window.location.assign(variant === "default" ? "/" : "/" + encodeURIComponent(variant));
       },
       style: {
@@ -315342,18 +315394,21 @@ function VariantBar() {
         cursor: "pointer",
         textOverflow: "ellipsis"
       },
-      children: variants.map(
-        (variant) => /* @__PURE__ */ (0, import_jsx_runtime108.jsx)("option", { value: variant, children: variant === "default" ? "Original" : variant === "editor-decisions" ? "Editor Decisions" : variant }, variant)
-      )
+      children: [
+        variants.map(
+          (variant) => /* @__PURE__ */ (0, import_jsx_runtime109.jsx)("option", { value: variant, children: variant === "default" ? "Original" : variant === "editor-decisions" ? "Editor Decisions" : variant }, variant)
+        ),
+        documents.map((doc) => /* @__PURE__ */ (0, import_jsx_runtime109.jsx)("option", { value: doc.id, children: doc.title }, doc.id))
+      ]
     }
   );
 }
 
 // src/player/browser.tsx
-var import_jsx_runtime109 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime110 = __toESM(require_jsx_runtime(), 1);
 if (typeof window !== "undefined") {
   globalThis.__remotionShared = {
-    "react": React64,
+    "react": React65,
     "react-dom": ReactDOM2,
     "remotion": esm_exports,
     "@remotion/player": { Player },
@@ -315417,17 +315472,46 @@ if (typeof window !== "undefined") {
   }
 }
 function PlayerApp() {
-  const playerRef = React64.useRef(null);
-  const [ready4, setReady] = React64.useState(false);
-  const [error51, setError] = React64.useState(null);
-  const [data7, setData] = React64.useState(null);
-  const [muted, setMuted] = React64.useState(false);
-  const [volume, setVolume] = React64.useState(1);
-  const mountedRef = React64.useRef(true);
-  const currentFrameRef = React64.useRef(0);
-  const [currentTime, setCurrentTime] = React64.useState(0);
-  const [activeScene, setActiveScene] = React64.useState("");
-  React64.useEffect(() => {
+  const playerRef = React65.useRef(null);
+  const [ready4, setReady] = React65.useState(false);
+  const [error51, setError] = React65.useState(null);
+  const [data7, setData] = React65.useState(null);
+  const [muted, setMuted] = React65.useState(false);
+  const [volume, setVolume] = React65.useState(1);
+  const mountedRef = React65.useRef(true);
+  const [documents, setDocuments] = React65.useState([]);
+  const [selectedDocument, setSelectedDocument] = React65.useState(null);
+  const [documentError, setDocumentError] = React65.useState("");
+  const activeDocument = documents.find((doc) => doc.id === selectedDocument);
+  React65.useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      try {
+        const response = await fetch("/api/preview-documents", { cache: "no-store" });
+        const value2 = await response.json();
+        if (!response.ok) throw Error(value2.error || "Preview documents unavailable");
+        if (active && Array.isArray(value2)) {
+          setDocuments(value2);
+          setDocumentError("");
+          setSelectedDocument((current2) => current2 && !value2.some((doc) => doc.id === current2) ? null : current2);
+        }
+      } catch (error52) {
+        if (active) setDocumentError(String(error52));
+      }
+    };
+    void refresh();
+    window.addEventListener("refresh-player", refresh);
+    const interval2 = selectedDocument ? window.setInterval(refresh, 2500) : void 0;
+    return () => {
+      active = false;
+      window.removeEventListener("refresh-player", refresh);
+      if (interval2 !== void 0) window.clearInterval(interval2);
+    };
+  }, [selectedDocument]);
+  const currentFrameRef = React65.useRef(0);
+  const [currentTime, setCurrentTime] = React65.useState(0);
+  const [activeScene, setActiveScene] = React65.useState("");
+  React65.useEffect(() => {
     const variant = window.VARIANT || "default";
     const url2 = variant !== "default" ? `/api/video-info?variant=${variant}` : "/api/video-info";
     fetch(url2).then((r3) => r3.json()).then((info3) => {
@@ -315437,7 +315521,7 @@ function PlayerApp() {
     }).catch(() => {
     });
   }, []);
-  React64.useEffect(() => {
+  React65.useEffect(() => {
     const scenes = window.__scenes;
     if (!scenes) return;
     let found = "";
@@ -315449,7 +315533,7 @@ function PlayerApp() {
     }
     setActiveScene(found);
   }, [currentTime]);
-  const pendingSeekRef = React64.useRef(null);
+  const pendingSeekRef = React65.useRef(null);
   const urlParams = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
   const autoPlay = urlParams.get("autoplay") === "true";
   const startAt = parseFloat(urlParams.get("start") || urlParams.get("t") || "0") || 0;
@@ -315463,8 +315547,8 @@ function PlayerApp() {
   const fps = data7?.fps ?? 30;
   const durationInSeconds = data7 ? getDurationInSeconds(data7, true) || 5 : 5;
   const durationInFrames = Math.max(1, Math.ceil(durationInSeconds * fps));
-  const inputProps = React64.useMemo(() => ({ root: data7, compose: {} }), [data7]);
-  const loadData = React64.useCallback((initial2 = false) => {
+  const inputProps = React65.useMemo(() => ({ root: data7, compose: {} }), [data7]);
+  const loadData = React65.useCallback((initial2 = false) => {
     if (initial2) setReady(false);
     const variant = window.VARIANT || "default";
     const url2 = variant !== "default" ? `/api/video-data?variant=${variant}` : "/api/video-data";
@@ -315474,13 +315558,13 @@ function PlayerApp() {
       if (initial2) setReady(true);
     }).catch((e3) => setError(e3.message));
   }, []);
-  React64.useEffect(() => {
+  React65.useEffect(() => {
     loadData(true);
     return () => {
       mountedRef.current = false;
     };
   }, [loadData]);
-  React64.useEffect(() => {
+  React65.useEffect(() => {
     const handler = () => {
       if (playerRef.current) {
         pendingSeekRef.current = playerRef.current.getCurrentFrame();
@@ -315490,7 +315574,7 @@ function PlayerApp() {
     window.addEventListener("refresh-player", handler);
     return () => window.removeEventListener("refresh-player", handler);
   }, [loadData]);
-  React64.useEffect(() => {
+  React65.useEffect(() => {
     if (!ready4 || !data7 || !playerRef.current) return;
     const targetFrame = pendingSeekRef.current ?? Math.round(startAt * fps);
     if (targetFrame > 0) {
@@ -315502,15 +315586,15 @@ function PlayerApp() {
       return () => clearTimeout(timer3);
     }
     pendingSeekRef.current = null;
-  }, [ready4, data7, startAt, fps]);
-  const handleFrameUpdate = React64.useCallback((frame3) => {
+  }, [ready4, data7, startAt, fps, selectedDocument]);
+  const handleFrameUpdate = React65.useCallback((frame3) => {
     currentFrameRef.current = frame3;
     setCurrentTime((prev2) => {
       const newTime = frame3 / fps;
       return Math.abs(newTime - prev2) > 0.1 ? newTime : prev2;
     });
   }, [fps]);
-  React64.useEffect(() => {
+  React65.useEffect(() => {
     const p6 = playerRef.current;
     if (!p6 || typeof p6.addEventListener !== "function") return;
     const listener = (e3) => {
@@ -315519,8 +315603,8 @@ function PlayerApp() {
     };
     p6.addEventListener("frameupdate", listener);
     return () => p6.removeEventListener("frameupdate", listener);
-  }, [ready4, data7, handleFrameUpdate]);
-  React64.useEffect(() => {
+  }, [ready4, data7, handleFrameUpdate, selectedDocument]);
+  React65.useEffect(() => {
     if (!ready4 || !playerRef.current) return;
     const FWD_SECONDS = 5;
     const BACK_SECONDS = 5;
@@ -315632,29 +315716,29 @@ function PlayerApp() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [ready4, data7, fps, durationInFrames, volume]);
+  }, [ready4, data7, fps, durationInFrames, volume, selectedDocument]);
   const mode = (typeof window !== "undefined" ? window.MODE : null) || "preview";
-  const [sseConnected, setSseConnected] = React64.useState(false);
-  const [labelSceneInfo, setLabelSceneInfo] = React64.useState("");
-  const [editEntries, setEditEntries] = React64.useState([]);
-  const [showEditOverlay, setShowEditOverlay] = React64.useState(false);
-  const nextEditIdRef = React64.useRef(1);
-  const hideEditOverlayTimerRef = React64.useRef(null);
-  const clearHideOverlayTimer = React64.useCallback(() => {
+  const [sseConnected, setSseConnected] = React65.useState(false);
+  const [labelSceneInfo, setLabelSceneInfo] = React65.useState("");
+  const [editEntries, setEditEntries] = React65.useState([]);
+  const [showEditOverlay, setShowEditOverlay] = React65.useState(false);
+  const nextEditIdRef = React65.useRef(1);
+  const hideEditOverlayTimerRef = React65.useRef(null);
+  const clearHideOverlayTimer = React65.useCallback(() => {
     if (hideEditOverlayTimerRef.current !== null) {
       window.clearTimeout(hideEditOverlayTimerRef.current);
       hideEditOverlayTimerRef.current = null;
     }
   }, []);
-  const scheduleHideEditOverlay = React64.useCallback(() => {
+  const scheduleHideEditOverlay = React65.useCallback(() => {
     clearHideOverlayTimer();
     hideEditOverlayTimerRef.current = window.setTimeout(() => {
       setShowEditOverlay(false);
       hideEditOverlayTimerRef.current = null;
     }, 5e3);
   }, [clearHideOverlayTimer]);
-  const suppressReloadRef = React64.useRef(false);
-  React64.useEffect(() => {
+  const suppressReloadRef = React65.useRef(false);
+  React65.useEffect(() => {
     let evtSource = null;
     try {
       evtSource = new EventSource("/api/events");
@@ -315722,17 +315806,17 @@ function PlayerApp() {
     };
   }, [clearHideOverlayTimer, scheduleHideEditOverlay]);
   if (error51) {
-    return /* @__PURE__ */ (0, import_jsx_runtime109.jsxs)("div", { style: { color: "red", padding: 40, fontFamily: "sans-serif" }, children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime110.jsxs)("div", { style: { color: "red", padding: 40, fontFamily: "sans-serif" }, children: [
       "Error: ",
       error51
     ] });
   }
   if (!ready4) {
-    return /* @__PURE__ */ (0, import_jsx_runtime109.jsx)("div", { style: { color: "#888", padding: 40, fontFamily: "sans-serif" }, children: "Loading..." });
+    return /* @__PURE__ */ (0, import_jsx_runtime110.jsx)("div", { style: { color: "#888", padding: 40, fontFamily: "sans-serif" }, children: "Loading..." });
   }
   const width3 = data7.width || 1080;
   const height2 = data7.height || 1920;
-  return /* @__PURE__ */ (0, import_jsx_runtime109.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime110.jsxs)(
     "div",
     {
       style: {
@@ -315744,58 +315828,67 @@ function PlayerApp() {
         alignItems: "center"
       },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime110.jsx)(
           HeaderBar,
           {
             mode,
             sseConnected,
             sceneInfo: mode === "label" ? labelSceneInfo : void 0,
             locale: locale3,
-            selector: /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(VariantBar, {})
+            selector: /* @__PURE__ */ (0, import_jsx_runtime110.jsx)(VariantBar, { documents, selectedDocument, onDocumentChange: (id39) => {
+              if (playerRef.current) {
+                pendingSeekRef.current = playerRef.current.getCurrentFrame();
+                playerRef.current.pause();
+              }
+              setSelectedDocument(id39);
+            } })
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime109.jsxs)("div", { id: "player-frame", style: { flex: 1, width: "100%", maxWidth: 480, minHeight: 0 }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(SharedPlayer, { root: data7, playerRef, style: { width: "100%", height: "100%" }, autoPlay }),
-          mode === "edit" && showEditOverlay && /* @__PURE__ */ (0, import_jsx_runtime109.jsx)("div", { id: "edit-message-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(
-            EditMessagePanel,
+        documentError && /* @__PURE__ */ (0, import_jsx_runtime110.jsx)("div", { role: "alert", style: { padding: 8, color: "#fca5a5" }, children: documentError }),
+        selectedDocument ? activeDocument ? /* @__PURE__ */ (0, import_jsx_runtime110.jsx)("div", { style: { display: "flex", flex: "1 1 auto", minHeight: 0, width: "100%", color: "#eee" }, children: /* @__PURE__ */ (0, import_jsx_runtime110.jsx)(PreviewDocument, { document: activeDocument }) }) : /* @__PURE__ */ (0, import_jsx_runtime110.jsx)("div", { children: "Loading preview document\u2026" }) : /* @__PURE__ */ (0, import_jsx_runtime110.jsxs)(import_jsx_runtime110.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime110.jsxs)("div", { id: "player-frame", style: { flex: 1, width: "100%", maxWidth: 480, minHeight: 0 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime110.jsx)(SharedPlayer, { root: data7, playerRef, style: { width: "100%", height: "100%" }, autoPlay }),
+            mode === "edit" && showEditOverlay && /* @__PURE__ */ (0, import_jsx_runtime110.jsx)("div", { id: "edit-message-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime110.jsx)(
+              EditMessagePanel,
+              {
+                entries: editEntries,
+                minimized: false,
+                locale: locale3,
+                onToggleMinimize: () => setShowEditOverlay(false)
+              }
+            ) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime110.jsx)(
+            SceneThumbnails,
             {
-              entries: editEntries,
-              minimized: false,
-              locale: locale3,
-              onToggleMinimize: () => setShowEditOverlay(false)
-            }
-          ) })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(
-          SceneThumbnails,
-          {
-            currentTime,
-            onSeek: (t4) => {
-              if (playerRef.current) {
-                const frame3 = Math.round(t4 * fps);
-                playerRef.current.seekTo(frame3);
-                setCurrentTime(t4);
+              currentTime,
+              onSeek: (t4) => {
+                if (playerRef.current) {
+                  const frame3 = Math.round(t4 * fps);
+                  playerRef.current.seekTo(frame3);
+                  setCurrentTime(t4);
+                }
               }
             }
-          }
-        ),
-        mode === "edit" && /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(
-          EditControls,
-          {
-            suppressReloadRef,
-            currentTime,
-            activeScene,
-            locale: locale3
-          }
-        ),
-        mode === "label" && /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(
-          LabelControls,
-          {
-            playerRef,
-            currentTime,
-            onSceneChange: setLabelSceneInfo
-          }
-        )
+          ),
+          mode === "edit" && /* @__PURE__ */ (0, import_jsx_runtime110.jsx)(
+            EditControls,
+            {
+              suppressReloadRef,
+              currentTime,
+              activeScene,
+              locale: locale3
+            }
+          ),
+          mode === "label" && /* @__PURE__ */ (0, import_jsx_runtime110.jsx)(
+            LabelControls,
+            {
+              playerRef,
+              currentTime,
+              onSceneChange: setLabelSceneInfo
+            }
+          )
+        ] })
       ]
     }
   );
@@ -315803,7 +315896,7 @@ function PlayerApp() {
 var container3 = document.getElementById("root");
 if (container3) {
   const root8 = (0, import_client.createRoot)(container3);
-  root8.render(React64.createElement(PlayerApp));
+  root8.render(React65.createElement(PlayerApp));
 }
 /*! Bundled license information:
 

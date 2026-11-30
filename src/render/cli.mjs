@@ -73,6 +73,9 @@ Commands:
 
   verify <file>                         Parse + validate descriptive file and linked EDL\n  edl <video.md> [--output <file>]       Convert Editor Decision sidecar to playable Markcut Markdown
 
+  vision-preview <metadata.json> --output <review.md>
+                                      Convert Vision metadata to a source-playback review with built-in metadata view
+
   inspect <video.md> --audio [--output <directory>]
                                       Read-only audio timeline report (local prepared media)
 
@@ -524,6 +527,10 @@ function hasScript(root) {
           if(!generated.includes("# video"))throw Error("Invalid EDL visualization");
         }
       } catch(e) { emitError("Editor Decision: "+e.message);process.exit(1); }
+      try {
+        const {collectPreviewDocuments}=await import("../player/preview-documents.mjs");
+        collectPreviewDocuments(filePath,raw);
+      } catch(e) { emitError("Preview documents: "+e.message);process.exit(1); }
     }
     const { compileDescriptiveRoot, parseMarkdownDescriptive, parseMarkdownVariants, parseImportsBlock, resolveMediaDurations } = await import("../player/pipeline.mjs");
 

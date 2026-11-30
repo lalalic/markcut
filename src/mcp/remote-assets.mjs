@@ -282,7 +282,7 @@ export async function prunePublishedCache(hash) {
   const {rm,readdir}=await import("node:fs/promises");
   const cache=join(EXPORT_ROOT,"cache");
   const variants=(await readdir(cache).catch(()=>[])).filter(name=>
-    name===hash+".json" || new RegExp("^"+hash+"-[a-f0-9]{16}\\.json$").test(name));
+    name===hash+".json" || name===hash+".documents.json" || new RegExp("^"+hash+"-[a-f0-9]{16}\\.json$").test(name));
   await Promise.all(variants.map(name=>rm(join(cache,name),{force:true})));
   await rm(join(EXPORT_ROOT,"generated",hash),{recursive:true,force:true});
 }

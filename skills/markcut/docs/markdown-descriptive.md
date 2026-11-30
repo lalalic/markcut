@@ -262,7 +262,7 @@ edl: ./video.edl.json
 
 The companion uses Markcut's Editor Decision Schema v1 (`src/editor-decision/editor-decision.schema.json`). It holds editorial intent and source-grounded per-shot choices: shot ID, original media source ID or path, in/out seconds, optional playback speed, shot purpose, cut rationale, visual relationship, and sound decision. The executable video Markdown remains the authority for the finished film; EDL is not a second editable render definition and no EDL/film version-fingerprint comparison is performed.
 
-The EDL basename defaults to `<video-name>.edl.json` when a companion exists, even without a frontmatter field. A declared missing EDL is an error. The Previewer has one video selector in the top-right corner: Original, each named Markdown variant, and Editor Decisions. It does not show separate view tabs or a delivery-mode label. The Editor Decisions view uses the original clips and overlays the documented decisions.
+The EDL basename defaults to `<video-name>.edl.json` when a companion exists, even without a frontmatter field. A declared missing EDL is an error. The Previewer has one selector in the top-right corner: Original, named Markdown variants, Editor Decisions and optional collected documents. It does not show separate view tabs or a delivery-mode label. The Editor Decisions view uses the original clips and overlays the documented decisions.
 
 Generate a standalone Markcut EDL viewing file:
 
@@ -273,6 +273,28 @@ markcut preview video.edl.md
 ```
 
 The converter does not change the original video.md or video.edl.json.
+
+### Preview documents (caller-owned intermediate artifacts)
+
+Declare explicitly selected Markdown documents in the executable video's YAML frontmatter:
+
+```yaml
+---
+edl: ./video.edl.json
+vision_meta: ./input/media/metadata.json
+previews:
+  - title: Director Story
+    path: ./story.md
+  - title: Editor Review
+    path: ./reviews/editor.md
+---
+```
+
+The optional built-in `vision_meta` field points to an existing relative Markcut Vision `metadata.json` (JSON object keyed by source filename); it adds **Vision Metadata** with expandable per-media JSON details. It is explicit opt-in, not automatic discovery. For a Visioner review before a film exists, run `markcut vision-preview ./input/media/metadata.json --output ./visioner-review.md` from the Run. It creates one original-source playback Scene per supported media file (full video duration or a three-second still; HEIC uses its existing Vision image proxy) and links `vision_meta`; it does not transcode, run inference or duplicate the metadata. Use the generated Markdown with the existing review flow.
+
+Each `previews` entry supplies a unique display `title` and a local relative `.md` `path` within the video directory (subdirectories allowed). The existing selector appends these documents in order after the video views. Documents are rendered as read-only Markdown, including tables and code blocks; frontmatter is accessible in a collapsed section. They are not compiled as video DSL, recursively collected, or part of the rendered MP4. HTML is inert and linked/embedded assets are not loaded. No document comments or film approval actions are available while a document is selected.
+
+Only explicitly authorized intermediate artifacts should be listed: hosted Preview snapshots their text to NeoY alongside the video cache. Absolute paths, escaping paths/symlinks, self-references and missing files are errors; maximum 32 Markdown documents plus optional Vision Metadata, 1 MiB per file and 4 MiB total. Vision output may contain location and perception details; publish only when authorized. The caller owns document content and permissions. Re-preview after editing a document or the list; document bytes participate in the immutable revision identity, so old reviews never silently approve changed content. Native preview reads current documents and refreshes the selected document; hosted Design Mode refreshes when a new revision is published.
 
 ### 12. Minimal Valid Document
 

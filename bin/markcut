@@ -36,6 +36,11 @@ if (process.argv[2] === "preview") {
     if(explicit)process.exit(0);
   }
 }
+if (process.argv[2] === "vision-preview") {
+  const result = spawnSync(process.execPath, [resolve(root, "src", "vision", "preview-cli.mjs"), ...process.argv.slice(3)], { stdio: "inherit" });
+  if (result.error) console.error(result.error.message);
+  process.exit(result.status ?? 1);
+}
 if (process.argv[2] === "edl") {
   const result = spawnSync(process.execPath, [resolve(root, "src", "editor-decision", "cli.mjs"), ...process.argv.slice(2)], { stdio: "inherit" });
   if (result.error) console.error(result.error.message);

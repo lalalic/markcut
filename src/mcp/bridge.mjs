@@ -241,8 +241,10 @@ async function currentRevisionMatches(path,hash){
  const latest=await response.json();
  return latest.contentHash===hash && (!latest.requestId || !identity?.requestId || latest.requestId===identity.requestId);
 }
+let informationalView=false, revisionReadonly=true;
 function reviewReadonly(readonly,message){
- const viewOnly=isViewOnly();
+ revisionReadonly=readonly;
+ const viewOnly=isViewOnly()||informationalView;
  for(const id of ['approve','changes']){
   const button=document.getElementById(id);
   button.disabled=viewOnly||readonly;
@@ -302,26 +304,10 @@ async function renderRevision(data){
   reviewReadonly(true,'Preview unavailable or review state unverified: '+String(e));
  }
 }
-// Editor Decisions are an informational subview, not the film approval target.
-// Hide film-review actions while the editor-decision timeline is active.
-let editorReviewControls=null;
+// Editor Decisions and collected documents are informational subviews.
 window.addEventListener('markcut:edl-view',event=>{
- const edl=Boolean(event.detail?.active);
- const ids=['approve','changes','comment-entry'];
- if(edl&&!editorReviewControls){
-  editorReviewControls=ids.map(id=>{
-   const node=document.getElementById(id);
-   return {node,display:node?.style.display,disabled:node?.disabled};
-  });
-  for(const item of editorReviewControls){
-   if(item.node){item.node.style.display='none';if('disabled' in item.node)item.node.disabled=true;}
-  }
- }else if(!edl&&editorReviewControls){
-  for(const item of editorReviewControls){
-   if(item.node){item.node.style.display=item.display;if('disabled' in item.node)item.node.disabled=item.disabled;}
-  }
-  editorReviewControls=null;
- }
+ informationalView=Boolean(event.detail?.active);
+ reviewReadonly(revisionReadonly);
 });
 window.addEventListener('message',event=>{
  if(event.source!==window.parent)return;
@@ -339,7 +325,7 @@ async function initialize(){
  catch(e){status.textContent=e.message||'MCP initialization failed';}
 }
 async function submit(decision){
- if(standaloneDesign||busy||isViewOnly())return;
+ if(standaloneDesign||busy||isViewOnly()||informationalView)return;
  if(document.getElementById(isQuestionMode()?'questions-submit':(decision==='approved'?'approve':'changes')).disabled){
   status.textContent='Review disabled for this revision or delivery configuration.';return;
  }

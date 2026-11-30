@@ -31,7 +31,7 @@ function harness(remoteData?:any, fetchOverride?:(url:string)=>Promise<any>, too
  const respond=(id:number,result:any={})=>dispatch({id,result});
  vm.runInContext(buildPreviewBridgeScript().replaceAll("__MARKCUT_ORIGIN__",JSON.stringify("https://neoy.qili2.com")),context);
  events.length=0; // Ignore the initial Overall marker/selection render in tests about later events.
- return {messages,nodes,events,dispatch,result,respond,scene:(detail:any)=>(listeners['markcut:scene-change']||[]).forEach(listener=>listener({detail})),selectSpot:(id:number)=>(listeners['markcut:spot-select']||[]).forEach(listener=>listener({detail:{id}})),questionAnswers:(answers:Record<string,string>)=>(listeners['markcut:questions-change']||[]).forEach(listener=>listener({detail:{answers}}))};
+ return {messages,nodes,events,dispatch,result,respond,informational:(active:boolean)=>(listeners['markcut:edl-view']||[]).forEach(listener=>listener({detail:{active}})),scene:(detail:any)=>(listeners['markcut:scene-change']||[]).forEach(listener=>listener({detail})),selectSpot:(id:number)=>(listeners['markcut:spot-select']||[]).forEach(listener=>listener({detail:{id}})),questionAnswers:(answers:Record<string,string>)=>(listeners['markcut:questions-change']||[]).forEach(listener=>listener({detail:{answers}}))};
 }
 const nextTick=()=>new Promise(resolve=>setTimeout(resolve,0));
 
@@ -76,6 +76,25 @@ describe('Markdown questions mode',()=>{
 });
 
 describe('MCP Remotion bridge',()=>{
+ it('blocks film review while an informational document is selected and restores current review state on exit',async()=>{
+  const h=harness();
+  h.result({id:'rev',revisionId:'rev',contentHash:'a'.repeat(64),compiled:{children:[{name:'Scene'}]},review:{delivery:'text'}});
+  expect(h.nodes.approve.disabled).toBe(false);
+  h.informational(true);
+  expect(h.nodes.approve.disabled).toBe(true);
+  expect(h.nodes.approve.style.display).toBe('none');
+  expect(h.nodes['comment-entry'].style.display).toBe('none');
+  h.nodes.approve.onclick?.();
+  expect(h.messages.some(m=>m.method==='ui/message')).toBe(false);
+  h.result({id:'rev2',revisionId:'rev2',contentHash:'b'.repeat(64),compiled:{children:[{name:'Scene'}]},review:{delivery:'text',readonly:true}});
+  expect(h.nodes.approve.disabled).toBe(true);
+  h.informational(false);
+  expect(h.nodes.approve.disabled).toBe(true);
+  h.result({id:'rev3',revisionId:'rev3',contentHash:'c'.repeat(64),compiled:{children:[{name:'Scene'}]},review:{delivery:'text'}});
+  expect(h.nodes.approve.disabled).toBe(false);
+  expect(h.nodes.approve.style.display).toBe('');
+ });
+
  it('readonly input displays playback without review controls or messages',async()=>{
   const h=harness();
   h.dispatch({method:'ui/notifications/tool-input',params:{arguments:{path:'/tmp/read-only.md',readonly:true}}});

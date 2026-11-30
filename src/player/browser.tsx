@@ -14,6 +14,7 @@ import * as ReactDOM from "react-dom";
 import * as Remotion from "remotion";
 import { Player } from "@remotion/player";
 import { SharedPlayer } from "./SharedPlayer";
+import {PreviewDocument,type PreviewDocumentData} from "./components/PreviewDocument";
 import { MarkCut, getDurationInSeconds } from "../entry";
 import { HeaderBar, EditControls, EditMessagePanel, LabelControls, SceneThumbnails, VariantBar } from "./components/index";
 import type { EditEntry } from "./components/EditMessagePanel";
@@ -119,6 +120,28 @@ function PlayerApp() {
   const [muted, setMuted] = React.useState(false);
   const [volume, setVolume] = React.useState(1);
   const mountedRef = React.useRef(true);
+  const [documents,setDocuments]=React.useState<PreviewDocumentData[]>([]);
+  const [selectedDocument,setSelectedDocument]=React.useState<string|null>(null);
+  const [documentError,setDocumentError]=React.useState('');
+  const activeDocument=documents.find(doc=>doc.id===selectedDocument);
+  React.useEffect(()=>{
+    let active=true;
+    const refresh=async()=>{
+      try {
+        const response=await fetch('/api/preview-documents',{cache:'no-store'});
+        const value=await response.json();
+        if(!response.ok)throw Error(value.error||'Preview documents unavailable');
+        if(active&&Array.isArray(value)){
+          setDocuments(value);setDocumentError('');
+          setSelectedDocument(current=>current&&!value.some(doc=>doc.id===current)?null:current);
+        }
+      } catch(error){if(active)setDocumentError(String(error));}
+    };
+    void refresh();
+    window.addEventListener('refresh-player',refresh);
+    const interval=selectedDocument?window.setInterval(refresh,2500):undefined;
+    return ()=>{active=false;window.removeEventListener('refresh-player',refresh);if(interval!==undefined)window.clearInterval(interval);};
+  },[selectedDocument]);
 
   // ── Track current player frame without re-renders ───────────────────
   const currentFrameRef = React.useRef(0);
@@ -228,7 +251,7 @@ function PlayerApp() {
       return () => clearTimeout(timer);
     }
     pendingSeekRef.current = null;
-  }, [ready, data, startAt, fps]);
+  }, [ready, data, startAt, fps, selectedDocument]);
 
   // ── onFrameUpdate: track current time ───────────────────────────────
   // Remotion Player 4.x dispatches `frameupdate` events via the player ref's
@@ -252,7 +275,7 @@ function PlayerApp() {
     };
     (p as any).addEventListener("frameupdate", listener);
     return () => (p as any).removeEventListener("frameupdate", listener);
-  }, [ready, data, handleFrameUpdate]);
+  }, [ready, data, handleFrameUpdate, selectedDocument]);
 
   // Keyboard shortcuts
   React.useEffect(() => {
@@ -391,7 +414,7 @@ function PlayerApp() {
 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [ready, data, fps, durationInFrames, volume]);
+  }, [ready, data, fps, durationInFrames, volume, selectedDocument]);
 
   // Determine mode from global (set via HTML by the server)
   const mode: string =
@@ -522,9 +545,11 @@ function PlayerApp() {
         sseConnected={sseConnected}
         sceneInfo={mode === "label" ? labelSceneInfo : undefined}
         locale={locale}
-        selector={<VariantBar />}
+        selector={<VariantBar documents={documents} selectedDocument={selectedDocument} onDocumentChange={id=>{if(playerRef.current){pendingSeekRef.current=playerRef.current.getCurrentFrame();playerRef.current.pause();}setSelectedDocument(id);}} />}
       />
 
+      {documentError&&<div role="alert" style={{padding:8,color:"#fca5a5"}}>{documentError}</div>}
+      {selectedDocument?(activeDocument?<div style={{display:"flex",flex:"1 1 auto",minHeight:0,width:"100%",color:"#eee"}}><PreviewDocument document={activeDocument}/></div>:<div>Loading preview document…</div>):<>
       {/* ── Player frame ── */}
       <div id="player-frame" style={{ flex: 1, width: "100%", maxWidth: 480, minHeight: 0 }}>
         <SharedPlayer root={data} playerRef={playerRef} style={{ width: "100%", height: "100%" }} autoPlay={autoPlay} />
@@ -571,6 +596,7 @@ function PlayerApp() {
         />
       )}
       {/* Preview mode: no extra controls */}
+      </>}
     </div>
   );
 }

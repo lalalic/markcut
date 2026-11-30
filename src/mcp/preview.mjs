@@ -14,7 +14,7 @@ export const TOOL_NAME = "markcut.preview";
 // One source of truth for preview resources. Every historical version (and
 // the versionless alias) serves the same current UI and player bundle.
 // Increment the version only to bypass clients that cache an already-open UI.
-export const PREVIEW_VERSION_NUMBER = 58;
+export const PREVIEW_VERSION_NUMBER = 59;
 export const RESOURCE_URI = `ui://markcut/video-preview-v${PREVIEW_VERSION_NUMBER}.html`;
 export const STABLE_RESOURCE_URI = "ui://markcut/video-preview.html";
 const PREVIEW_VERSION = `v${PREVIEW_VERSION_NUMBER}`;
@@ -58,7 +58,9 @@ export function getPreviewMedia(contentHash) {
     const variants=existsSync(variantsFile)
       ? Object.fromEntries(Object.entries(JSON.parse(readFileSync(variantsFile,"utf8")))
           .map(([name,tree])=>[name,versionPreviewMedia(tree)])) : null;
-    return {compiled,...(variants?{variants}:{}),...(editorDecisions?{editorDecisions}:{})};
+    const documentsFile=resolve(EXPORT_ROOT,"cache",contentHash+".documents.json");
+    const documents=existsSync(documentsFile)?JSON.parse(readFileSync(documentsFile,"utf8")):null;
+    return {compiled,...(documents?{documents}:{}),...(variants?{variants}:{}),...(editorDecisions?{editorDecisions}:{})};
   } catch {throw new Error("Unknown or expired Markcut compiled scenes");}
 }
 
@@ -291,6 +293,16 @@ export async function ensureVideoPreview(path, options = {}) {
       await mkdir(cacheDir,{recursive:true});
       await atomicJson(resolve(EXPORT_ROOT,"cache",hash+".editor-decisions.json"),edlFrozen);
     }
+    // Publish text snapshots before the revision pointer, not live file URLs.
+    if(input.documents.length){
+      // A companion edited during a long variant/EDL compilation must not be
+      // published under the older content hash.
+      const latest=fingerprintInputs(validatedPath);
+      if(createHash("sha256").update(latest.source).update("\0").update(JSON.stringify(latest.assets)).digest("hex")!==sourceHash)
+        throw new Error("Source changed during compilation; retry preview");
+      await mkdir(resolve(EXPORT_ROOT,"cache"),{recursive:true});
+      await atomicJson(resolve(EXPORT_ROOT,"cache",hash+".documents.json"),input.documents);
+    }
     await mkdir(dir,{recursive:true});
     report("publishing-static-preview");
     // Static publication is completed before updating the latest pointer.
@@ -300,7 +312,7 @@ export async function ensureVideoPreview(path, options = {}) {
     await pruneCache(cacheDir,indexFile,index.entries||[],hash);
     const preview={
       id,revisionId:id,contentHash:hash,sourceHash,path:validatedPath,
-      compiledUrl, ...(edlCompiledUrl ? {edlCompiledUrl} : {}), resourceUri:RESOURCE_URI,
+      compiledUrl, ...(input.documents.length ? {hasDocuments:true} : {}), ...(edlCompiledUrl ? {edlCompiledUrl} : {}), resourceUri:RESOURCE_URI,
       assetBaseUrl:publicOrigin()+"/files/_neoy/markcut/generated/"+id+"/",
     };
     return preview;

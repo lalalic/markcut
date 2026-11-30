@@ -18,6 +18,7 @@ import { isDescriptiveRoot, resolveAndCompile, resolveAndCompileMarkdown, parseI
 import { bundleFromEntries } from "./bundler.mjs";
 import { extractScenes, MIME, serveFile, handleShutdown } from "./server-shared.mjs";
 import { DEFAULT_EDIT_CLI, DEFAULT_STT_CLI, GOOGLE_MAPS_API_KEY, PROFILE_CACHE_KEY } from "../config.mjs";
+import {collectPreviewDocuments} from "./preview-documents.mjs";
 import {loadEditorDecision,editorDecisionToMarkdown} from "../editor-decision/index.mjs";
 
 
@@ -75,6 +76,7 @@ function parseVariantConfigs() {
   }));
 }
 const VARIANT_CONFIGS = parseVariantConfigs();
+if (IS_MARKDOWN) collectPreviewDocuments(VIDEO_JSON);
 let editorSidecar=IS_MARKDOWN?loadEditorDecision(VIDEO_JSON):null;
 if (editorSidecar) {
   if (!VARIANT_CONFIGS.some(c=>c.label==="default")) VARIANT_CONFIGS.unshift({label:"default",chain:[]});
@@ -1215,6 +1217,19 @@ Edit request: ${text}`;
         "Cache-Control": "no-store",
       });
       res.end(JSON.stringify(scenes));
+      return;
+    }
+
+    // Explicitly declared read-only Markdown companions. Never expose arbitrary paths.
+    if (path === "/api/preview-documents" && req.method === "GET") {
+      try {
+        const documents=IS_MARKDOWN?collectPreviewDocuments(VIDEO_JSON):[];
+        res.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});
+        res.end(JSON.stringify(documents));
+      } catch(error) {
+        res.writeHead(400,{"Content-Type":"application/json","Cache-Control":"no-store"});
+        res.end(JSON.stringify({error:error.message}));
+      }
       return;
     }
 
