@@ -3,7 +3,7 @@ import {readFileSync,writeFileSync,mkdirSync,existsSync,statSync,renameSync,real
 import {resolve,dirname,join,basename,relative,isAbsolute} from 'node:path';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
-import {parseMarkdownDescriptive,compileDescriptiveRoot,getDurationInSeconds,toPlaybackRate,gainAt} from '../player/pipeline.mjs';
+import {parseMarkdownDescriptive,compileDescriptiveRoot,getDurationInSeconds,mediaTiming,resolveMediaDurations,gainAt} from '../player/pipeline.mjs';
 const RATE=16000, CHANNELS=2, STEP=.25, MAX_SECONDS=1800;
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const round=n=>Math.round(n*1e6)/1e6;
@@ -73,13 +73,12 @@ export function audioOccurrences(root,diagnostics=[]) {
       const start=n.start??0,end=n.end??(start+(n.duration??1));
       const activeFrom=from+Math.floor(start*fps), activeEnd=Math.min(limit,activeFrom+Math.max(1,Math.floor((end-start)*fps)));
       if(activeEnd<=activeFrom)return;
-      const sourceStart=n.startFrom??0, sourceEnd=n.endAt??n.durationInSeconds??end;
-      let rate=toPlaybackRate((sourceEnd-sourceStart)/(end-start));
-      if(n.type==='video')rate=Math.min(1,rate);
-      if(Math.abs(rate-1)<1e-9)rate=1; // matches stable VideoLeaf; not a new retime feature
+      const timing=mediaTiming(n,fps,n.type);
+      const sourceStart=timing.startFrom/fps,rate=timing.playbackRate;
+      const sourceEnd=sourceStart+(timing.endAt-timing.startFrom)*rate/fps;
       if(clips.length>=10000)throw Error("inspection exceeds 10000 audio occurrences");
       clips.push({id:n.id??null,path,scene,kind:n.type,src:n.src??null,background,mutedByAncestor:muted,
-        startFrame:activeFrom,endFrame:activeEnd,sourceStart:Math.floor(sourceStart*fps)/fps,sourceEnd,rate,
+        startFrame:activeFrom,endFrame:activeEnd,sourceStart,sourceEnd,rate,
         volume:n.volume??1,gain:n.gain??1,foreground:n.foreground??false});
       return;
     }
@@ -158,7 +157,7 @@ export async function inspectAudio(file,output) {
   // Probe only accessible local prepared assets; never invoke generation or fetch a URL.
   // Use argv rather than shell interpolation for arbitrary media filenames.
   function fillDurations(n){
-    if(['video','audio'].includes(n.type)&&!(n.duration>0)&&n.endAt==null&&!(n.isBackground&&n.duration==null)){
+    if(!(n.type==='video'&&n.playbackRate!==undefined)&&['video','audio'].includes(n.type)&&!(n.duration>0)&&n.endAt==null&&!(n.isBackground&&n.duration==null)){
       const p=local(base,n.src);
       if(p){
         try{
@@ -171,7 +170,8 @@ export async function inspectAudio(file,output) {
     for(const c of n.children??[])fillDurations(c);
   }
   fillDurations(descriptive);
-  const root=compileDescriptiveRoot(descriptive),{fps,total,clips}=audioOccurrences(root,diagnostics);
+  const timed=await resolveMediaDurations(descriptive,{baseDir:base,explicitOnly:true,skip:/^[a-z][a-z0-9+.-]*:|^\/|(?:^|\/)\.\.(?:\/|$)/i});
+  const root=compileDescriptiveRoot(timed),{fps,total,clips}=audioOccurrences(root,diagnostics);
   const seconds=total/fps;
   if(seconds>MAX_SECONDS||clips.length>10000)throw Error('inspection exceeds 30-minute or 10000 occurrence limit');
   const mix=new Float32Array(Math.ceil(seconds*RATE)*CHANNELS), sources=new Map();

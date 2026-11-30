@@ -15,7 +15,7 @@
  *   bash scripts/build-pipeline.sh
  */
 import { compileDescriptiveRoot, resolveVariantOverrides, parseImportsBlock, extractDependencySpecs } from "../descriptive/compiler";
-import { resolveAll, resolveIncludes } from "../descriptive/resolve";
+import { resolveAll, resolveIncludes, resolveMediaDurations } from "../descriptive/resolve";
 import { parseMarkdownDescriptive, parseMarkdownVariants } from "../descriptive/markdown";
 import type { DescriptiveRoot } from "../descriptive/compiler";
 import type { Root } from "../schema/index";
@@ -128,8 +128,10 @@ export async function resolveAndCompileMarkdown(
   return resolveAndCompile(descriptive, options);
 }
 
-export { compileDescriptiveRoot, resolveVariantOverrides, resolveAll, resolveIncludes, parseMarkdownDescriptive, parseMarkdownVariants, parseImportsBlock, extractDependencySpecs };
+export { compileDescriptiveRoot, resolveVariantOverrides, resolveAll, resolveIncludes, resolveMediaDurations, parseMarkdownDescriptive, parseMarkdownVariants, parseImportsBlock, extractDependencySpecs };
 export type { DescriptiveRoot, Root, VariantParseResult } from "../descriptive/markdown";
 
 export { getDurationInSeconds, toPlaybackRate } from "../utils/index";
 export { gainAt } from "../utils/gain";
+
+export {mediaTiming} from "../utils/media-timing";

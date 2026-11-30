@@ -8,7 +8,7 @@
  * These run BEFORE compileDescriptiveRoot() so the synchronous compiler
  * has complete duration and renderable children.
  */
-import { execSync } from "node:child_process";
+import { execSync, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync, renameSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, dirname, resolve as resolvePath, relative } from "node:path";
@@ -52,6 +52,8 @@ export interface ResolveMediaOptions {
   baseDir: string;
   /** Skip nodes whose src matches this regex */
   skip?: RegExp;
+  /** Verify explicit local retimes without resolving legacy durations. */
+  explicitOnly?: boolean;
 }
 
 /**
@@ -228,6 +230,33 @@ export async function resolveMediaDurations(
   walkDown(clone as any, (node) => {
     const n = node as DescriptiveNode;
     if (n.type !== "video" && n.type !== "audio") return;
+    // Explicit retiming uses source time, not presentation time. Probe local
+    // media even when the caller supplied a duration so an authored source
+    // window cannot silently run past EOF. Leave legacy implicit timing alone.
+    if (n.type === "video" && n.playbackRate !== undefined && n.src &&
+        !options.skip?.test(n.src) && !/^(https?:|data:|blob:)/.test(n.src)) {
+      const rate = n.playbackRate;
+      if (!Number.isFinite(rate) || rate < .0625 || rate > 16) throw Error("Invalid video playbackRate");
+      const sourceStart = n.startFrom ?? 0;
+      const localPath = resolveSrc(n.src, baseDir);
+      // Use the video stream duration (rather than a potentially longer audio
+      // track or container duration). Preserve remote/legacy resolution.
+      let sourceDuration: number;
+      try {
+        const info = JSON.parse(execFileSync("ffprobe", ["-v","error","-select_streams","v:0","-show_entries","stream=duration:format=duration","-of","json",localPath], {encoding:"utf8", timeout:10000}));
+        if (!info.streams?.length) throw Error("No video stream");
+        sourceDuration = Number(info.streams[0].duration ?? info.format?.duration);
+      } catch { throw Error("Unable to probe explicitly retimed video: " + n.src); }
+      if (!Number.isFinite(sourceDuration) || sourceDuration <= 0) throw Error("Unknown source duration: " + n.src);
+      const sourceEnd = n.endAt ?? (n.duration === undefined ? sourceDuration : sourceStart + n.duration * rate);
+      if (!Number.isFinite(sourceStart) || sourceStart < 0 || !Number.isFinite(sourceEnd) || sourceEnd <= sourceStart || sourceEnd > sourceDuration + 1e-5) throw Error("Explicit retime source window out of bounds: " + n.src);
+      if (n.duration !== undefined && (!Number.isFinite(n.duration) || n.duration <= 0 || Math.abs(sourceEnd - sourceStart - n.duration * rate) > 1e-6)) throw Error("Video duration and source window do not match playbackRate");
+      n.startFrom = sourceStart;
+      n.endAt = sourceEnd;
+      n.duration = n.duration ?? (sourceEnd - sourceStart) / rate;
+      return;
+    }
+    if (options.explicitOnly) return;
     // Skip background nodes without explicit timing — parent container fills duration
     if (n.isBackground && typeof n.duration !== "number" && typeof n.endAt !== "number") return;
     if (typeof n.duration === "number" && n.duration > 0) return;

@@ -1,8 +1,8 @@
+import { mediaTiming } from "../utils/media-timing";
 import {streamVolume} from "../utils/gain";
 import * as React from "react";
 import { Sequence, Audio as RemotionAudio, useRemotionEnvironment, useVideoConfig, staticFile } from "remotion";
 import { AudioContext, useFrameEvents } from "../context/index";
-import { toPlaybackRate } from "../utils/index";
 import type { Audio } from "../schema/index";
 
 function resolveAudioSrc(src: string): string {
@@ -22,11 +22,9 @@ export function AudioLeaf({ stream }: { stream: Audio }) {
   if (environment.isStudio) return null;
 
   const resolvedSrc = resolveAudioSrc(stream.src);
-  const startFrom = stream.startFrom ?? 0;
-  const endAt = stream.endAt ?? totalDur;
+  const {startFrom,endAt,playbackRate} = mediaTiming(stream,fps,"audio");
   const volume = stream.volume ?? 1;
   const effectiveVolume = streamVolume(volume, stream.gain, fps);
-  const playbackRate = toPlaybackRate((endAt - startFrom) / (end - start));
   return (
     <Sequence
       name={stream.src ?? "audio"}
@@ -37,8 +35,8 @@ export function AudioLeaf({ stream }: { stream: Audio }) {
     >
       <RemotionAudio
         src={resolvedSrc}
-        startFrom={Math.floor(startFrom * fps)}
-        endAt={Math.floor(startFrom * fps) + Math.floor(((endAt - startFrom) * fps) / playbackRate)}
+        startFrom={startFrom}
+        endAt={endAt}
         muted={volume === 0 || !!ctx?.foreground}
         volume={effectiveVolume}
         useWebAudioApi={stream.gain !== undefined && environment.isPlayer}

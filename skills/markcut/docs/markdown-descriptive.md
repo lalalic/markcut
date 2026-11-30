@@ -872,3 +872,17 @@ Test actual preview/render; amplification or combined tracks can clip, and
 browser/platform media limitations may affect playback. Do not claim subjective
 quality from the estimated report alone. Pre-mixed audio cannot be independently
 adjusted by component unless the original stems are still available.
+
+
+### Explicit video retiming
+
+Use `playbackRate` on an existing video stream when fast or slow motion is intended.
+Source trim times remain source seconds; presentation duration is
+`(endAt - startFrom) / playbackRate`. Example: `- video src:clip.mp4 startFrom:1 endAt:5 playbackRate:2`
+plays four source seconds in two presentation seconds. An explicitly supplied
+duration must agree with the rate and source window. Local source bounds are
+checked by verify and resolve; when the source end or duration is missing,
+resolve probes the source before compiling. Legacy implicit rate behavior is
+unchanged. A delayed untrimmed audio stream plays at normal rate; start is
+its timeline placement, not a source offset. Audio Inspect shares the native
+media timing calculation; retimed audio signal analysis remains an estimate.

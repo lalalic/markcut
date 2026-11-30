@@ -30,7 +30,7 @@ describe('sound gain authoring',()=>{
  });
  it('authored gain keeps remote BGM and all other sounds in one graph',()=>{
   const root={type:'root',children:[{type:'audio',src:'https://example.com/b.wav',isBackground:true},{type:'scene',children:[{type:'video',gain:1.5}]}]};
-  expect(extractRemotePreviewAudio(root)).toEqual({audio:null,playbackRoot:root});
+  expect(extractRemotePreviewAudio(root)).toEqual({audio:null,plan:null,playbackRoot:root,diagnostic:""});
  });
  it('maps series, parallel delay, background loops, and overlapping transition frames',()=>{
   const root={type:'root',fps:30,isSeries:true,transition:'fade',transitionTime:.5,children:[

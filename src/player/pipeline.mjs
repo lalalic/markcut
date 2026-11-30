@@ -245,7 +245,7 @@ function deriveLeafDuration(node2, ctx) {
   if ((node2.type === "video" || node2.type === "audio") && typeof node2.endAt === "number") {
     const startFrom = node2.startFrom ?? 0;
     const inferred = node2.endAt - startFrom;
-    if (inferred > 0) return inferred;
+    if (inferred > 0) return node2.type === "video" && node2.playbackRate != null ? inferred / node2.playbackRate : inferred;
   }
   const fallback = ctx.defaults[node2.type];
   return fallback;
@@ -354,6 +354,13 @@ function compileLeaf(node2, ctx, parentKind) {
   const hasOwnDuration = typeof node2.duration === "number" || typeof node2.endAt === "number";
   const isBgNoOwnTiming = node2.isBackground && !hasOwnDuration;
   const start = isBgNoOwnTiming ? typeof node2.start === "number" ? node2.start : void 0 : parentKind === "parallel" ? Math.max(0, node2.start ?? 0) : 0;
+  if (node2.type === "video" && node2.playbackRate != null) {
+    const rate = node2.playbackRate;
+    if (!Number.isFinite(rate) || rate < 0.0625 || rate > 16) throw Error("Invalid video playbackRate");
+    const sourceStart = node2.startFrom ?? 0;
+    if (!Number.isFinite(sourceStart) || sourceStart < 0 || node2.endAt != null && (!Number.isFinite(node2.endAt) || node2.endAt <= sourceStart)) throw Error("Invalid video source window");
+    if (node2.duration != null && (!Number.isFinite(node2.duration) || node2.duration <= 0 || node2.endAt != null && Math.abs(node2.endAt - sourceStart - node2.duration * rate) > 1e-6)) throw Error("Video duration and source window do not match playbackRate");
+  }
   const duration = isBgNoOwnTiming ? void 0 : deriveLeafDuration(node2, ctx);
   const end = duration != null ? start + duration : void 0;
   const base = {
@@ -1318,7 +1325,7 @@ var init_directions = __esm({
 init_compiler();
 
 // src/descriptive/resolve.ts
-import { execSync as execSync2 } from "node:child_process";
+import { execSync as execSync2, execFileSync } from "node:child_process";
 import { existsSync as existsSync3, mkdirSync as mkdirSync2, readFileSync as readFileSync2, writeFileSync, renameSync } from "node:fs";
 import { createHash as createHash2 } from "node:crypto";
 import { join as join3, dirname as dirname3, resolve as resolvePath, relative } from "node:path";
@@ -11343,6 +11350,29 @@ async function resolveMediaDurations(root, options) {
   walkDown(clone, (node2) => {
     const n = node2;
     if (n.type !== "video" && n.type !== "audio") return;
+    if (n.type === "video" && n.playbackRate !== void 0 && n.src && !options.skip?.test(n.src) && !/^(https?:|data:|blob:)/.test(n.src)) {
+      const rate = n.playbackRate;
+      if (!Number.isFinite(rate) || rate < 0.0625 || rate > 16) throw Error("Invalid video playbackRate");
+      const sourceStart = n.startFrom ?? 0;
+      const localPath = resolveSrc(n.src, baseDir);
+      let sourceDuration;
+      try {
+        const info = JSON.parse(execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=duration:format=duration", "-of", "json", localPath], { encoding: "utf8", timeout: 1e4 }));
+        if (!info.streams?.length) throw Error("No video stream");
+        sourceDuration = Number(info.streams[0].duration ?? info.format?.duration);
+      } catch {
+        throw Error("Unable to probe explicitly retimed video: " + n.src);
+      }
+      if (!Number.isFinite(sourceDuration) || sourceDuration <= 0) throw Error("Unknown source duration: " + n.src);
+      const sourceEnd = n.endAt ?? (n.duration === void 0 ? sourceDuration : sourceStart + n.duration * rate);
+      if (!Number.isFinite(sourceStart) || sourceStart < 0 || !Number.isFinite(sourceEnd) || sourceEnd <= sourceStart || sourceEnd > sourceDuration + 1e-5) throw Error("Explicit retime source window out of bounds: " + n.src);
+      if (n.duration !== void 0 && (!Number.isFinite(n.duration) || n.duration <= 0 || Math.abs(sourceEnd - sourceStart - n.duration * rate) > 1e-6)) throw Error("Video duration and source window do not match playbackRate");
+      n.startFrom = sourceStart;
+      n.endAt = sourceEnd;
+      n.duration = n.duration ?? (sourceEnd - sourceStart) / rate;
+      return;
+    }
+    if (options.explicitOnly) return;
     if (n.isBackground && typeof n.duration !== "number" && typeof n.endAt !== "number") return;
     if (typeof n.duration === "number" && n.duration > 0) return;
     if (typeof n.endAt === "number") return;
@@ -11988,6 +12018,22 @@ async function timeMapChildren(map, anchored, routeLegTimings2) {
 // src/player/pipeline.ts
 init_utils();
 init_gain();
+
+// src/utils/media-timing.ts
+init_utils();
+function mediaTiming(stream, fps, kind) {
+  const start = stream.start ?? 0;
+  const length = (stream.end ?? start + (stream.duration ?? 1)) - start;
+  const sourceStart = stream.startFrom ?? 0;
+  const inferred = stream.endAt === void 0 ? 1 : toPlaybackRate((stream.endAt - sourceStart) / length);
+  const playbackRate = stream.playbackRate ?? (kind === "video" ? Math.min(1, inferred) : inferred);
+  if (!Number.isFinite(playbackRate) || playbackRate < 0.0625 || playbackRate > 16) throw Error("Unsupported media playbackRate: " + playbackRate);
+  const sourceEnd = stream.endAt ?? sourceStart + length * playbackRate;
+  const startFrom = Math.round(sourceStart * fps);
+  return { playbackRate, startFrom, endAt: startFrom + Math.max(1, Math.round((sourceEnd - sourceStart) * fps / playbackRate)) };
+}
+
+// src/player/pipeline.ts
 function isDescriptiveRoot(data) {
   if (!data || typeof data !== "object") return false;
   if (data.layout || data.tts || data.stt) return true;
@@ -12030,6 +12076,7 @@ export {
   gainAt,
   getDurationInSeconds,
   isDescriptiveRoot,
+  mediaTiming,
   parseImportsBlock,
   parseMarkdownDescriptive,
   parseMarkdownVariants,
@@ -12037,6 +12084,7 @@ export {
   resolveAndCompile,
   resolveAndCompileMarkdown,
   resolveIncludes,
+  resolveMediaDurations,
   resolveVariantOverrides,
   toPlaybackRate
 };

@@ -388,3 +388,15 @@ estimated combined signal; opaque or unresolved media is reported explicitly.
 Remotion video/audio leaves. Legacy volume remains unchanged when gain is absent.
 The authored-gain preview keeps sound in the Remotion composition. See the
 Markdown Skill reference for syntax and limits.
+
+
+### Native timing corrections
+
+`src/utils/media-timing.ts` is the shared source/presentation mapping for
+VideoLeaf, AudioLeaf and Audio Inspect. Explicit video playback rate is
+authoritative; local source windows are verified against video-stream extent.
+The legacy HTTPS preview transport supports root background delay, trim,
+loop, seek, buffering and player rate changes without duplicating the bed.
+Authored gain documents retain their single Remotion audio graph. Browser TTS
+defaults to authored sound for gain or ambiguous premixed tracks; substituting
+standalone narration preserves its timeline interval.

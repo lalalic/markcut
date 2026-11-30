@@ -517,7 +517,7 @@ function hasScript(root) {
         }
       } catch(e) { emitError("Editor Decision: "+e.message);process.exit(1); }
     }
-    const { compileDescriptiveRoot, parseMarkdownDescriptive, parseMarkdownVariants, parseImportsBlock } = await import("../player/pipeline.mjs");
+    const { compileDescriptiveRoot, parseMarkdownDescriptive, parseMarkdownVariants, parseImportsBlock, resolveMediaDurations } = await import("../player/pipeline.mjs");
 
     try {
       let descriptive, needsTti, needsTtv;
@@ -624,8 +624,9 @@ function hasScript(root) {
         process.exit(1);
       }
 
-      // Compile to validate
-      const compiled = compileDescriptiveRoot(descriptive);
+      // Validate explicit local retiming before rendering.
+      const timed = await resolveMediaDurations(descriptive, {baseDir: dirname(filePath), explicitOnly: true});
+      const compiled = compileDescriptiveRoot(timed);
       emitSuccess(`Valid`);
       process.exit(0);
 

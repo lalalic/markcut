@@ -392,7 +392,7 @@ function deriveLeafDuration(node: DescriptiveNode, ctx: CompileContext): number 
   if ((node.type === "video" || node.type === "audio") && typeof node.endAt === "number") {
     const startFrom = node.startFrom ?? 0;
     const inferred = node.endAt - startFrom;
-    if (inferred > 0) return inferred;
+    if (inferred > 0) return node.type === "video" && node.playbackRate != null ? inferred / node.playbackRate : inferred;
   }
 
   const fallback = ctx.defaults[node.type as keyof CompileContext["defaults"]];
@@ -579,6 +579,13 @@ function compileLeaf(node: Exclude<DescriptiveNode, DescriptiveContainer | Descr
   const start = isBgNoOwnTiming
     ? (typeof node.start === "number" ? node.start : undefined)
     : (parentKind === "parallel" ? Math.max(0, node.start ?? 0) : 0);
+  if (node.type === "video" && node.playbackRate != null) {
+    const rate=node.playbackRate;
+    if(!Number.isFinite(rate)||rate<.0625||rate>16)throw Error("Invalid video playbackRate");
+    const sourceStart=node.startFrom??0;
+    if(!Number.isFinite(sourceStart)||sourceStart<0|| (node.endAt!=null && (!Number.isFinite(node.endAt)||node.endAt<=sourceStart)))throw Error("Invalid video source window");
+    if(node.duration!=null && (!Number.isFinite(node.duration)||node.duration<=0 || (node.endAt!=null && Math.abs(node.endAt-sourceStart-node.duration*rate)>1e-6)))throw Error("Video duration and source window do not match playbackRate");
+  }
   const duration = isBgNoOwnTiming ? undefined : deriveLeafDuration(node, ctx);
   const end = duration != null ? start! + duration : undefined;
 

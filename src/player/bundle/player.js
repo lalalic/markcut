@@ -209481,6 +209481,25 @@ var init_utils2 = __esm({
   }
 });
 
+// src/utils/media-timing.ts
+function mediaTiming(stream3, fps, kind) {
+  const start4 = stream3.start ?? 0;
+  const length3 = (stream3.end ?? start4 + (stream3.duration ?? 1)) - start4;
+  const sourceStart = stream3.startFrom ?? 0;
+  const inferred = stream3.endAt === void 0 ? 1 : toPlaybackRate((stream3.endAt - sourceStart) / length3);
+  const playbackRate = stream3.playbackRate ?? (kind === "video" ? Math.min(1, inferred) : inferred);
+  if (!Number.isFinite(playbackRate) || playbackRate < 0.0625 || playbackRate > 16) throw Error("Unsupported media playbackRate: " + playbackRate);
+  const sourceEnd = stream3.endAt ?? sourceStart + length3 * playbackRate;
+  const startFrom = Math.round(sourceStart * fps);
+  return { playbackRate, startFrom, endAt: startFrom + Math.max(1, Math.round((sourceEnd - sourceStart) * fps / playbackRate)) };
+}
+var init_media_timing = __esm({
+  "src/utils/media-timing.ts"() {
+    "use strict";
+    init_utils2();
+  }
+});
+
 // src/utils/gain.ts
 function validGain(gain) {
   const amplitude = (v6) => typeof v6 === "number" && Number.isFinite(v6) && v6 >= 0 && v6 <= 4;
@@ -209572,11 +209591,9 @@ function VideoLeaf({ stream: stream3 }) {
   useFrameEvents(stream3.on, Math.max(1, Math.floor(totalDur * fps)));
   if (!stream3.src) return null;
   const resolvedSrc = resolveVideoSrc(stream3.src);
-  const startFrom = stream3.startFrom ?? 0;
-  const endAt = stream3.endAt ?? totalDur;
+  const { startFrom, endAt, playbackRate } = mediaTiming(stream3, fps, "video");
   const volume = stream3.volume ?? 1;
   const effectiveVolume = streamVolume(volume, stream3.gain, fps);
-  const playbackRate = Math.min(1, toPlaybackRate((endAt - startFrom) / (end2 - start4)));
   const streamStyle = cssJS(stream3.style);
   const hasAnimation = "animation" in streamStyle;
   return /* @__PURE__ */ (0, import_jsx_runtime84.jsx)(
@@ -209590,8 +209607,8 @@ function VideoLeaf({ stream: stream3 }) {
         Media,
         {
           src: resolvedSrc,
-          startFrom: Math.floor(startFrom * fps),
-          endAt: Math.floor(startFrom * fps) + Math.floor((endAt - startFrom) * fps / playbackRate),
+          startFrom,
+          endAt,
           muted: volume === 0 || !!audio2?.foreground,
           volume: effectiveVolume,
           ...isPlayer && stream3.gain !== void 0 ? { useWebAudioApi: true, crossOrigin: "anonymous" } : {},
@@ -209604,8 +209621,8 @@ function VideoLeaf({ stream: stream3 }) {
         Media,
         {
           src: resolvedSrc,
-          startFrom: Math.floor(startFrom * fps),
-          endAt: Math.floor(startFrom * fps) + Math.floor((endAt - startFrom) * fps / playbackRate),
+          startFrom,
+          endAt,
           muted: volume === 0 || !!audio2?.foreground,
           volume: effectiveVolume,
           ...isPlayer && stream3.gain !== void 0 ? { useWebAudioApi: true, crossOrigin: "anonymous" } : {},
@@ -209622,6 +209639,7 @@ var React26, import_jsx_runtime84;
 var init_Video = __esm({
   "src/types/Video.tsx"() {
     "use strict";
+    init_media_timing();
     init_gain();
     React26 = __toESM(require_react(), 1);
     init_esm();
@@ -209652,11 +209670,9 @@ function AudioLeaf({ stream: stream3 }) {
   if (!stream3.src) return null;
   if (environment.isStudio) return null;
   const resolvedSrc = resolveAudioSrc(stream3.src);
-  const startFrom = stream3.startFrom ?? 0;
-  const endAt = stream3.endAt ?? totalDur;
+  const { startFrom, endAt, playbackRate } = mediaTiming(stream3, fps, "audio");
   const volume = stream3.volume ?? 1;
   const effectiveVolume = streamVolume(volume, stream3.gain, fps);
-  const playbackRate = toPlaybackRate((endAt - startFrom) / (end2 - start4));
   return /* @__PURE__ */ (0, import_jsx_runtime85.jsx)(
     Sequence,
     {
@@ -209669,8 +209685,8 @@ function AudioLeaf({ stream: stream3 }) {
         Audio,
         {
           src: resolvedSrc,
-          startFrom: Math.floor(startFrom * fps),
-          endAt: Math.floor(startFrom * fps) + Math.floor((endAt - startFrom) * fps / playbackRate),
+          startFrom,
+          endAt,
           muted: volume === 0 || !!ctx?.foreground,
           volume: effectiveVolume,
           useWebAudioApi: stream3.gain !== void 0 && environment.isPlayer,
@@ -209686,11 +209702,11 @@ var React27, import_jsx_runtime85;
 var init_Audio = __esm({
   "src/types/Audio.tsx"() {
     "use strict";
+    init_media_timing();
     init_gain();
     React27 = __toESM(require_react(), 1);
     init_esm();
     init_context();
-    init_utils2();
     import_jsx_runtime85 = __toESM(require_jsx_runtime(), 1);
   }
 });

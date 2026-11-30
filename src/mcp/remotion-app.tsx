@@ -7,7 +7,7 @@ import type {PlayerRef} from '@remotion/player';
 import {SharedPlayer} from '../player/SharedPlayer';
 import {SceneThumbnails} from '../player/components/SceneThumbnails';
 import {useWebAudioPreview} from './web-audio-preview';
-import {withoutRecordedNarration} from './audio-preview-tree';
+import {withoutRecordedNarration,defaultBrowserSpeechPreview} from './audio-preview-tree';
 import {useBrowserSpeechPreview} from './browser-speech-preview';
 // The question text is stored as base64 UTF-8 in the normal compiled Scene title.
 function QuestionsPanel({data,revisionId}:{data:any;revisionId:string}){
@@ -105,7 +105,7 @@ function App(){
  const ref=React.useRef<PlayerRef|null>(null);
  const [currentTime,setCurrentTime]=React.useState(0);
 
- const [browserTts,setBrowserTts]=React.useState(true);
+ const [browserTts,setBrowserTts]=React.useState<{key:string;enabled:boolean}|null>(null);
  const [compact,setCompact]=React.useState(()=>window.matchMedia('(max-width: 640px), (max-width: 900px) and (max-height: 520px)').matches);
  React.useEffect(()=>{
   const query=window.matchMedia('(max-width: 640px), (max-width: 900px) and (max-height: 520px)');
@@ -131,8 +131,9 @@ function App(){
   selectedVideo!=="default"&&variantTrees[selectedVideo]?
     (variantTrees[selectedVideo].root||variantTrees[selectedVideo]):
     (revision?.compiled?.root||revision?.compiled);
- const useBrowserTts=browserTts&&Boolean(data?.subtitle?.src);
- const {playbackRoot:generatedRoot}=useWebAudioPreview(data,ref);
+ const speechKey=String(revision?.revisionId)+":"+selectedVideo;
+ const useBrowserTts=Boolean(data?.subtitle?.src)&&(browserTts?.key===speechKey?browserTts.enabled:defaultBrowserSpeechPreview(data));
+ const {playbackRoot:generatedRoot,error:audioError}=useWebAudioPreview(data,ref,useBrowserTts);
  const playbackRoot=React.useMemo(()=>{
   if(!useBrowserTts)return generatedRoot;
   return withoutRecordedNarration(generatedRoot);
@@ -219,8 +220,8 @@ function App(){
   {choices.length>1&&(selectorSlot?createPortal(selector,selectorSlot):
     <div id="markcut-video-selector-slot" style={{alignSelf:"flex-end",margin:"6px 8px"}}>{selector}</div>)}
   {Boolean(data?.subtitle?.src)&&document.getElementById("header-tts")&&createPortal(
-   <label style={{display:"flex",gap:5,alignItems:"center",fontSize:12,whiteSpace:"nowrap",cursor:"pointer"}} title="Use browser narration with captions from the script">
-    <input type="checkbox" checked={useBrowserTts} disabled={!data?.subtitle?.src} onChange={e=>setBrowserTts(e.target.checked)}/>
+   <label style={{display:"flex",gap:5,alignItems:"center",fontSize:12,whiteSpace:"nowrap",cursor:"pointer"}} title="Optional browser narration; use only when recorded speech is separable from the soundtrack">
+    <input type="checkbox" checked={useBrowserTts} disabled={!data?.subtitle?.src} onChange={e=>setBrowserTts({key:speechKey,enabled:e.target.checked})}/>
     Browser TTS
    </label>,document.getElementById("header-tts")!)}
   <div id="remotion-canvas" style={{position:'relative',aspectRatio:`${data.width||1080}/${data.height||1920}`,margin:'auto', '--markcut-player-ratio':String((data.width||1080)/(data.height||1920))} as React.CSSProperties}>
@@ -229,6 +230,7 @@ function App(){
     <span style={{display:'inline-block',maxWidth:'90%',padding:'5px 10px',borderRadius:5,background:'rgba(0,0,0,.72)',color:'#fff',fontSize:'clamp(12px,1.6vw,18px)',lineHeight:1.4,textShadow:'0 1px 2px #000',overflowWrap:'anywhere'}}>{caption}</span>
    </div>}
   </div>
+  {audioError&&<div role="alert" style={{fontSize:12,padding:6}}>{audioError}</div>}
   <SceneThumbnails sceneData={scenes} commentedScenes={editorView?[]:commentedScenes} currentTime={currentTime} onSeek={t=>{ref.current?.seekTo(Math.round(t*fps));setCurrentTime(t);}} />
   {!editorView&&seekBar&&createPortal(<>
    {spotMarkers.map(note=>{

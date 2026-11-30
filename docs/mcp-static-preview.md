@@ -55,3 +55,15 @@ The immutable MCP player shares the native Remotion player and scene navigator. 
 During compilation, Google Maps route/cinematic scenes are optionally rendered by Remotion to MP4 and published as immutable generated media. On successful render the compiled stream references video nodes, and the public JSON omits the Google Maps API key. If no key is available or rendering fails, the original live Map component is retained. The compiler's launch environment must supply `GOOGLE_MAPS_API_KEY`; the NeoY MCP entrypoint is `scripts/launch-mcp.sh` which loads the login environment. This is separate from the local CLI preview.
 
 Player Browser TTS is a **playback-only** mode: it uses existing VTT text for speech and captions, defaulting on when VTT exists. Turning it off restores generated audio. STT is not used in this mode; compilation-time TTS is currently unchanged.
+
+
+### Authored sound fidelity
+
+For documents using stream `gain`, all sound stays in the Remotion graph.
+For legacy eligible root HTTPS beds, the separate preview transport mirrors
+the compiled delay, trim, repeat and final partial interval; nested or unsupported
+beds stay in Remotion. Pause, seek, buffering and playback-rate changes
+resynchronize the transport. Browser speech is optional and defaults off for
+authored gain and ambiguous premixed sound, while preserving the duration
+of any replaced standalone recorded narration. Preview at 1× for fidelity;
+non-unit player speed on the legacy HTTPS transport can change pitch.
