@@ -24,8 +24,7 @@ const __dirname = dirname(__filename);
 const ROOT = resolve(__dirname, "../..");
 
 /**
- * How many "Rendered X/Y" lines to skip before printing one.
- * E.g. 50 means print every 50th frame — for 1860 frames that's ~37 lines.
+ * Report frame milestones at this interval unless --verbose is supplied.
  */
 const PROGRESS_INTERVAL = 50;
 
@@ -48,7 +47,7 @@ markcut CLI — Markdown/JSON → video pipeline
 npx @lalalic/markcut <command> [options]
 
 global options:
-  --log text|jsonl                     Stream structured progress to stderr (vision/resolve/compile/render/verify/inspect)
+  --log '["command","{phase}","{message}","{completed}","{total}"]'  Invoke an optional progress command (no shell)
   --dev                                Use development build (unminified React error messages)
   --show-clis                          Print effective CLI templates and exit
   --profile <name|file.json>            Select a built-in (default, prototype) or trusted local profile
@@ -96,7 +95,7 @@ Commands:
 
   render <file.json|.md>                Resolve + compile + render to MP4
     --output <path>                     Output path (default: out/video.mp4)
-    --verbose                           Show full per-frame progress (default: compact)
+    --verbose                           Report each frame to the optional progress callback
 
   vision <folder>                      Full pipeline: extract → normalize → percept → segments
     --normalize-only                 Produce lightweight Vision Understanding files without AI
@@ -118,17 +117,7 @@ Commands:
 }
 
 
-/**
-/**
- * Render a stream tree to an MP4 video with compact progress output.
- *
- * In compact mode (default), "Rendered X/Y" lines are shown only every
- * PROGRESS_INTERVAL frames and at the final frame, drastically reducing
- * token consumption when output is captured by an LLM agent.
- *
- * Use --verbose to see every frame line (original behavior).
- */
-
+/** Render a stream tree and deliver frame progress only through the callback. */
 function renderOne(streamTree, outputPath, verbose, publicDir, mode) {
   const progress = progressReporter(mode);
   const tmpProps = join(ROOT, ".tmp", "render-stream.json");
@@ -141,8 +130,7 @@ console.log(`\n▶ Rendering → ${outputPath}`);
 
   return new Promise((resolvePromise, reject) => {
     // Pass NODE_ENV=development to get unminified React error messages (--dev flag)
-    const structured = mode === "jsonl";
-    const spawnOpts = { cwd: ROOT, stdio: ["ignore", structured ? "pipe" : "inherit", "pipe"] };
+    const spawnOpts = { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"] };
     // args is imported from config.mjs — check dev flag there
     if (args.dev) {
       spawnOpts.env = { ...process.env, NODE_ENV: "development" };
@@ -157,11 +145,11 @@ console.log(`\n▶ Rendering → ${outputPath}`);
 
     const proc = spawn("npx", renderArgs, spawnOpts);
 
-    let lastLoggedFrame = 0;
     let lastProgressFrame = -1;
-    let totalFrames = 0;
+    let lastBundlePercent = -1;
     const lineBuffers = ["", ""];
     let googleMapFailure = "";
+    let renderFailure = "";
 
     // Parse "Rendered X/Y, time remaining: ..." or "Rendered X/Y" lines
     const progressRe = /^Rendered\s+(\d+)\/(\d+)/;
@@ -173,42 +161,40 @@ console.log(`\n▶ Rendering → ${outputPath}`);
       for (const line of lines) {
         if (!line) continue;
         if (!googleMapFailure) googleMapFailure = googleMapErrorLine(line);
+        const clean = line.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,"").trim();
+        if (!renderFailure && /^(?:[A-Za-z]*Error)[: ]+\S/.test(clean)) renderFailure = clean.slice(0,500);
 
         const match = line.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,"").trimStart().match(progressRe);
         if (match) {
           const currentFrame = parseInt(match[1], 10);
-          totalFrames = parseInt(match[2], 10);
+          const totalFrames = parseInt(match[2], 10);
 
           if (currentFrame > lastProgressFrame &&
-              (lastProgressFrame < 0 || currentFrame >= totalFrames || currentFrame-lastProgressFrame >= PROGRESS_INTERVAL)) {
+              (verbose || lastProgressFrame < 0 || currentFrame >= totalFrames || currentFrame-lastProgressFrame >= PROGRESS_INTERVAL)) {
             progress("render", `Rendered ${currentFrame}/${totalFrames} frames`,
               {completed: currentFrame, total: totalFrames});
             lastProgressFrame = currentFrame;
           }
-          if (verbose) {
-            // Original behavior: print every line
-            console.error(line);
-          } else {
-            // Compact mode: print only at intervals + completion
-            const isComplete = currentFrame >= totalFrames;
-            const intervalElapsed = currentFrame - lastLoggedFrame >= PROGRESS_INTERVAL;
-            const isStarting = currentFrame === 0 || (lastLoggedFrame === 0 && currentFrame > 0);
-
-            if (isComplete || intervalElapsed || isStarting) {
-              // Show a compact progress line
-              const pct = totalFrames > 0 ? ` (${Math.round((currentFrame / totalFrames) * 100)}%)` : "";
-              console.error(`  Rendered ${currentFrame}/${totalFrames}${pct}`);
-              lastLoggedFrame = currentFrame;
-            }
-          }
-        } else {
-          // Non-progress line — always print (bundle progress, errors, metadata)
-          console.error(line);
+          continue;
         }
+        const bundle = clean.match(/^Bundling\s+(\d+)%/i);
+        if (bundle) {
+          const percent = Number(bundle[1]);
+          if (percent <= 100 && percent > lastBundlePercent &&
+              (lastBundlePercent < 0 || percent === 100 || percent-lastBundlePercent >= 10)) {
+            progress("bundle", `Bundling ${percent}%`, {completed:percent,total:100});
+            lastBundlePercent = percent;
+          }
+          continue;
+        }
+        // Remotion's informational progress is not a diagnostic stream.
+        // Keep actual warning/error messages, including provider failures.
+        if (googleMapErrorLine(line) || /(?:^|\s)(?:error|warning|warn|failed)[:\s]/i.test(clean))
+          console.error(line);
       }
     };
     proc.stderr.on("data", chunk => readLines(chunk, 1));
-    if (structured) proc.stdout.on("data", chunk => readLines(chunk, 0));
+    proc.stdout.on("data", chunk => readLines(chunk, 0));
 
     proc.on("error", (err) => {
       reject(err);
@@ -225,7 +211,7 @@ console.log(`\n▶ Rendering → ${outputPath}`);
         console.log(`✓ ${outputPath}`);
         resolvePromise();
       } else {
-        reject(new Error(`Remotion exited with code ${code}`));
+        reject(new Error(renderFailure || `Remotion exited with code ${code}`));
       }
     });
   });
@@ -678,7 +664,6 @@ function hasScript(root) {
     const raw = readFileSync(filePath, "utf-8");
     const isMarkdown = filePath.endsWith(".md");
 
-    emitInfo(`Resolving: ${filePath}`);
 
     const { resolveAndCompile, resolveAndCompileMarkdown, compileDescriptiveRoot, parseMarkdownDescriptive } = await import("../player/pipeline.mjs");
 
@@ -757,7 +742,6 @@ function hasScript(root) {
     const raw = readFileSync(filePath, "utf-8");
     const isMarkdown = filePath.endsWith(".md");
 
-    emitInfo(`Compiling: ${filePath}`);
 
     const { compileDescriptiveRoot, parseMarkdownDescriptive } = await import("../player/pipeline.mjs");
 
@@ -796,7 +780,7 @@ function hasScript(root) {
 
 if (process.argv[1] && process.argv[1].endsWith("cli.mjs")) {
   main().catch((e) => {
-    console.error(e);
+    console.error("Error: " + String(e?.message ?? e).replace(/\s+/g," ").slice(0,600));
     process.exit(1);
   });
 }

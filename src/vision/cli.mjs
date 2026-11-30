@@ -855,7 +855,6 @@ function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "", userH
 
   // 1. VTT → overall video description
   progress("perception", `Understanding ${basename(videoPath)}`);
-  emitInfo(`  Running video understanding...`);
   const descPrompt = ctx + getPrompt(prompts, "video-perception");
   const descRaw = runVTT(normInfo.path, descPrompt, DEFAULT_VTT_CLI, DEFAULT_ITT_CLI, sampleInterval);
   if (!descRaw.trim()) throw new Error("Video-to-text returned no verified visual response");
@@ -869,13 +868,11 @@ function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "", userH
     perception.speechStatus = "skipped";
   } else {
     progress("stt", `Transcribing ${basename(videoPath)}`);
-    emitInfo(`  Running speech-to-text...`);
     Object.assign(perception, runSTT(videoPath, normDir, DEFAULT_STT_CLI));
   }
 
   // 3. Build merged cue timeline from VTT + user hints + ffprobe
   progress("segmentation", `Building segment boundaries for ${basename(videoPath)}`);
-  emitInfo(`  Building merged segment boundaries...`);
   const cues = perception.subtitle ? parseVTT(join(dirname(videoPath), perception.subtitle)) : [];
   const totalDurMs = Math.round((normInfo.trimmedDuration || getVideoDuration(videoPath)) * 1000);
 
@@ -1389,7 +1386,6 @@ export async function main(rawArgs) {
     // Default: full pipeline without labeling (extract → normalize → percept → segments)
     const metadataPath = join(folder, "metadata.json");
     if (!existsSync(metadataPath)) {
-      emitInfo(`\n📋 Extracting metadata...`);
       progress("metadata", "Extracting source metadata");
       await runMetadataMode(folder, pickSet, false, progress);
     }
@@ -1397,7 +1393,6 @@ export async function main(rawArgs) {
       emitError("No media files found — nothing to process.");
       return;
     }
-    emitInfo(`\n🔧 Running full pipeline (normalize → perceive)...`);
     if (dryRun) {
       emitInfo(`Dry run: pick=${[...pickSet].join(",") || "all"}. No AI request was submitted.`);
       return;

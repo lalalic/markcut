@@ -538,8 +538,8 @@ A Markcut-native map recipe supplies an editable `- map` snippet; replace its ex
 
 ### Structured CLI progress
 
-Use `--log jsonl` with `vision`, `resolve`, `compile`, `render`, `verify` or `inspect` to stream meaningful progress records to stderr alongside existing diagnostics. The default is `--log text`. Stdout and exit codes retain their existing result contract. A progress record is one JSON line with `type: "progress"`, `phase`, `message` and optional integer `completed` and `total` counts. A caller can forward only these records into its own task progress API; no lifecycle or reporting dependency is required.
+Use `--log '<JSON argv template>'` with vision, resolve, compile, render, verify or inspect. Each milestone invokes the supplied command directly (no shell, output ignored, best effort, no progress log or duplicate progress on stderr). Placeholders are `{phase}`, `{message}`, `{completed}`, and `{total}` (empty when counts are absent). Omit the flag for no callback. Stdout and exit codes are unchanged.
 
 ```sh
-markcut render video.md --output output.mp4 --log jsonl
+markcut render video.md --output output.mp4 --log '["/path/to/progress","{phase}","{message}","{completed}","{total}"]'
 ```
