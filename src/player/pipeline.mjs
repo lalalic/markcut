@@ -1475,6 +1475,7 @@ function expandProfileTemplate(template) {
   return template.replaceAll("{markcut_root}", () => quotedRoot);
 }
 var CLI_PROFILE_KEYS = Object.freeze(["tts", "stt", "itt", "vtt", "tti", "ttv", "agent", "editCli"]);
+var VISION_QUEUE_KEYS = Object.freeze(["itt", "vtt", "stt", "agent"]);
 var OPTIONAL_EMPTY = /* @__PURE__ */ new Set(["stt", "vtt", "ttv"]);
 var TEMPLATE_FLAGS = Object.fromEntries(CLI_PROFILE_KEYS.map((key) => [key === "editCli" ? "--edit-cli" : `--${key}`, key]));
 function validateTemplate(key, value2) {
@@ -1502,7 +1503,9 @@ function readProfile(reference) {
     }
     if (!profile2 || typeof profile2 !== "object" || Array.isArray(profile2))
       throw new Error(`Markcut profile must be a JSON object: ${path}`);
-    const { extends: parent, prompts, ...fields } = profile2;
+    const { extends: parent, prompts, visionQueue, ...fields } = profile2;
+    if (Object.hasOwn(profile2, "visionQueue") && (!visionQueue || typeof visionQueue !== "object" || Array.isArray(visionQueue) || Object.entries(visionQueue).some(([key, value2]) => !VISION_QUEUE_KEYS.includes(key) || !["queued", "direct"].includes(value2))))
+      throw new Error(`Invalid Markcut profile visionQueue: ${path}`);
     if (Object.hasOwn(profile2, "prompts") && (!prompts || typeof prompts !== "object" || Array.isArray(prompts) || Object.entries(prompts).some(([key, value2]) => !["image-perception", "video-perception", "detect-scenes", "candidate-evidence"].includes(key) || typeof value2 !== "string" || !value2.trim())))
       throw new Error(`Invalid Markcut profile prompts: ${path}`);
     for (const [key, value2] of Object.entries(fields)) {
@@ -1510,7 +1513,10 @@ function readProfile(reference) {
         throw new Error(`Invalid Markcut profile field: ${key} (${path})`);
     }
     const inherited = Object.hasOwn(profile2, "extends") ? load(resolveProfileReference(parent, dirname(canonical))) : canonical === root ? {} : load(root);
-    const effective = { ...inherited, ...fields, ...inherited.prompts || prompts ? { prompts: { ...inherited.prompts, ...prompts } } : {} };
+    const queue = { ...inherited.visionQueue };
+    for (const key of VISION_QUEUE_KEYS) if (Object.hasOwn(fields, key)) delete queue[key];
+    Object.assign(queue, visionQueue);
+    const effective = { ...inherited, ...fields, visionQueue: queue, ...inherited.prompts || prompts ? { prompts: { ...inherited.prompts, ...prompts } } : {} };
     if (canonical === root && CLI_PROFILE_KEYS.some((key) => !Object.hasOwn(effective, key)))
       throw new Error(`Incomplete Markcut default profile: ${path}`);
     return effective;
@@ -1518,8 +1524,12 @@ function readProfile(reference) {
   return load(resolveProfileReference(reference));
 }
 function readCliProfile(reference) {
-  const { prompts, ...templates } = readProfile(reference);
+  const { prompts, visionQueue, ...templates } = readProfile(reference);
   return templates;
+}
+function resolveVisionQueue(reference, cliOverrides = {}) {
+  const policy = readProfile(reference).visionQueue ?? {};
+  return Object.fromEntries(VISION_QUEUE_KEYS.map((key) => [key, Object.hasOwn(cliOverrides, key) ? "queued" : policy[key] ?? "queued"]));
 }
 function extractProfileArgument(argv, env = process.env) {
   const rest = [], cliOverrides = {};
@@ -1554,18 +1564,19 @@ function shellQuote(value2) {
   return "'" + String(value2).replace(/'/g, "'\\''") + "'";
 }
 var queueWorker = join2(MARKCUT_ROOT, "src", "queue-worker.mjs");
-function queueCommand(command, env = process.env, { timeoutMs } = {}) {
+function queueCommand(command, env = process.env, { timeoutMs, queue = "media-ai" } = {}) {
+  if (!/^[a-z0-9][\w-]*$/.test(queue)) throw Error("Invalid queue name");
   if (timeoutMs !== void 0 && (!Number.isSafeInteger(timeoutMs) || timeoutMs < 0))
     throw Error("Invalid queue timeout");
   const template = env.MARKCUT_QUEUE_CLI_TEMPLATE;
   if (env.MARKCUT_QUEUE_ACTIVE === "1" || env.MARKCUT_QUEUE_ENABLED === "0") return command;
   if (!template) {
-    return `${shellQuote(process.execPath)} ${shellQuote(queueWorker)} run --queue media-ai${timeoutMs === void 0 ? "" : ` --timeout ${timeoutMs}`} -- /bin/sh -c ${shellQuote(`MARKCUT_QUEUE_ACTIVE=1 ${command}`)}`;
+    return `${shellQuote(process.execPath)} ${shellQuote(queueWorker)} run --queue ${queue}${timeoutMs === void 0 ? "" : ` --timeout ${timeoutMs}`} -- /bin/sh -c ${shellQuote(`MARKCUT_QUEUE_ACTIVE=1 ${command}`)}`;
   }
   if (!template.includes("{command}")) throw Error("MARKCUT_QUEUE_CLI_TEMPLATE must contain {command}");
   if (timeoutMs === 0 && !template.includes("{timeout}"))
     console.warn("Markcut: custom queue template cannot disable its own deadline without {timeout}");
-  return template.replaceAll("{timeout}", String(timeoutMs ?? 3e5)).replaceAll("{command}", shellQuote(`MARKCUT_QUEUE_ACTIVE=1 ${command}`));
+  return template.replaceAll("{queue}", queue).replaceAll("{timeout}", String(timeoutMs ?? 3e5)).replaceAll("{command}", shellQuote(`MARKCUT_QUEUE_ACTIVE=1 ${command}`));
 }
 
 // src/render/cli-tools.ts
@@ -1577,6 +1588,7 @@ var selection = extractProfileArgument(process.argv.slice(2));
 var PROFILE_PATH = selection.profilePath;
 var profile = readCliProfile(PROFILE_PATH);
 var defaults = readCliProfile(DEFAULT_PROFILE_PATH);
+var VISION_QUEUE = resolveVisionQueue(PROFILE_PATH, selection.cliOverrides);
 var args = (function parseArgs(argv) {
   const args2 = { command: "", file: "", output: "", forceNew: false, verbose: false, dev: false, label: false, edit: false, storyboard: false, noBrowser: false, chat: false, port: 3001, compile: false, cli: false, showClis: false, scriptOutputDir: "", mediaOutputDir: "", variant: [], cliOverrides: selection.cliOverrides };
   let i = 2;
@@ -1591,8 +1603,9 @@ var args = (function parseArgs(argv) {
     else if (flag === "--show-clis") args2.showClis = true;
     else if (flag === "--audio") args2.audio = true;
     else if (flag === "--picture") args2.picture = true;
+    else if (flag === "--spatial") args2.spatial = true;
     else if (flag === "--at") {
-      if (!argv[i] || argv[i].startsWith("--")) throw Error("--at requires comma-separated presentation seconds");
+      if (!argv[i] || argv[i].startsWith("--")) throw Error("--at requires comma-separated seconds");
       args2.pictureAt = argv[i++];
     } else if (flag === "--music") args2.music = true;
     else if (flag === "--refresh") args2.refresh = true;

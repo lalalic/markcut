@@ -17,6 +17,19 @@ npm run typecheck                                    # TypeScript type check
 Vision processes up to two distinct video stems concurrently, with ASR and
 whole-video VTT submitted independently (default queues: `media-stt` and
 `media-ai`, one active job each; local media preparation uses `media-local`).
+Trusted profiles can declare an operation-specific `visionQueue` policy:
+```json
+{"visionQueue":{"itt":"direct","vtt":"direct","stt":"direct","agent":"direct"}}
+```
+Each omitted operation defaults to `queued` (or inherits its parent policy).
+The policy only affects Visioner and source spatial inference; local media
+preparation and render/generation queues remain unchanged. Direct mode retains
+the existing two-video bound (up to four simultaneous vision/speech calls per
+run), provider deadlines and failure handling; no automatic paid retries.
+Replacing a provider template in a child profile or via a CLI flag defaults
+that operation back to queued unless the child explicitly opts into direct.
+`markcut --show-clis` reports the effective policy. Queue policy does not
+invalidate existing inference caches.
 Custom queue templates may expose `{queue}`; a fixed queue intentionally
 serializes requests. Segment analysis reuses exact observed passages from
 whole-video evidence, falling back to direct segment VTT for missing evidence

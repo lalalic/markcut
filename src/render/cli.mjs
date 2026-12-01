@@ -16,7 +16,7 @@ import { googleMapErrorLine, nativeMapMissingKey } from "./google-map-health.mjs
 import {
   DEFAULT_TTS_CLI, DEFAULT_STT_CLI, DEFAULT_TTI_CLI, DEFAULT_TTV_CLI,
   DEFAULT_ITT_CLI, DEFAULT_VTT_CLI, DEFAULT_AGENT_CLI, DEFAULT_EDIT_CLI,
-  args, PROFILE_PATH,
+  args, PROFILE_PATH, VISION_QUEUE,
 } from "../config.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -230,7 +230,9 @@ vtt=${DEFAULT_VTT_CLI || "(empty — uses ITT via frame extraction)"}
 
 agent=${DEFAULT_AGENT_CLI}
 
-edit=${DEFAULT_EDIT_CLI}`);
+edit=${DEFAULT_EDIT_CLI}
+
+visionQueue=${JSON.stringify(VISION_QUEUE)}`);
     process.exit(0);
   }
 

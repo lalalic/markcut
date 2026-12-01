@@ -1,5 +1,5 @@
 import { describe,it,expect,afterAll } from 'vitest';
-import { execFileSync } from 'node:child_process';
+import { execFileSync,spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync, statSync, utimesSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -148,6 +148,69 @@ it('overlaps ASR and VTT for two videos, reuses exact evidence, and never invoke
     expect(meta[name].perception).toMatchObject({speechStatus:'transcribed',segments:{'0to4000':{visionEvidence:'whole-video',subtitle:'Test speech'}}});
     expect(meta[name].perception.spatial).toBeUndefined();
   }
+});
+
+it('direct profile bypasses only provider queues, overlaps distinct VTT calls, and handles spatial',()=>{
+  const other=join(dir,'direct-profile');mkdirSync(other,{recursive:true});
+  for(const name of ['a','b'])copyFileSync(join(media,'clip.mp4'),join(other,name+'.mp4'));
+  const log=join(other,'calls.jsonl'),adapter=join(other,'adapter.mjs');
+  writeFileSync(adapter,`import {appendFileSync,writeFileSync} from 'node:fs';import {join,basename,extname} from 'node:path';
+const [op,...args]=process.argv.slice(2);const record=phase=>appendFileSync(${JSON.stringify(log)},JSON.stringify({op,phase,time:Date.now(),active:process.env.MARKCUT_QUEUE_ACTIVE??''})+'\\n');
+record('start');await new Promise(r=>setTimeout(r,1800));
+if(op==='stt')writeFileSync(join(args[1],basename(args[0],extname(args[0]))+'.vtt'),'WEBVTT\\n\\n00:00.000 --> 00:03.500\\nSpeech\\n');
+else if(op==='vtt')console.log('ORIENTATION_CW=0; CONFIDENCE=high\\n0–4s: Visible test pattern.');
+else if(op==='agent')console.log(JSON.stringify({'0to4000':{description:'test',vision:'0–4s: Visible test pattern.',visionStatus:'observed'}}));
+else { const times=JSON.parse(args.at(-1).match(/original requested source seconds: (\\[[^\\]]+\\])/)[1]);console.log(JSON.stringify({samples:times.map((_,i)=>({frame:i+1,subjects:[]}))})); }
+record('end');`);
+  const profile=join(other,'profile.json'),cmd='node '+JSON.stringify(adapter);
+  writeFileSync(profile,JSON.stringify({itt:cmd+' itt {input} {prompt_quoted}',vtt:cmd+' vtt {input}',stt:cmd+' stt {input_quoted} {output_quoted}',agent:cmd+' agent {prompt}',visionQueue:{itt:'direct',vtt:'direct',stt:'direct',agent:'direct'}}));
+  const before=queueJobs().length;
+  const directEnv={...queueEnv,MARKCUT_QUEUE_ENABLED:'1',MARKCUT_QUEUE_ACTIVE:'',MARKCUT_QUEUE_CLI_TEMPLATE:''};
+  execFileSync(process.execPath,[join(base,'src/render/cli.mjs'),'vision',other,'--profile',profile],{cwd:base,timeout:120000,encoding:'utf8',env:directEnv});
+  const jobs=queueJobs().slice(before);
+  expect(jobs.length).toBeGreaterThan(0);
+  expect(jobs.every((j:any)=>j.queue==='media-local'&&!j.command.includes(adapter))).toBe(true);
+  const calls=readFileSync(log,'utf8').trim().split('\n').map(x=>JSON.parse(x));
+  expect(calls.every(x=>x.active!=='1')).toBe(true);
+  const vtt=calls.filter(x=>x.op==='vtt');
+  expect(vtt.map(x=>x.phase)).toEqual(['start','start','end','end']);
+  for(const op of ['stt','agent'])expect(calls.filter(x=>x.op===op&&x.phase==='end')).toHaveLength(2);
+  const count=queueJobs().length;
+  const spatial=JSON.parse(execFileSync(process.execPath,[join(base,'src/render/cli.mjs'),'inspect',join(other,'a.mp4'),'--spatial','--at','0','--profile',profile],{cwd:base,timeout:90000,encoding:'utf8',env:directEnv}));
+  expect(spatial.status).toBe('observed');expect(queueJobs().length).toBe(count);
+});
+
+it('direct provider failures do not enter the queue or retry uncertain work',()=>{
+  const other=join(dir,'direct-failure');mkdirSync(other,{recursive:true});
+  const profile=join(other,'profile.json'),adapter=join(other,'provider.mjs'),log=join(other,'calls');
+  writeFileSync(adapter,`import {appendFileSync,writeFileSync} from 'node:fs';import {join,basename,extname} from 'node:path';
+const [op,...args]=process.argv.slice(2);
+appendFileSync(${JSON.stringify(log)},op+'\\n');
+if(process.env.FAIL_OP===op)process.exit(42);
+if(op==='vtt')console.log('ORIENTATION_CW=0; CONFIDENCE=high\\n0–4s: Visible test pattern.');
+else if(op==='agent')console.log(JSON.stringify({'0to4000':{description:'test',vision:'0–4s: Visible test pattern.',visionStatus:'observed'}}));
+else if(op==='stt')writeFileSync(join(args[1],basename(args[0],extname(args[0]))+'.vtt'),'WEBVTT\\n\\n00:00.000 --> 00:03.500\\nSpeech\\n');
+else console.log('ORIENTATION_CW=0; CONFIDENCE=high\\nVisible test pattern.');`);
+  const cmd='node '+JSON.stringify(adapter);
+  writeFileSync(profile,JSON.stringify({itt:cmd+' itt {input} {prompt_quoted}',vtt:cmd+' vtt {input}',stt:cmd+' stt {input_quoted} {output_quoted}',agent:cmd+' agent {prompt}',visionQueue:{itt:'direct',vtt:'direct',stt:'direct',agent:'direct'}}));
+  const env={...queueEnv,MARKCUT_QUEUE_ENABLED:'1',MARKCUT_QUEUE_ACTIVE:'',MARKCUT_QUEUE_CLI_TEMPLATE:''};
+  const before=queueJobs().length;
+  for(const op of ['itt','vtt','agent','stt']){
+    const folder=join(other,op);mkdirSync(folder);
+    const name=op==='itt'?'photo.png':'clip.mp4';copyFileSync(join(media,name),join(folder,name));
+    writeFileSync(log,'');
+    const result=spawnSync(process.execPath,[join(base,'src/render/cli.mjs'),'vision',folder,'--profile',profile],{cwd:base,timeout:90000,encoding:'utf8',env:{...env,FAIL_OP:op}});
+    expect(result.stderr).toContain(op==='itt'?'ITT failed':op==='vtt'?'VTT failed':op==='agent'?'Semantic segmentation Agent failed':'STT failed');
+    expect(result.status).toBe(op==='stt'?0:1);
+    expect(readFileSync(log,'utf8').trim().split('\n').filter(x=>x===op)).toHaveLength(1);
+    if(op==='stt')expect(JSON.parse(readFileSync(join(folder,'metadata.json'),'utf8'))[name].perception.speechStatus).toBe('failed');
+  }
+  expect(queueJobs().slice(before).every((j:any)=>j.queue==='media-local'&&!j.command.includes(adapter))).toBe(true);
+  const script=join(other,'timeout.mjs');
+  writeFileSync(script,`import {runInference} from ${JSON.stringify(join(base,'src/vision/cli.mjs'))};try { await runInference("exec sleep 10",{operation:"stt",queue:"media-stt",timeout:50});process.exitCode=1; } catch (e) { if(!e.killed)throw e;console.log("TIMEOUT"); }`);
+  const count=queueJobs().length;
+  const result=spawnSync(process.execPath,[script,'--profile',profile],{cwd:base,timeout:5000,encoding:'utf8',env});
+  expect(result.status).toBe(0);expect(result.stdout).toContain('TIMEOUT');expect(queueJobs().length).toBe(count);
 });
 
 it('accepts sparse and overlapping semantic intervals without requiring full coverage',()=>{

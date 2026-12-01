@@ -22,6 +22,7 @@ export function expandProfileTemplate(template) {
 }
 
 export const CLI_PROFILE_KEYS = Object.freeze(['tts','stt','itt','vtt','tti','ttv','agent','editCli']);
+export const VISION_QUEUE_KEYS = Object.freeze(['itt','vtt','stt','agent']);
 const OPTIONAL_EMPTY = new Set(['stt','vtt','ttv']);
 const TEMPLATE_FLAGS = Object.fromEntries(CLI_PROFILE_KEYS.map(key=>[key==='editCli'?'--edit-cli':`--${key}`,key]));
 function validateTemplate(key,value) {
@@ -47,7 +48,10 @@ export function readProfile(reference) {
     catch (error) { throw new Error(`Invalid Markcut profile ${path}: ${error.message}`); }
     if (!profile || typeof profile !== 'object' || Array.isArray(profile))
       throw new Error(`Markcut profile must be a JSON object: ${path}`);
-    const {extends: parent, prompts, ...fields}=profile;
+    const {extends: parent, prompts, visionQueue, ...fields}=profile;
+    if (Object.hasOwn(profile,"visionQueue") && (!visionQueue || typeof visionQueue!=="object" || Array.isArray(visionQueue) ||
+      Object.entries(visionQueue).some(([key,value])=>!VISION_QUEUE_KEYS.includes(key)||!["queued","direct"].includes(value))))
+      throw new Error(`Invalid Markcut profile visionQueue: ${path}`);
     if (Object.hasOwn(profile,'prompts') && (!prompts || typeof prompts !== 'object' || Array.isArray(prompts) ||
       Object.entries(prompts).some(([key,value])=>!['image-perception','video-perception','detect-scenes','candidate-evidence'].includes(key)||typeof value!=='string'||!value.trim())))
       throw new Error(`Invalid Markcut profile prompts: ${path}`);
@@ -58,7 +62,11 @@ export function readProfile(reference) {
     const inherited=Object.hasOwn(profile,'extends')
       ? load(resolveProfileReference(parent,dirname(canonical)))
       : canonical === root ? {} : load(root);
-    const effective={...inherited,...fields,...(inherited.prompts||prompts ? {prompts:{...inherited.prompts,...prompts}} : {})};
+    // An overridden provider template must explicitly opt into direct execution.
+    const queue = {...inherited.visionQueue};
+    for(const key of VISION_QUEUE_KEYS) if(Object.hasOwn(fields,key)) delete queue[key];
+    Object.assign(queue,visionQueue);
+    const effective={...inherited,...fields,visionQueue:queue,...(inherited.prompts||prompts ? {prompts:{...inherited.prompts,...prompts}} : {})};
     if (canonical === root && CLI_PROFILE_KEYS.some(key=>!Object.hasOwn(effective,key)))
       throw new Error(`Incomplete Markcut default profile: ${path}`);
     return effective;
@@ -68,8 +76,15 @@ export function readProfile(reference) {
 
 // Keep the historical template-only API for render/config callers.
 export function readCliProfile(reference) {
-  const {prompts,...templates}=readProfile(reference);
+  const {prompts,visionQueue,...templates}=readProfile(reference);
   return templates;
+}
+
+// Queue policy is execution-only; it must not invalidate perception caches.
+// Explicit command-line template overrides fail safe to the queued route.
+export function resolveVisionQueue(reference, cliOverrides={}) {
+  const policy=readProfile(reference).visionQueue??{};
+  return Object.fromEntries(VISION_QUEUE_KEYS.map(key=>[key,Object.hasOwn(cliOverrides,key)?"queued":policy[key]??"queued"]));
 }
 
 // Resolve relative to the original caller, before subprocesses change cwd.

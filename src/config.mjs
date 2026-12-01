@@ -1,4 +1,4 @@
-import { extractProfileArgument, readCliProfile, profileCacheKey, DEFAULT_PROFILE_PATH, expandProfileTemplate } from "./cli-profile.mjs";
+import { extractProfileArgument, readCliProfile, profileCacheKey, DEFAULT_PROFILE_PATH, expandProfileTemplate, resolveVisionQueue } from "./cli-profile.mjs";
 
 /**
  * Default CLI templates and constants for the markcut pipeline.
@@ -17,6 +17,7 @@ const selection = extractProfileArgument(process.argv.slice(2));
 export const PROFILE_PATH = selection.profilePath;
 const profile = readCliProfile(PROFILE_PATH);
 const defaults = readCliProfile(DEFAULT_PROFILE_PATH);
+export const VISION_QUEUE = resolveVisionQueue(PROFILE_PATH, selection.cliOverrides);
 export const args=(function parseArgs(argv) {
   const args = { command: "", file: "", output: "", forceNew: false, verbose: false, dev: false, label: false, edit: false, storyboard: false, noBrowser: false, chat: false, port: 3001, compile: false, cli: false, showClis: false, scriptOutputDir: "", mediaOutputDir: "", variant: [], cliOverrides: selection.cliOverrides };
   let i = 2;

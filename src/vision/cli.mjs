@@ -51,7 +51,7 @@ import { fileURLToPath } from "node:url";
 import {
   IMAGE_EXTS, VIDEO_EXTS,
   MAX_IMAGE_DIMENSION, MAX_VIDEO_DURATION, MAX_VIDEO_DIMENSION,
-  DEFAULT_ITT_CLI, DEFAULT_VTT_SAMPLE_INTERVAL, DEFAULT_VTT_CLI, DEFAULT_STT_CLI, DEFAULT_AGENT_CLI, PROFILE_CACHE_KEY, PROFILE_PATH,
+  DEFAULT_ITT_CLI, DEFAULT_VTT_SAMPLE_INTERVAL, DEFAULT_VTT_CLI, DEFAULT_STT_CLI, DEFAULT_AGENT_CLI, PROFILE_CACHE_KEY, PROFILE_PATH, VISION_QUEUE,
 } from "../config.mjs";
 import {spatialSourceFingerprint} from "./source-fingerprint.mjs";
 import { runCandidateVision } from "./candidate.mjs";
@@ -87,13 +87,17 @@ function run(cmd, opts = {}) {
 }
 
 // Do not block the event loop while independent provider requests are queued.
-function runInference(cmd, {timeout = 0, queue = "media-ai"} = {}) {
+function runInference(cmd, {timeout = 0, queue = "media-ai", operation} = {}) {
+  const direct = VISION_QUEUE[operation]==="direct" ||
+    process.env.MARKCUT_QUEUE_ENABLED==="0" || process.env.MARKCUT_QUEUE_ACTIVE==="1";
+  const command = direct ? cmd : queueCommand(cmd, process.env, {queue, timeoutMs: timeout});
   return new Promise((resolve, reject) => {
-    exec(queueCommand(cmd, process.env, {queue, timeoutMs: timeout}), {encoding:"utf8",timeout:process.env.MARKCUT_QUEUE_ENABLED==="0"||process.env.MARKCUT_QUEUE_ACTIVE==="1"?timeout:0,maxBuffer:8*1024*1024}, (error, stdout) => {
+    exec(command, {encoding:"utf8",timeout:direct?timeout:0,maxBuffer:8*1024*1024}, (error, stdout) => {
       if (error) reject(error); else resolve(stdout);
     });
   });
 }
+
 async function timed(timings, key, operation) {
   const start = performance.now();
   try { return await operation(); }
@@ -412,7 +416,7 @@ async function runITT(inputPaths, promptText, ittCli) {
     input: inputStr, prompt: promptText, prompt_quoted: shQuote(promptText),
   });
   try {
-    const text = (await runInference(cmd)).trim();
+    const text = (await runInference(cmd,{operation:"itt"})).trim();
     if (!text) throw new Error("Empty visual inference response");
     return text;
   } catch (e) {
@@ -446,7 +450,7 @@ async function runVTT(videoPath, promptText, vttCli, ittCli, sampleInterval = DE
     const tryRun = async () => { const cmd = substituteTemplate(vttCli, {
       input: shQuote(videoPath), prompt: promptText, prompt_quoted: shQuote(promptText),
       sample_interval: String(sampleInterval),
-    }); return (await runInference(cmd)).trim(); };
+    }); return (await runInference(cmd,{operation:"vtt"})).trim(); };
     try { return await tryRun(); }
     catch (e) { throw new Error(`VTT failed for ${basename(videoPath)}: ${e.message}`); }
   }
@@ -470,7 +474,7 @@ async function runAgent(clipPath, promptText, agentCli) {
   const tmpl = agentCli || DEFAULT_AGENT_CLI;
   // Always quote the prompt text to avoid shell injection from multi-line content
   const cmd = substituteTemplate(tmpl, { input: shQuote(clipPath), prompt: shQuote(promptText) });
-  try { return (await runInference(cmd)).trim(); }
+  try { return (await runInference(cmd,{operation:"agent"})).trim(); }
   catch (e) { throw new Error("Semantic segmentation Agent failed for " + basename(clipPath) + ": " + e.message); }
 }
 
@@ -495,7 +499,7 @@ async function runSTT(videoPath, normDir, sttCli) {
   const tmpl = sttCli || DEFAULT_STT_CLI;
   const cmd = substituteTemplate(tmpl, { input: audioPath, output: normDir, input_quoted: shQuote(audioPath), output_quoted: shQuote(normDir) });
   rmSync(join(normDir, `${base}_audio.vtt`), {force:true});
-  try { await runInference(cmd, { timeout: 600_000, queue: "media-stt" }); } catch (e) { emitWarn(`STT failed for ${base}: ${e.message}`); return {subtitle:null,speechStatus:"failed"}; }
+  try { await runInference(cmd, { timeout: 600_000, queue: "media-stt", operation: "stt" }); } catch (e) { emitWarn(`STT failed for ${base}: ${e.message}`); return {subtitle:null,speechStatus:"failed"}; }
 
   const whisperVtt = join(normDir, `${base}_audio.vtt`);
   if (existsSync(whisperVtt)) renameSync(whisperVtt, profileVtt);
@@ -1460,6 +1464,7 @@ export async function main(rawArgs) {
 export {
   extractOriginalSegment,
   runITT,
+  runInference,
   extractMetadata,
   scanMedia,
   buildPreviewTree,

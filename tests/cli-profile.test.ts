@@ -48,6 +48,22 @@ describe('caller-selected CLI profiles',()=>{
   const show=(name:string)=>run(d,['--show-clis','--profile',name],{MARKCUT_TTS_CLI:'not-selected'}).split('\n').slice(1);
   expect(show('implicit.json')).toEqual(show('default'));expect(show('implicit.json')).toEqual(show('explicit.json'));
  });
+ it('validates, inherits, and safely resets vision queue policy independently of provider templates',()=>{
+  const d=fixture();
+  const write=(name:string,p:object)=>writeFileSync(join(d,name),JSON.stringify(p));
+  const policy=(name:string,extra:string[]=[])=>JSON.parse(run(d,['--show-clis','--profile',name,...extra]).match(/visionQueue=(.+)/)![1]);
+  write('parent.json',{itt:'cloud-itt',vtt:'cloud-vtt',stt:'cloud-stt',agent:'relay-agent',visionQueue:{itt:'direct',vtt:'direct',stt:'direct',agent:'direct'}});
+  write('child.json',{extends:'parent.json',itt:'local-itt',visionQueue:{stt:'queued'}});
+  expect(policy('parent.json')).toEqual({itt:'direct',vtt:'direct',stt:'direct',agent:'direct'});
+  expect(policy('child.json')).toEqual({itt:'queued',vtt:'direct',stt:'queued',agent:'direct'});
+  expect(policy('parent.json',['--vtt','local-vtt']).vtt).toBe('queued');
+  expect(policy('default')).toEqual({itt:'queued',vtt:'queued',stt:'queued',agent:'queued'});
+  for(const bad of [true,null,[],{itt:false},{tts:'direct'},{vtt:'unlimited'}]){
+   write('bad.json',{visionQueue:bad});
+   const r=spawnSync(process.execPath,[bin,'--show-clis','--profile','bad.json'],{cwd:d,env,encoding:'utf8'});
+   expect(r.status).not.toBe(0);expect(r.stderr).toContain('visionQueue');
+  }
+ });
  it('rejects invalid, missing and cyclic parent references before processing',()=>{
   const d=fixture();
   const write=(name:string,profile:any)=>writeFileSync(join(d,name),JSON.stringify(profile));
