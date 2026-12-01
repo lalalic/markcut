@@ -234,6 +234,21 @@ export function externalizePreviewMedia(compiled,revisionId,origin=publicOrigin(
 // The MCP iframe identifies a preview by the requested path. The standalone
 // NeoY viewer identifies the *same* video by its mounted /files/... path.
 // Publish both pointers with identical content, preserving old callers.
+// Keep the latest compile attempt separate from the last playable revision.
+export function publishDesignOperation(path,operationId,{
+  root=EXPORT_ROOT,origin=publicOrigin(),mount=resolveMountedFile,
+}={}) {
+  const mounted=mount(path,origin);
+  if(!mounted)return;
+  const canonical=new URL(mounted).pathname;
+  const dir=join(root,"design-operations");
+  const key=createHash("sha256").update(canonical).digest("hex");
+  mkdirSync(dir,{recursive:true});
+  const target=join(dir,key+".json"),temp=target+"."+process.pid+".tmp";
+  writeFileSync(temp,JSON.stringify({requestedPath:canonical,operationId}),{mode:0o644});
+  renameSync(temp,target);
+}
+
 export function publishPreviewRevision(requestedPath,payload,{
   root=EXPORT_ROOT,origin=publicOrigin(),mount=resolveMountedFile,
 }={}) {

@@ -391,6 +391,22 @@ if(standaloneDesign){
   status.textContent='Waiting for Markcut compilation…';
   const digestPromise=crypto.subtle.digest('SHA-256',new TextEncoder().encode(rawPath))
    .then(bytes=>Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join(''));
+  const compileStatus=document.getElementById('design-compile-status');
+  async function refreshCompileStatus(hash){
+   const base=__MARKCUT_ORIGIN__+'/files/_neoy/markcut/';
+   const latest=await fetch(base+'design-operations/'+hash+'.json',{cache:'no-store'});
+   if(!latest.ok){if(latest.status===404)compileStatus.textContent='';return;}
+   const pointer=await latest.json();
+   if(pointer.requestedPath!==rawPath || !/^[a-f0-9-]{36}$/.test(pointer.operationId))return;
+   const response=await fetch(base+'operations/'+pointer.operationId+'.json',{cache:'no-store'});
+   if(!response.ok)return;
+   const operation=await response.json();
+   if(operation.id!==pointer.operationId)return;
+   const previous=identity?' · Previous preview shown':'';
+   if(operation.state==='failed')compileStatus.textContent='Compilation failed: '+operation.error+previous;
+   else if(operation.state==='compiling')compileStatus.textContent='Compiling latest version: '+operation.stage+previous;
+   else if(operation.state==='ready')compileStatus.textContent=identity?.contentHash===operation.result?.contentHash?'':'Loading latest compiled version'+previous;
+  }
   let loading=false;
   async function refreshDesign(){
    if(loading)return;
@@ -410,7 +426,11 @@ if(standaloneDesign){
       await renderRevision({...data,review:{delivery:'text',readonly:true}});
     }
    }catch(error){status.textContent='Preview refresh failed: '+String(error?.message||error);}
-   finally{loading=false;}
+   finally{
+    try{await refreshCompileStatus(await digestPromise);}
+    catch(error){compileStatus.textContent='Compile status unavailable: '+String(error?.message||error);}
+    loading=false;
+   }
   }
   refreshDesign();
   window.setInterval(refreshDesign,2500);

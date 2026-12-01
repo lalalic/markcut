@@ -147,11 +147,13 @@ export function editorDecisionToMarkdown(videoPath,edl,markdown=readFileSync(vid
   const src=mediaSrc(videoPath,e),ext=extname(src).toLowerCase(),speed=e.playbackSpeed||1;
   const duration=e.timelineDuration||(e.out_seconds-e.in_seconds)/speed;
   if(!finite(duration)||duration<=0)throw Error('EDL shot '+e.shot_id+' has invalid duration');
+  // Keep source-window precision: four-decimal rounding breaks frame-aligned cuts
+  // (e.g. 26/30 s) against the compiler's 1e-6 retime tolerance.
   out.push('','## Shot'+(i+1),'layout:parallel');
-  if(imageExts.has(ext))out.push('- image src:'+src+' duration:'+duration.toFixed(4)+' fit:cover');
-  else if(videoExts.has(ext))out.push('- video src:'+src+' startFrom:'+e.in_seconds+' endAt:'+e.out_seconds+' duration:'+duration.toFixed(4)+' playbackRate:'+speed+' volume:1 fit:cover');
+  if(imageExts.has(ext))out.push('- image src:'+src+' duration:'+duration+' fit:cover');
+  else if(videoExts.has(ext))out.push('- video src:'+src+' startFrom:'+e.in_seconds+' endAt:'+e.out_seconds+' duration:'+duration+' playbackRate:'+speed+' volume:1 fit:cover');
   else throw Error('Unsupported EDL media format: '+src);
-  out.push('- component duration:'+duration.toFixed(4)+' jsx:'+JSON.stringify(overlay(e,i,src,width,height)));
+  out.push('- component duration:'+duration+' jsx:'+JSON.stringify(overlay(e,i,src,width,height)));
  }
  return out.join('\n')+'\n';
 }

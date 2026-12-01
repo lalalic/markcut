@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {webcrypto,createHash} from 'node:crypto';
-import {publishPreviewRevision} from '../src/mcp/remote-assets.mjs';
+import {publishPreviewRevision,publishDesignOperation} from '../src/mcp/remote-assets.mjs';
 import {designViewerUrl,publishDesignViewer} from '../src/mcp/design-viewer.mjs';
 import {buildPreviewBridgeScript} from '../src/mcp/bridge.mjs';
 
@@ -37,6 +37,10 @@ describe('NeoY standalone Markcut design mode',()=>{
    expect(local.requestedPath).toBe(caller);
    expect(mounted.requestedPath).toBe(canonical);
    expect(mounted.compiledUrl).toBe(local.compiledUrl);
+   const operationId='12345678-1234-1234-1234-123456789abc';
+   publishDesignOperation(caller,operationId,{root,origin:'https://neoy.example.test',mount:()=> 'https://neoy.example.test'+canonical});
+   expect(JSON.parse(await readFile(join(root,'design-operations',key(canonical)+'.json'),'utf8'))).toEqual({requestedPath:canonical,operationId});
+   expect(JSON.parse(await readFile(join(root,'revisions',key(canonical)+'.json'),'utf8'))).toEqual(mounted);
   }finally{await rm(root,{recursive:true,force:true});}
  });
  it('publishes the same player without creating a second viewer',async()=>{
@@ -63,6 +67,8 @@ describe('NeoY standalone Markcut design mode',()=>{
  it('loads and refreshes the original player without MCP initialize or review messages',async()=>{
   const path='/files/vlog/video.md';
   let current=hash;
+  const operationId='12345678-1234-1234-1234-123456789abc';
+  let operationState='ready';
   let poll:()=>unknown=()=>{};
   const dispatched:any[]=[];
   const node=()=>({value:'',hidden:false,disabled:false,textContent:'',style:{display:''},onclick:null,
@@ -77,6 +83,8 @@ describe('NeoY standalone Markcut design mode',()=>{
    setInterval:(callback:()=>unknown)=>{poll=callback;return 1;},
   };
   const fetch=async (url:string)=>{
+   if(url.includes('/design-operations/'))return {ok:true,json:async()=>({requestedPath:path,operationId})};
+   if(url.includes('/operations/'))return {ok:true,json:async()=>({id:operationId,state:operationState,stage:'compiling-editor-decisions',error:'Bad duration',result:{contentHash:current}})};
    if(url.includes('/revisions/'))return {ok:true,json:async()=>({requestedPath:path,revisionId:current,contentHash:current,
     compiledUrl:'https://neoy.example.test/files/_neoy/markcut/cache/'+current+'.json'})};
    if(url.includes('/cache/'))return {ok:true,json:async()=>({width:640,height:360,fps:30,children:[]})};
@@ -90,8 +98,15 @@ describe('NeoY standalone Markcut design mode',()=>{
   expect(window.__markcutRevision?.contentHash).toBe(hash);
   expect(window.__markcutDesignMode).toBe(true);
   expect(dispatched.some(x=>x.method==='ui/initialize'||x.method==='ui/message')).toBe(false);
+  operationState='failed';await poll();await new Promise(done=>setTimeout(done,50));
+  expect(elements.get('design-compile-status')?.textContent).toBe('Compilation failed: Bad duration · Previous preview shown');
+  expect(window.__markcutRevision?.contentHash).toBe(hash);
+  operationState='compiling';await poll();
+  expect(elements.get('design-compile-status')?.textContent).toContain('Compiling latest version');
+  operationState='ready';
   current=digest;await poll();await new Promise(done=>setTimeout(done,50));
   expect(window.__markcutRevision?.contentHash).toBe(digest);
+  expect(elements.get('design-compile-status')?.textContent).toBe('');
   expect(dispatched.some(x=>x.method==='ui/message')).toBe(false);
  });
 });
