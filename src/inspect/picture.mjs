@@ -156,12 +156,12 @@ export async function inspectPicture(file,output,at,progress=()=>{}){
     const inputProps={root};
     let failure='';
     const onBrowserLog=log=>{const msg=String(log.text??'');if(googleMapErrorLine(msg)||/Failed to load component registry/i.test(msg))failure=msg.slice(0,400)};
-    browser=await openBrowser('chrome',{chromiumOptions:{gl:'angle'}});
-    const composition=await selectComposition({serveUrl,id:'Root',inputProps,onBrowserLog,puppeteerInstance:browser});
+    browser=await openBrowser('chrome',{chromiumOptions:{gl:'angle'},logLevel:'error'});
+    const composition=await selectComposition({serveUrl,id:'Root',inputProps,onBrowserLog,puppeteerInstance:browser,logLevel:'error'});
     if(composition.durationInFrames!==total||composition.fps!==fps)throw Error('Picture timeline disagrees with actual Remotion composition');
     for(const frame of frames){
       const name=`frame-${String(frame).padStart(6,'0')}.png`,path=join(outDir,name);
-      await renderStill({serveUrl,composition,inputProps,frame,output:path,imageFormat:'png',onBrowserLog,puppeteerInstance:browser});
+      await renderStill({serveUrl,composition,inputProps,frame,output:path,imageFormat:'png',onBrowserLog,puppeteerInstance:browser,logLevel:'error'});
       if(failure)throw Error('Picture render reported provider/component failure: '+failure);
       const active=clips.filter(c=>frame>=c.startFrame&&frame<c.endFrame);
       report.frames.push({frame,seconds:round(frame/fps),file:name,pixels:stats(path),active:active.map(c=>frameEvidence(base,c,frame,fps,[root.width,root.height],active,evidence))});
