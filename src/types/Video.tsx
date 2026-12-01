@@ -30,6 +30,11 @@ export function VideoLeaf({ stream }: { stream: Video }) {
   const effectiveVolume = streamVolume(volume, stream.gain, fps);
   const streamStyle = cssJS(stream.style);
   const hasAnimation = "animation" in streamStyle;
+  const framing: React.CSSProperties = {
+    ...(stream.fit ? {objectFit:stream.fit} : {}),
+    ...(stream.filter ? {filter:stream.filter} : {}),
+    ...(stream.objectPosition ? {objectPosition:stream.objectPosition.map(v => `${v*100}%`).join(" ")} : {}),
+  };
   return (
     <Sequence
       durationInFrames={Math.max(1, Math.floor(fps * (end - start)))}
@@ -49,7 +54,7 @@ export function VideoLeaf({ stream }: { stream: Video }) {
             playbackRate={playbackRate}
             pauseWhenBuffering={isPlayer}
             showInTimeline={false}
-            style={{ width: "100%", height: "100%" }}
+            style={{ width: "100%", height: "100%", ...framing }}
           />
         </FrameSyncStyle>
       ) : (
@@ -63,7 +68,7 @@ export function VideoLeaf({ stream }: { stream: Video }) {
           playbackRate={playbackRate}
           pauseWhenBuffering={isPlayer}
           showInTimeline={false}
-          style={{ width: "100%", height: "100%", ...streamStyle }}
+          style={{ width: "100%", height: "100%", ...framing, ...streamStyle }}
         />
       )}
     </Sequence>

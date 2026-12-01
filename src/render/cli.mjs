@@ -73,6 +73,8 @@ Commands:
 
   inspect <video.md> --audio [--output <directory>] [--mix-plan <json>]
                                       Read-only audio timeline report (local prepared media)
+  inspect <video.md> --picture [--at <seconds,...>] [--output <directory>]
+                                      Render selected real frames and inspect source framing and pixel statistics
   inspect <audio> --music [--output <file.json>] [--refresh]
                                       Offline music beat/onset/energy profile
 
@@ -228,6 +230,18 @@ agent=${DEFAULT_AGENT_CLI}
 
 edit=${DEFAULT_EDIT_CLI}`);
     process.exit(0);
+  }
+
+  if (args.command === "inspect" && args.picture) {
+    if (!args.file?.endsWith(".md") || args.audio || args.music || args.mixPlan !== undefined || args.variant.length) {
+      emitError("Usage: markcut inspect <video.md> --picture [--at <seconds,...>] [--output <directory>]");
+      process.exit(1);
+    }
+    try {
+      const {inspectPicture} = await import("../inspect/picture.mjs");
+      console.log(JSON.stringify(await inspectPicture(resolve(args.file), args.output ? resolve(args.output) : undefined, args.pictureAt, progress)));
+    } catch(err) { emitError(err.message); process.exit(1); }
+    return;
   }
 
   if (args.command === "inspect") {

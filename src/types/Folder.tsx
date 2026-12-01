@@ -34,6 +34,17 @@ const Leaves: Record<string, React.ComponentType<{ stream: any }>> = {
   scene: SceneLeaf,
 };
 
+function childStyle(child: Stream): React.CSSProperties {
+  const style = cssJS(child.style) as React.CSSProperties;
+  if (child.type === "video" || child.type === "image") {
+    return {...style,
+      ...(child.blendMode ? {mixBlendMode:child.blendMode} : {}),
+      ...(child.opacity !== undefined ? {opacity:child.opacity} : {}),
+    };
+  }
+  return style;
+}
+
 const TransitionPresets: Record<string, (opts?: any) => any> = {
   fade,
   slide,
@@ -112,7 +123,7 @@ export function FolderLeaf({ stream }: { stream: FolderStream }) {
           <Container
             id={child.id}
             type={child.type}
-            style={cssJS(child.style) as React.CSSProperties}
+            style={childStyle(child)}
             className={`${child.type} ${toClassName(child.id ?? "")}`}
           >
             {childContent}
@@ -138,7 +149,7 @@ export function FolderLeaf({ stream }: { stream: FolderStream }) {
           <Container
             id={child.id}
             type={child.type}
-            style={cssJS(child.style) as React.CSSProperties}
+            style={childStyle(child)}
             className={`${child.type} ${toClassName(child.id ?? "")}`}
           >
             {childContent}

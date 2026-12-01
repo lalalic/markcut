@@ -209596,6 +209596,11 @@ function VideoLeaf({ stream: stream3 }) {
   const effectiveVolume = streamVolume(volume, stream3.gain, fps);
   const streamStyle = cssJS(stream3.style);
   const hasAnimation = "animation" in streamStyle;
+  const framing = {
+    ...stream3.fit ? { objectFit: stream3.fit } : {},
+    ...stream3.filter ? { filter: stream3.filter } : {},
+    ...stream3.objectPosition ? { objectPosition: stream3.objectPosition.map((v6) => `${v6 * 100}%`).join(" ") } : {}
+  };
   return /* @__PURE__ */ (0, import_jsx_runtime84.jsx)(
     Sequence,
     {
@@ -209615,7 +209620,7 @@ function VideoLeaf({ stream: stream3 }) {
           playbackRate,
           pauseWhenBuffering: isPlayer,
           showInTimeline: false,
-          style: { width: "100%", height: "100%" }
+          style: { width: "100%", height: "100%", ...framing }
         }
       ) }) : /* @__PURE__ */ (0, import_jsx_runtime84.jsx)(
         Media,
@@ -209629,7 +209634,7 @@ function VideoLeaf({ stream: stream3 }) {
           playbackRate,
           pauseWhenBuffering: isPlayer,
           showInTimeline: false,
-          style: { width: "100%", height: "100%", ...streamStyle }
+          style: { width: "100%", height: "100%", ...framing, ...streamStyle }
         }
       )
     }
@@ -209741,7 +209746,9 @@ function ImageLeaf({ stream: stream3 }) {
           style: {
             width: "100%",
             height: "100%",
-            objectFit: stream3.fit
+            objectFit: stream3.fit,
+            filter: stream3.filter,
+            objectPosition: stream3.objectPosition?.map((v6) => `${v6 * 100}%`).join(" ")
           },
           onDragStart: (e3) => {
             e3.stopPropagation();
@@ -281238,6 +281245,17 @@ var Folder_exports = {};
 __export(Folder_exports, {
   FolderLeaf: () => FolderLeaf
 });
+function childStyle(child) {
+  const style4 = cssJS(child.style);
+  if (child.type === "video" || child.type === "image") {
+    return {
+      ...style4,
+      ...child.blendMode ? { mixBlendMode: child.blendMode } : {},
+      ...child.opacity !== void 0 ? { opacity: child.opacity } : {}
+    };
+  }
+  return style4;
+}
 function FolderLeaf({ stream: stream3 }) {
   const { fps, width: width3, height: height2 } = useVideoConfig();
   const { Container } = React54.useContext(ComposeContext);
@@ -281287,7 +281305,7 @@ function FolderLeaf({ stream: stream3 }) {
           {
             id: child.id,
             type: child.type,
-            style: cssJS(child.style),
+            style: childStyle(child),
             className: `${child.type} ${toClassName(child.id ?? "")}`,
             children: childContent
           }
@@ -281306,7 +281324,7 @@ function FolderLeaf({ stream: stream3 }) {
       {
         id: child.id,
         type: child.type,
-        style: cssJS(child.style),
+        style: childStyle(child),
         className: `${child.type} ${toClassName(child.id ?? "")}`,
         children: childContent
       }
@@ -314460,6 +314478,29 @@ config3(en_default());
 
 // src/schema/index.ts
 init_gain();
+
+// src/utils/picture-style.ts
+var blendModes = ["normal", "multiply", "screen", "overlay", "darken", "lighten", "soft-light", "hard-light"];
+function validPictureFilter(value2) {
+  if (typeof value2 !== "string") return false;
+  const text10 = value2.trim();
+  if (text10 === "none") return true;
+  const token2 = /(brightness|contrast|saturate|grayscale|sepia|invert)\(\s*((?:\d+(?:\.\d+)?|\.\d+))(%?)\s*\)/gy;
+  let i6 = 0;
+  while (i6 < text10.length) {
+    token2.lastIndex = i6;
+    const m5 = token2.exec(text10);
+    if (!m5) return false;
+    const v6 = Number(m5[2]) / (m5[3] ? 100 : 1);
+    if (!Number.isFinite(v6) || v6 < 0 || v6 > (["brightness", "contrast", "saturate"].includes(m5[1]) ? 4 : 1)) return false;
+    i6 = token2.lastIndex;
+    if (i6 < text10.length && !/\s/.test(text10[i6])) return false;
+    while (i6 < text10.length && /\s/.test(text10[i6])) i6++;
+  }
+  return i6 > 0;
+}
+
+// src/schema/index.ts
 init_utils2();
 var eventSpec = external_exports.object({
   when: external_exports.string().describe("'start' | 'end' | '50%' | '2.5s'"),
@@ -314525,12 +314566,22 @@ var root7 = folder.extend({
   imports: external_exports.union([external_exports.string(), external_exports.record(external_exports.string(), external_exports.any())]).optional().describe("component registry: URL to a pre-bundled module (string) or inline component map (object)")
 });
 var gainSchema = external_exports.custom(validGain, "gain must be a number in [0,4] or increasing [seconds, multiplier] pairs").optional();
+var objectPosition = external_exports.tuple([external_exports.number().min(0).max(1), external_exports.number().min(0).max(1)]).optional().describe("normalized object alignment fractions [horizontal, vertical]; 0=start, 1=end");
+var visualFit = external_exports.enum(["contain", "cover", "fill"]);
+var pictureShape = {
+  filter: external_exports.custom(validPictureFilter, "Invalid native picture filter").optional(),
+  blendMode: external_exports.enum(blendModes).optional(),
+  opacity: external_exports.number().min(0).max(1).optional()
+};
 var video = base.extend({
   type: external_exports.literal("video").default("video"),
   src: external_exports.string().optional(),
   volume: external_exports.number().min(0).max(1).default(1),
   gain: gainSchema,
   playbackRate: external_exports.number().optional(),
+  fit: visualFit.optional(),
+  objectPosition,
+  ...pictureShape,
   width: external_exports.number().default(1080),
   height: external_exports.number().default(1920)
 });
@@ -314546,7 +314597,9 @@ var audio = base.extend({
 var image3 = base.extend({
   type: external_exports.literal("image").default("image"),
   src: external_exports.string().optional(),
-  fit: external_exports.enum(["contain", "cover", "fill"]).default("contain")
+  fit: visualFit.default("contain"),
+  objectPosition,
+  ...pictureShape
 });
 var modelVector = external_exports.tuple([external_exports.number(), external_exports.number(), external_exports.number()]);
 var model3d = base.extend({

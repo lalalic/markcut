@@ -53,6 +53,7 @@ import {
   MAX_IMAGE_DIMENSION, MAX_VIDEO_DURATION, MAX_VIDEO_DIMENSION,
   DEFAULT_ITT_CLI, DEFAULT_VTT_SAMPLE_INTERVAL, DEFAULT_VTT_CLI, DEFAULT_STT_CLI, DEFAULT_AGENT_CLI, PROFILE_CACHE_KEY, PROFILE_PATH,
 } from "../config.mjs";
+import { observeSpatial, sampleTimes, spatialVersion } from "./spatial.mjs";
 import { runCandidateVision } from "./candidate.mjs";
 import { orientationInstructions, correctOrientations } from "./orientation.mjs";
 import { extractProfileArgument, readProfile } from "../cli-profile.mjs";
@@ -1102,6 +1103,17 @@ async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pi
     }
     // The machine marker is input evidence, not a downstream edit instruction.
     const clean = text => typeof text === "string" ? text.replace(/^\s*ORIENTATION_CW=(?:0|90|180|270|uncertain);\s*CONFIDENCE=(?:high|low)[^\S\n]*\n?/i, "").trim() : text;
+    // Sample actual source frames AFTER orientation. No second media index and no
+    // provider change; reuse the configured image-perception adapter.
+    const spatialKey = perceptionCacheKey(original, DEFAULT_ITT_CLI + "\0spatial-v" + spatialVersion + "\0" + String(visionProfile), type);
+    if (item.perception.spatial?.cacheKey !== spatialKey || item.perception.spatial.status === "unverified") {
+      try {
+        item.perception.spatial = {...observeSpatial(original,normDir,sampleTimes(duration,item.perception.segments),runITT,looseJSONParse),cacheKey:spatialKey,sourceFingerprint:fileFingerprint(original)};
+      } catch (e) {
+        emitWarn("Spatial evidence unavailable for " + base + ": " + e.message);
+        item.perception.spatial = {version:spatialVersion,status:"unverified",reason:"source frame extraction or inference failed",samples:[],cacheKey:spatialKey,sourceFingerprint:fileFingerprint(original)};
+      }
+    }
     item.perception.desc = clean(item.perception.desc);
     for (const seg of Object.values(item.perception.segments || {})) seg.vision = clean(seg.vision);
     writeFileSync(metadataPath, JSON.stringify(results, null, 2), "utf-8");

@@ -32,6 +32,8 @@ export function ImageLeaf({ stream }: { stream: Image }) {
             width: "100%",
             height: "100%",
             objectFit: stream.fit,
+            filter: stream.filter,
+            objectPosition: stream.objectPosition?.map(v => `${v*100}%`).join(" "),
           }}
           onDragStart={(e) => {
             e.stopPropagation();

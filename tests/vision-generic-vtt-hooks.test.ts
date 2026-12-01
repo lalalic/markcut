@@ -37,6 +37,7 @@ it('generic --vtt/--itt plus --agent uses the existing STT→semantic segment wo
     'const sample=args.includes("--sample-interval")?args[args.indexOf("--sample-interval")+1]:null;',
     'if(sample && sample!=="2")process.exit(14);',
     'const input=args[args.indexOf("--input")+1];',
+    'if(prompt.startsWith("Observe the attached ordered still frames.")){const times=JSON.parse(prompt.match(/original requested source seconds: (\\[[^\\]]+\\])/)[1]);console.log(JSON.stringify({samples:times.map((_,i)=>({frame:i+1,subjects:[{label:"test subject",bbox:[0.6,0.2,0.2,0.4],confidence:"high",visibility:"visible"}]}))}));process.exit(0);}',
     'if(input.includes("_seg_")){const {execFileSync}=await import("node:child_process");if(!execFileSync("ffprobe",["-v","error","-select_streams","a:0","-show_entries","stream=index","-of","csv=p=0",input],{encoding:"utf8"}).trim())process.exit(21);if(!prompt.includes("Original source interval:"))process.exit(22);}',
     'console.log("Recognized landscape from WebHelm-style ITT/VTT hook. " + prompt.slice(0,60)+" "+ "a".repeat(700)+" END_EVIDENCE");',
   ].join('\n'));
@@ -74,6 +75,9 @@ it('generic --vtt/--itt plus --agent uses the existing STT→semantic segment wo
   expect(queueJobs().some((job:any)=>job.timeout>0)).toBe(true);
   const meta=JSON.parse(readFileSync(join(media,'metadata.json'),'utf8'));
   expect(meta['photo.png'].perception.desc).toContain('Recognized landscape');
+  expect(meta['photo.png'].perception.spatial).toMatchObject({status:'observed',samples:[{sourceSeconds:0,subjects:[{bbox:[0.6,0.2,0.2,0.4]}]}]});
+  expect(meta['clip.mp4'].perception.spatial.status).toBe('observed');
+  expect(meta['clip.mp4'].perception.spatial.samples.length).toBeGreaterThan(1);
   expect(meta['clip.mp4'].perception.subtitle).toBe('clip.vtt');
   expect(meta['clip.mp4'].perception.desc).toContain('Recognized landscape');
   expect(meta['clip.mp4'].perception.desc).toContain('END_EVIDENCE');

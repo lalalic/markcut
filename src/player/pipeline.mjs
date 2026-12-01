@@ -59,6 +59,38 @@ var init_gain = __esm({
   }
 });
 
+// src/utils/picture-style.ts
+function validPictureFilter(value2) {
+  if (typeof value2 !== "string") return false;
+  const text3 = value2.trim();
+  if (text3 === "none") return true;
+  const token = /(brightness|contrast|saturate|grayscale|sepia|invert)\(\s*((?:\d+(?:\.\d+)?|\.\d+))(%?)\s*\)/gy;
+  let i = 0;
+  while (i < text3.length) {
+    token.lastIndex = i;
+    const m = token.exec(text3);
+    if (!m) return false;
+    const v = Number(m[2]) / (m[3] ? 100 : 1);
+    if (!Number.isFinite(v) || v < 0 || v > (["brightness", "contrast", "saturate"].includes(m[1]) ? 4 : 1)) return false;
+    i = token.lastIndex;
+    if (i < text3.length && !/\s/.test(text3[i])) return false;
+    while (i < text3.length && /\s/.test(text3[i])) i++;
+  }
+  return i > 0;
+}
+function validatePictureStyle(p) {
+  if (p.filter !== void 0 && !validPictureFilter(p.filter)) throw Error("Invalid picture filter: use bounded brightness/contrast/saturate/grayscale/sepia/invert CSS functions");
+  if (p.blendMode !== void 0 && !blendModes.includes(p.blendMode)) throw Error("Invalid picture blendMode");
+  if (p.opacity !== void 0 && (typeof p.opacity !== "number" || !Number.isFinite(p.opacity) || p.opacity < 0 || p.opacity > 1)) throw Error("Invalid picture opacity: expected 0\u20131");
+}
+var blendModes;
+var init_picture_style = __esm({
+  "src/utils/picture-style.ts"() {
+    "use strict";
+    blendModes = ["normal", "multiply", "screen", "overlay", "darken", "lighten", "soft-light", "hard-light"];
+  }
+});
+
 // src/utils/index.ts
 function uid() {
   const raw = Math.random().toString(36).slice(2, 10);
@@ -376,6 +408,13 @@ function compileLeaf(node2, ctx, parentKind) {
     durationInSeconds: end,
     ...pickOn(node2)
   };
+  if (node2.type === "video" || node2.type === "image") {
+    if (node2.fit !== void 0 && !["contain", "cover", "fill"].includes(node2.fit)) throw new Error("Invalid media fit");
+    validatePictureStyle(node2);
+    if (node2.style && (node2.filter !== void 0 && /(?:^|;)\s*filter\s*:/i.test(node2.style) || node2.blendMode !== void 0 && /(?:^|;)\s*mix-blend-mode\s*:/i.test(node2.style) || node2.opacity !== void 0 && /(?:^|;)\s*opacity\s*:/i.test(node2.style) || node2.fit !== void 0 && /(?:^|;)\s*object-fit\s*:/i.test(node2.style) || node2.objectPosition !== void 0 && /(?:^|;)\s*object-position\s*:/i.test(node2.style))) throw Error("Do not combine native picture controls with conflicting CSS");
+    const p = node2.objectPosition;
+    if (p !== void 0 && (!Array.isArray(p) || p.length !== 2 || p.some((v) => typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 1))) throw new Error("objectPosition requires [x,y] in [0,1]");
+  }
   switch (node2.type) {
     case "video": {
       if (node2.gain !== void 0 && !validGain(node2.gain)) throw new Error(`Invalid gain on ${id ?? node2.src}: expected 0\u20134 or increasing [seconds,multiplier] pairs`);
@@ -386,6 +425,11 @@ function compileLeaf(node2, ctx, parentKind) {
         volume: node2.volume ?? 1,
         gain: node2.gain,
         playbackRate: node2.playbackRate,
+        fit: node2.fit,
+        objectPosition: node2.objectPosition,
+        filter: node2.filter,
+        blendMode: node2.blendMode,
+        opacity: node2.opacity,
         width: node2.width ?? 1080,
         height: node2.height ?? 1920
       };
@@ -410,7 +454,11 @@ function compileLeaf(node2, ctx, parentKind) {
         ...base,
         type: "image",
         src: node2.src,
-        fit: node2.fit ?? "contain"
+        fit: node2.fit ?? "contain",
+        objectPosition: node2.objectPosition,
+        filter: node2.filter,
+        blendMode: node2.blendMode,
+        opacity: node2.opacity
       };
       return { stream, duration: end ?? 0 };
     }
@@ -1004,6 +1052,7 @@ var init_compiler = __esm({
   "src/descriptive/compiler.ts"() {
     "use strict";
     init_gain();
+    init_picture_style();
     init_utils();
     init_builtin_registry();
     DEFAULTS = {
@@ -1475,7 +1524,11 @@ var args = (function parseArgs(argv) {
     else if (flag === "--cli") args2.cli = true;
     else if (flag === "--show-clis") args2.showClis = true;
     else if (flag === "--audio") args2.audio = true;
-    else if (flag === "--music") args2.music = true;
+    else if (flag === "--picture") args2.picture = true;
+    else if (flag === "--at") {
+      if (!argv[i] || argv[i].startsWith("--")) throw Error("--at requires comma-separated presentation seconds");
+      args2.pictureAt = argv[i++];
+    } else if (flag === "--music") args2.music = true;
     else if (flag === "--refresh") args2.refresh = true;
     else if (flag === "--mix-plan") {
       if (!argv[i] || argv[i].startsWith("--")) throw Error("--mix-plan requires a JSON object");
@@ -10669,6 +10722,10 @@ function preserveVariantAttrs(node2, attrs) {
     "width",
     "height",
     "fit",
+    "objectPosition",
+    "filter",
+    "blendMode",
+    "opacity",
     "foreground",
     "visible",
     "isBackground",
@@ -10759,6 +10816,10 @@ function parseNodeLine(content3, lineNum) {
         src,
         prompt,
         fit: attrs.fit,
+        objectPosition: attrs.objectPosition,
+        filter: attrs.filter,
+        blendMode: attrs.blendMode,
+        opacity: attrs.opacity,
         duration: attrs.duration,
         start: attrs.start,
         instruction: attrs.instruction,
@@ -10813,6 +10874,11 @@ function parseNodeLine(content3, lineNum) {
         volume: attrs.volume,
         gain: attrs.gain,
         playbackRate: attrs.playbackRate,
+        fit: attrs.fit,
+        objectPosition: attrs.objectPosition,
+        filter: attrs.filter,
+        blendMode: attrs.blendMode,
+        opacity: attrs.opacity,
         width: attrs.width,
         height: attrs.height,
         instruction: attrs.instruction,

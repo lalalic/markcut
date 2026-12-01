@@ -13,7 +13,7 @@ const cli=fileURLToPath(new URL('../bin/markcut',import.meta.url));
 
 describe('Markcut-owned recipe catalog',()=>{
  it('has four independently addressable native Google map recipes',()=>{
-  const recipes=native().recipes;
+  const recipes=native().recipes.filter(r=>r.category==="map");
   expect(recipes.map(r=>r.id)).toEqual([
    'markcut:map-cinematic-follow','markcut:map-location-reveal',
    'markcut:map-route-journey','markcut:map-streetview-explore'
@@ -22,13 +22,25 @@ describe('Markcut-owned recipe catalog',()=>{
   expect(recipes.every(r=>r.executable&&r.source==='markcut'&&r.implementation==='native-markcut')).toBe(true);
  });
  it('compiles every native recipe snippet into the requested map view',()=>{
-  for(const recipe of native().recipes){
+  for(const recipe of native().recipes.filter(r=>r.category==="map")){
    const doc=`# video\nwidth:540 height:960 fps:24\n\n${recipe.snippet}`;
    const root=compileDescriptiveRoot(parseMarkdownDescriptive(doc));
    const node=root.children[0]?.children?.[0] as any;
    expect(node?.type,recipe.id).toBe('map');
    expect(node?.view,recipe.id).toBe(recipe.view);
    expect(node?.durationInSeconds,recipe.id).toBe(recipe.durationSeconds);
+  }
+ });
+ it('compiles executable native picture recipes with explicit layer control',()=>{
+  const recipes=native().recipes.filter(r=>r.category==='picture');
+  expect(recipes.map(r=>r.id)).toEqual(['markcut:dehaze-blend','markcut:soft-light-grade']);
+  for(const recipe of recipes){
+   const root=compileDescriptiveRoot(parseMarkdownDescriptive('# video\nwidth:180 height:320 fps:10\n\n'+recipe.snippet));
+   const nodes=root.children[0]?.children as any[];
+   expect(nodes).toHaveLength(2);
+   expect(nodes[1].blendMode).toMatch(/multiply|soft-light/);
+   expect(nodes[1].opacity).toBeGreaterThan(0);
+   if(nodes[1].type==='video')expect(nodes[1].volume).toBe(0);
   }
  });
  it('supports future non-map Markcut recipes without requiring a map view',async()=>{
@@ -99,8 +111,8 @@ describe('installed Shotcraft skill integration',()=>{
    await writeFile(join(dir,'gallery/api/library.json'),'not-json');
    const catalog=loadRecipeCatalog({shotcraftRoot:dir});
    expect(catalog.sources.shotcraft.status).toBe('unavailable');
-   expect(catalog.sources.markcut.count).toBe(4);
-   expect(catalog.recipes).toHaveLength(4);
+   expect(catalog.sources.markcut.count).toBe(native().recipes.length);
+   expect(catalog.recipes).toHaveLength(native().recipes.length);
   }finally{await rm(dir,{recursive:true,force:true});}
  });
  it('rejects Shotcraft reference files that are symlinks outside the installed Skill',async()=>{
@@ -124,7 +136,7 @@ describe('user-facing recipes CLI',()=>{
   expect(result.status,result.stderr).toBe(0);
   const json=JSON.parse(result.stdout);
   expect(json.count).toBe(json.recipes.length);
-  expect(json.sources.markcut.count).toBe(4);
+  expect(json.sources.markcut.count).toBe(native().recipes.length);
   expect(json.recipes.some((r:any)=>r.id==='markcut:map-route-journey')).toBe(true);
  });
  it('provides a real native copyable scene and a readable external reference',()=>{

@@ -16,6 +16,7 @@ import type {
   SubtitleOverlay,
   Video,
 } from "../schema/index";
+import {validatePictureStyle, type PictureStyle} from "../utils/picture-style";
 import { uid, walkDown } from "../utils/index";
 import { BUILTIN_COMPONENT_NAMES } from "../components/builtin-registry";
 
@@ -52,7 +53,7 @@ export interface DescriptiveBaseNode {
 }
 
 
-export interface DescriptiveVideo extends DescriptiveBaseNode {
+export interface DescriptiveVideo extends DescriptiveBaseNode, PictureStyle {
   type: "video";
   src?: string;
   /** Text-to-video generation prompt. When set without src, triggers TTV pipeline. */
@@ -60,6 +61,8 @@ export interface DescriptiveVideo extends DescriptiveBaseNode {
   volume?: number;
   gain?: Gain;
   playbackRate?: number;
+  fit?: "contain" | "cover" | "fill";
+  objectPosition?: [number, number];
   width?: number;
   height?: number;
   startFrom?: number;
@@ -84,12 +87,13 @@ export interface DescriptiveAudio extends DescriptiveBaseNode {
   loop?: number;
 }
 
-export interface DescriptiveImage extends DescriptiveBaseNode {
+export interface DescriptiveImage extends DescriptiveBaseNode, PictureStyle {
   type: "image";
   src?: string;
   /** Text-to-image generation prompt. When set without src, triggers TTI pipeline. */
   prompt?: string;
   fit?: "contain" | "cover" | "fill";
+  objectPosition?: [number, number];
 }
 
 export interface DescriptiveModel3D extends DescriptiveBaseNode {
@@ -604,6 +608,18 @@ function compileLeaf(node: Exclude<DescriptiveNode, DescriptiveContainer | Descr
     ...pickOn(node),
   };
 
+  if (node.type === "video" || node.type === "image") {
+    if (node.fit !== undefined && !["contain", "cover", "fill"].includes(node.fit)) throw new Error("Invalid media fit");
+    validatePictureStyle(node);
+    if (node.style && ((node.filter !== undefined && /(?:^|;)\s*filter\s*:/i.test(node.style)) ||
+      (node.blendMode !== undefined && /(?:^|;)\s*mix-blend-mode\s*:/i.test(node.style)) ||
+      (node.opacity !== undefined && /(?:^|;)\s*opacity\s*:/i.test(node.style)) ||
+      (node.fit !== undefined && /(?:^|;)\s*object-fit\s*:/i.test(node.style)) ||
+      (node.objectPosition !== undefined && /(?:^|;)\s*object-position\s*:/i.test(node.style)))) throw Error("Do not combine native picture controls with conflicting CSS");
+
+    const p = node.objectPosition;
+    if (p !== undefined && (!Array.isArray(p) || p.length !== 2 || p.some(v => typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 1))) throw new Error("objectPosition requires [x,y] in [0,1]");
+  }
   switch (node.type) {
     case "video": {
       if (node.gain !== undefined && !validGain(node.gain)) throw new Error(`Invalid gain on ${id ?? node.src}: expected 0–4 or increasing [seconds,multiplier] pairs`);
@@ -614,6 +630,11 @@ function compileLeaf(node: Exclude<DescriptiveNode, DescriptiveContainer | Descr
         volume: node.volume ?? 1,
         gain: node.gain,
         playbackRate: node.playbackRate,
+        fit: node.fit,
+        objectPosition: node.objectPosition,
+        filter: node.filter,
+        blendMode: node.blendMode,
+        opacity: node.opacity,
         width: node.width ?? 1080,
         height: node.height ?? 1920,
       };
@@ -639,6 +660,10 @@ function compileLeaf(node: Exclude<DescriptiveNode, DescriptiveContainer | Descr
         type: "image",
         src: node.src,
         fit: node.fit ?? "contain",
+        objectPosition: node.objectPosition,
+        filter: node.filter,
+        blendMode: node.blendMode,
+        opacity: node.opacity,
       };
       return { stream, duration: end ?? 0 };
     }

@@ -2,6 +2,17 @@
 markcut Markdown Descriptive is a markdown-based authoring format for markcut. It is designed to be human-readable and writable, while also being machine-parsable. It is the primary authoring format for markcut, and is used for both interactive and non-interactive workflows.
 
 
+## Native picture framing
+
+Image and video streams accept `fit:contain|cover|fill` and optional
+`objectPosition:[x,y]` with both alignment fractions in [0,1]. For a cover
+crop, 0 aligns the source's left/top edge and 1 aligns right/bottom; the
+default center is [0.5,0.5]. Existing image contain and video fill defaults
+remain unchanged. The Editor explicitly authors alignment; it is not
+automatic subject tracking. Example:
+`- video src:assets/clip.mp4 duration:3 fit:cover objectPosition:[0.9,0.5]`.
+Native image/video picture properties also include `filter:"brightness(1.1) contrast(1.2)"`, `blendMode:soft-light`, and `opacity:0.25` (0–1). Native filter accepts brightness, contrast, saturate (0–4), grayscale, sepia, invert (0–1); blending accepts normal, multiply, screen, overlay, darken, lighten, soft-light, hard-light. Do not duplicate native properties in CSS. See the Picture Craft reference for sampled real-frame inspection and layer recipes.
+
 ## DSL — Complete Grammar Reference
 
 This section defines the markcut Markdown Descriptive grammar. An agent should read this to understand the exact syntax rules for constructing or parsing a `.md` video document.

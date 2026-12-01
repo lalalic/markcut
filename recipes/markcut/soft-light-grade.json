@@ -1,0 +1,22 @@
+{
+  "name": "soft-light-grade",
+  "title": "Soft Light Picture Grade",
+  "category": "picture",
+  "description": "Apply a controlled black soft-light layer to the same source image for deeper tones; compare actual frames.",
+  "use": "Improve a flat source still without hiding the story subject.",
+  "durationSeconds": 3,
+  "parameters": [
+    "src",
+    "fit",
+    "objectPosition",
+    "filter",
+    "blendMode",
+    "opacity"
+  ],
+  "snippet": "## Soft-Light-Grade\nlayout:parallel\n- image src:assets/source.jpg duration:3 fit:contain\n- image src:assets/source.jpg duration:3 fit:contain filter:\"brightness(0)\" blendMode:soft-light opacity:0.25",
+  "notes": [
+    "Replace both source paths and alignment with the same verified asset.",
+    "Start at low opacity; check skin, shadows and white balance.",
+    "Not a universal preset."
+  ]
+}

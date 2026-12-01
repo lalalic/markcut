@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { validGain, type Gain } from "../utils/gain";
+import {blendModes,validPictureFilter} from "../utils/picture-style";
 import { uid } from "../utils/index";
 
 /**
@@ -101,12 +102,24 @@ export type Root = z.infer<typeof root>;
 
 const gainSchema = z.custom<Gain>(validGain, "gain must be a number in [0,4] or increasing [seconds, multiplier] pairs").optional();
 
+const objectPosition = z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).optional()
+  .describe("normalized object alignment fractions [horizontal, vertical]; 0=start, 1=end");
+const visualFit = z.enum(["contain", "cover", "fill"]);
+const pictureShape = {
+  filter: z.custom<string>(validPictureFilter, "Invalid native picture filter").optional(),
+  blendMode: z.enum(blendModes).optional(),
+  opacity: z.number().min(0).max(1).optional(),
+};
+
 export const video = base.extend({
   type: z.literal("video").default("video"),
   src: z.string().optional(),
   volume: z.number().min(0).max(1).default(1),
   gain: gainSchema,
   playbackRate: z.number().optional(),
+  fit: visualFit.optional(),
+  objectPosition,
+  ...pictureShape,
   width: z.number().default(1080),
   height: z.number().default(1920),
 });
@@ -126,7 +139,9 @@ export type Audio = z.infer<typeof audio>;
 export const image = base.extend({
   type: z.literal("image").default("image"),
   src: z.string().optional(),
-  fit: z.enum(["contain", "cover", "fill"]).default("contain"),
+  fit: visualFit.default("contain"),
+  objectPosition,
+  ...pictureShape,
 });
 export type Image = z.infer<typeof image>;
 
