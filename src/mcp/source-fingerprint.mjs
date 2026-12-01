@@ -4,7 +4,7 @@ import {basename,dirname,isAbsolute,resolve} from "node:path";
 
 import {collectPreviewDocuments} from "../player/preview-documents.mjs";
 
-const assetPattern=/\b(?:src|audio)\s*:\s*["']?([^"'\s;]+\.(?:png|jpe?g|webp|svg|gif|mp4|mov|webm|wav|mp3|m4a|ogg|vtt|srt))/gi;
+const assetPattern=/\b(?:src|audio)["']?\s*:\s*["']?([^"'\s;]+\.(?:png|jpe?g|webp|svg|gif|mp4|mov|webm|wav|mp3|m4a|ogg|vtt|srt))/gi;
 function hashFile(path){
   const fd=openSync(path,"r"),buffer=Buffer.allocUnsafe(1024*1024),hash=createHash("sha256");
   try{let count;while((count=readSync(fd,buffer,0,buffer.length,null))>0)hash.update(buffer.subarray(0,count));return hash.digest("hex");}

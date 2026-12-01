@@ -33,7 +33,7 @@ describe('Markcut-owned recipe catalog',()=>{
  });
  it('compiles executable native picture recipes with explicit layer control',()=>{
   const recipes=native().recipes.filter(r=>r.category==='picture');
-  expect(recipes.map(r=>r.id)).toEqual(['markcut:dehaze-blend','markcut:soft-light-grade']);
+  expect(recipes.map(r=>r.id)).toEqual(['markcut:dehaze-blend','markcut:regional-soft-light','markcut:soft-light-grade']);
   for(const recipe of recipes){
    const root=compileDescriptiveRoot(parseMarkdownDescriptive('# video\nwidth:180 height:320 fps:10\n\n'+recipe.snippet));
    const nodes=root.children[0]?.children as any[];

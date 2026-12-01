@@ -16337,12 +16337,12 @@ Check that all your Remotion packages are on the same version. If your dependenc
         if (existing) {
           return existing;
         }
-        const pair = [
+        const pair2 = [
           this.allocateCanvas(backend),
           this.allocateCanvas(backend)
         ];
-        this.pairs.set(backend, pair);
-        return pair;
+        this.pairs.set(backend, pair2);
+        return pair2;
       }
       assertContextNotLost(canvas) {
         if (this.lostContexts.has(canvas)) {
@@ -25085,13 +25085,13 @@ var init_lang = __esm({
   "../../../markcut/node_modules/khroma/dist/utils/lang.js"() {
     Lang = {
       /* API */
-      clamp: (number11, lower2, upper) => {
+      clamp: (number12, lower2, upper) => {
         if (lower2 > upper)
-          return Math.min(lower2, Math.max(upper, number11));
-        return Math.min(upper, Math.max(lower2, number11));
+          return Math.min(lower2, Math.max(upper, number12));
+        return Math.min(upper, Math.max(lower2, number12));
       },
-      round: (number11) => {
-        return Math.round(number11 * 1e10) / 1e10;
+      round: (number12) => {
+        return Math.round(number12 * 1e10) / 1e10;
       }
     };
     lang_default = Lang;
@@ -25379,14 +25379,14 @@ var init_hsl = __esm({
       _hue2deg: (hue2) => {
         const match3 = hue2.match(HSL.hueRe);
         if (match3) {
-          const [, number11, unit2] = match3;
-          switch (unit2) {
+          const [, number12, unit3] = match3;
+          switch (unit3) {
             case "grad":
-              return utils_default.channel.clamp.h(parseFloat(number11) * 0.9);
+              return utils_default.channel.clamp.h(parseFloat(number12) * 0.9);
             case "rad":
-              return utils_default.channel.clamp.h(parseFloat(number11) * 180 / Math.PI);
+              return utils_default.channel.clamp.h(parseFloat(number12) * 180 / Math.PI);
             case "turn":
-              return utils_default.channel.clamp.h(parseFloat(number11) * 360);
+              return utils_default.channel.clamp.h(parseFloat(number12) * 360);
           }
         }
         return utils_default.channel.clamp.h(parseFloat(hue2));
@@ -28826,11 +28826,11 @@ var init_katex = __esm({
       "em": true,
       "mu": true
     };
-    validUnit = function validUnit2(unit2) {
-      if (typeof unit2 !== "string") {
-        unit2 = unit2.unit;
+    validUnit = function validUnit2(unit3) {
+      if (typeof unit3 !== "string") {
+        unit3 = unit3.unit;
       }
-      return unit2 in ptPerUnit || unit2 in relativeUnit || unit2 === "ex";
+      return unit3 in ptPerUnit || unit3 in relativeUnit || unit3 === "ex";
     };
     calculateSize = function calculateSize2(sizeValue, options2) {
       var scale3;
@@ -34426,17 +34426,17 @@ var init_katex = __esm({
         } = _ref2;
         var arg = assertNodeType(args[0], "ordgroup");
         var group2 = arg.body;
-        var number11 = "";
+        var number12 = "";
         for (var i6 = 0; i6 < group2.length; i6++) {
           var node3 = assertNodeType(group2[i6], "textord");
-          number11 += node3.text;
+          number12 += node3.text;
         }
-        var code4 = parseInt(number11);
+        var code4 = parseInt(number12);
         var text10;
         if (isNaN(code4)) {
-          throw new ParseError("\\@char has non-numeric argument " + number11);
+          throw new ParseError("\\@char has non-numeric argument " + number12);
         } else if (code4 < 0 || code4 >= 1114111) {
-          throw new ParseError("\\@char with invalid code point " + number11);
+          throw new ParseError("\\@char with invalid code point " + number12);
         } else if (code4 <= 65535) {
           text10 = String.fromCharCode(code4);
         } else {
@@ -39496,7 +39496,7 @@ var init_katex = __esm({
     defineMacro("\\char", function(context2) {
       var token2 = context2.popToken();
       var base2;
-      var number11 = 0;
+      var number12 = 0;
       if (token2.text === "'") {
         base2 = 8;
         token2 = context2.popToken();
@@ -39506,28 +39506,28 @@ var init_katex = __esm({
       } else if (token2.text === "`") {
         token2 = context2.popToken();
         if (token2.text[0] === "\\") {
-          number11 = token2.text.charCodeAt(1);
+          number12 = token2.text.charCodeAt(1);
         } else if (token2.text === "EOF") {
           throw new ParseError("\\char` missing argument");
         } else {
-          number11 = token2.text.charCodeAt(0);
+          number12 = token2.text.charCodeAt(0);
         }
       } else {
         base2 = 10;
       }
       if (base2) {
-        number11 = digitToNumber[token2.text];
-        if (number11 == null || number11 >= base2) {
+        number12 = digitToNumber[token2.text];
+        if (number12 == null || number12 >= base2) {
           throw new ParseError("Invalid base-" + base2 + " digit " + token2.text);
         }
         var digit;
         while ((digit = digitToNumber[context2.future().text]) != null && digit < base2) {
-          number11 *= base2;
-          number11 += digit;
+          number12 *= base2;
+          number12 += digit;
           context2.popToken();
         }
       }
-      return "\\@char{" + number11 + "}";
+      return "\\@char{" + number12 + "}";
     });
     newcommand = (context2, existsOK, nonexistsOK, skipIfExists) => {
       var arg = context2.consumeArg().tokens;
@@ -47618,7 +47618,7 @@ function entering() {
 }
 function axis(orient, scale3) {
   var tickArguments = [], tickValues = null, tickFormat2 = null, tickSizeInner = 6, tickSizeOuter = 6, tickPadding = 3, offset2 = typeof window !== "undefined" && window.devicePixelRatio > 1 ? 0 : 0.5, k5 = orient === top || orient === left ? -1 : 1, x7 = orient === left || orient === right ? "x" : "y", transform9 = orient === top || orient === bottom ? translateX : translateY;
-  function axis2(context2) {
+  function axis3(context2) {
     var values3 = tickValues == null ? scale3.ticks ? scale3.ticks.apply(scale3, tickArguments) : scale3.domain() : tickValues, format3 = tickFormat2 == null ? scale3.tickFormat ? scale3.tickFormat.apply(scale3, tickArguments) : identity_default : tickFormat2, spacing2 = Math.max(tickSizeInner, 0) + tickPadding, range3 = scale3.range(), range0 = +range3[0] + offset2, range1 = +range3[range3.length - 1] + offset2, position7 = (scale3.bandwidth ? center : number3)(scale3.copy(), offset2), selection2 = context2.selection ? context2.selection() : context2, path5 = selection2.selectAll(".domain").data([null]), tick = selection2.selectAll(".tick").data(values3, scale3).order(), tickExit = tick.exit(), tickEnter = tick.enter().append("g").attr("class", "tick"), line2 = tick.select("line"), text10 = tick.select("text");
     path5 = path5.merge(path5.enter().insert("path", ".tick").attr("class", "domain").attr("stroke", "currentColor"));
     tick = tick.merge(tickEnter);
@@ -47649,37 +47649,37 @@ function axis(orient, scale3) {
       this.__axis = position7;
     });
   }
-  axis2.scale = function(_3) {
-    return arguments.length ? (scale3 = _3, axis2) : scale3;
+  axis3.scale = function(_3) {
+    return arguments.length ? (scale3 = _3, axis3) : scale3;
   };
-  axis2.ticks = function() {
-    return tickArguments = Array.from(arguments), axis2;
+  axis3.ticks = function() {
+    return tickArguments = Array.from(arguments), axis3;
   };
-  axis2.tickArguments = function(_3) {
-    return arguments.length ? (tickArguments = _3 == null ? [] : Array.from(_3), axis2) : tickArguments.slice();
+  axis3.tickArguments = function(_3) {
+    return arguments.length ? (tickArguments = _3 == null ? [] : Array.from(_3), axis3) : tickArguments.slice();
   };
-  axis2.tickValues = function(_3) {
-    return arguments.length ? (tickValues = _3 == null ? null : Array.from(_3), axis2) : tickValues && tickValues.slice();
+  axis3.tickValues = function(_3) {
+    return arguments.length ? (tickValues = _3 == null ? null : Array.from(_3), axis3) : tickValues && tickValues.slice();
   };
-  axis2.tickFormat = function(_3) {
-    return arguments.length ? (tickFormat2 = _3, axis2) : tickFormat2;
+  axis3.tickFormat = function(_3) {
+    return arguments.length ? (tickFormat2 = _3, axis3) : tickFormat2;
   };
-  axis2.tickSize = function(_3) {
-    return arguments.length ? (tickSizeInner = tickSizeOuter = +_3, axis2) : tickSizeInner;
+  axis3.tickSize = function(_3) {
+    return arguments.length ? (tickSizeInner = tickSizeOuter = +_3, axis3) : tickSizeInner;
   };
-  axis2.tickSizeInner = function(_3) {
-    return arguments.length ? (tickSizeInner = +_3, axis2) : tickSizeInner;
+  axis3.tickSizeInner = function(_3) {
+    return arguments.length ? (tickSizeInner = +_3, axis3) : tickSizeInner;
   };
-  axis2.tickSizeOuter = function(_3) {
-    return arguments.length ? (tickSizeOuter = +_3, axis2) : tickSizeOuter;
+  axis3.tickSizeOuter = function(_3) {
+    return arguments.length ? (tickSizeOuter = +_3, axis3) : tickSizeOuter;
   };
-  axis2.tickPadding = function(_3) {
-    return arguments.length ? (tickPadding = +_3, axis2) : tickPadding;
+  axis3.tickPadding = function(_3) {
+    return arguments.length ? (tickPadding = +_3, axis3) : tickPadding;
   };
-  axis2.offset = function(_3) {
-    return arguments.length ? (offset2 = +_3, axis2) : offset2;
+  axis3.offset = function(_3) {
+    return arguments.length ? (offset2 = +_3, axis3) : offset2;
   };
-  return axis2;
+  return axis3;
 }
 function axisTop(scale3) {
   return axis(top, scale3);
@@ -53290,9 +53290,9 @@ var init_math2 = __esm({
 });
 
 // ../../../markcut/node_modules/d3-shape/src/path.js
-function withPath(shape) {
+function withPath(shape2) {
   let digits = 3;
-  shape.digits = function(_3) {
+  shape2.digits = function(_3) {
     if (!arguments.length) return digits;
     if (_3 == null) {
       digits = null;
@@ -53301,7 +53301,7 @@ function withPath(shape) {
       if (!(d4 >= 0)) throw new RangeError(`invalid digits: ${_3}`);
       digits = d4;
     }
-    return shape;
+    return shape2;
   };
   return () => new Path(digits);
 }
@@ -54813,8 +54813,8 @@ function repeat(string8, count2) {
   }
   return result;
 }
-function isNegativeZero(number11) {
-  return number11 === 0 && Number.NEGATIVE_INFINITY === 1 / number11;
+function isNegativeZero(number12) {
+  return number12 === 0 && Number.NEGATIVE_INFINITY === 1 / number12;
 }
 function formatError(exception2, compact2) {
   var where = "", message = exception2.reason || "(unknown reason)";
@@ -55272,13 +55272,13 @@ function isBinary(obj) {
 }
 function resolveYamlOmap(data7) {
   if (data7 === null) return true;
-  var objectKeys = [], index2, length3, pair, pairKey2, pairHasKey, object4 = data7;
+  var objectKeys = [], index2, length3, pair2, pairKey2, pairHasKey, object4 = data7;
   for (index2 = 0, length3 = object4.length; index2 < length3; index2 += 1) {
-    pair = object4[index2];
+    pair2 = object4[index2];
     pairHasKey = false;
-    if (_toString$2.call(pair) !== "[object Object]") return false;
-    for (pairKey2 in pair) {
-      if (_hasOwnProperty$3.call(pair, pairKey2)) {
+    if (_toString$2.call(pair2) !== "[object Object]") return false;
+    for (pairKey2 in pair2) {
+      if (_hasOwnProperty$3.call(pair2, pairKey2)) {
         if (!pairHasKey) pairHasKey = true;
         else return false;
       }
@@ -55294,25 +55294,25 @@ function constructYamlOmap(data7) {
 }
 function resolveYamlPairs(data7) {
   if (data7 === null) return true;
-  var index2, length3, pair, keys4, result, object4 = data7;
+  var index2, length3, pair2, keys4, result, object4 = data7;
   result = new Array(object4.length);
   for (index2 = 0, length3 = object4.length; index2 < length3; index2 += 1) {
-    pair = object4[index2];
-    if (_toString$1.call(pair) !== "[object Object]") return false;
-    keys4 = Object.keys(pair);
+    pair2 = object4[index2];
+    if (_toString$1.call(pair2) !== "[object Object]") return false;
+    keys4 = Object.keys(pair2);
     if (keys4.length !== 1) return false;
-    result[index2] = [keys4[0], pair[keys4[0]]];
+    result[index2] = [keys4[0], pair2[keys4[0]]];
   }
   return true;
 }
 function constructYamlPairs(data7) {
   if (data7 === null) return [];
-  var index2, length3, pair, keys4, result, object4 = data7;
+  var index2, length3, pair2, keys4, result, object4 = data7;
   result = new Array(object4.length);
   for (index2 = 0, length3 = object4.length; index2 < length3; index2 += 1) {
-    pair = object4[index2];
-    keys4 = Object.keys(pair);
-    result[index2] = [keys4[0], pair[keys4[0]]];
+    pair2 = object4[index2];
+    keys4 = Object.keys(pair2);
+    result[index2] = [keys4[0], pair2[keys4[0]]];
   }
   return result;
 }
@@ -63154,14 +63154,14 @@ function forkJoin(parent4, node3, { dir: dir2, config: { state: state22, themeVa
     options2.fillStyle = "solid";
   }
   const roughNode = rc.rectangle(x7, y7, width3, height2, options2);
-  const shape = shapeSvg.insert(() => roughNode, ":first-child");
+  const shape2 = shapeSvg.insert(() => roughNode, ":first-child");
   if (cssStyles && node3.look !== "handDrawn") {
-    shape.selectAll("path").attr("style", cssStyles);
+    shape2.selectAll("path").attr("style", cssStyles);
   }
   if (nodeStyles && node3.look !== "handDrawn") {
-    shape.selectAll("path").attr("style", nodeStyles);
+    shape2.selectAll("path").attr("style", nodeStyles);
   }
-  updateNodeBounds(node3, shape);
+  updateNodeBounds(node3, shape2);
   const padding = state22?.padding ?? 0;
   if (node3.width && node3.height) {
     node3.width += padding / 2 || 0;
@@ -64246,21 +64246,21 @@ async function multiWaveEdgedRectangle(parent4, node3) {
   const outerNode = rc.path(outerPath, options2);
   const innerPath3 = createPathFromPoints(innerPathPoints);
   const innerNode = rc.path(innerPath3, options2);
-  const shape = shapeSvg.insert(() => outerNode, ":first-child");
-  shape.insert(() => innerNode);
-  shape.attr("class", "basic label-container outer-path");
+  const shape2 = shapeSvg.insert(() => outerNode, ":first-child");
+  shape2.insert(() => innerNode);
+  shape2.attr("class", "basic label-container outer-path");
   if (cssStyles && node3.look !== "handDrawn") {
-    shape.selectAll("path").attr("style", cssStyles);
+    shape2.selectAll("path").attr("style", cssStyles);
   }
   if (nodeStyles && node3.look !== "handDrawn") {
-    shape.selectAll("path").attr("style", nodeStyles);
+    shape2.selectAll("path").attr("style", nodeStyles);
   }
-  shape.attr("transform", `translate(0,${-waveAmplitude / 2})`);
+  shape2.attr("transform", `translate(0,${-waveAmplitude / 2})`);
   label3.attr(
     "transform",
     `translate(${-(bbox.width / 2) - rectOffset2 - (bbox.x - (bbox.left ?? 0))}, ${-(bbox.height / 2) + rectOffset2 - waveAmplitude / 2 - (bbox.y - (bbox.top ?? 0))})`
   );
-  updateNodeBounds(node3, shape);
+  updateNodeBounds(node3, shape2);
   node3.intersect = function(point11) {
     const pos = intersect_default.polygon(node3, outerPathPoints, point11);
     return pos;
@@ -66403,8 +66403,8 @@ async function mindmapCircle(parent4, node3) {
   };
   return circle(parent4, node3, options2);
 }
-function isValidShape(shape) {
-  return shape in shapes2;
+function isValidShape(shape2) {
+  return shape2 in shapes2;
 }
 async function insertNode(elem, node3, renderOptions) {
   let newEl;
@@ -67145,8 +67145,8 @@ var init_chunk_ZGVPDNZ5 = __esm({
     };
     clusterElems = /* @__PURE__ */ new Map();
     insertCluster = /* @__PURE__ */ __name(async (elem, node3) => {
-      const shape = node3.shape || "rect";
-      const cluster = await shapes[shape](elem, node3);
+      const shape2 = node3.shape || "rect";
+      const cluster = await shapes[shape2](elem, node3);
       clusterElems.set(node3.id, cluster);
       return cluster;
     }, "insertCluster");
@@ -67795,13 +67795,13 @@ var init_chunk_ZGVPDNZ5 = __esm({
       };
       const entries2 = [
         ...Object.entries(undocumentedShapes),
-        ...shapesDefs.flatMap((shape) => {
+        ...shapesDefs.flatMap((shape2) => {
           const aliases = [
-            shape.shortName,
-            ..."aliases" in shape ? shape.aliases : [],
-            ..."internalAliases" in shape ? shape.internalAliases : []
+            shape2.shortName,
+            ..."aliases" in shape2 ? shape2.aliases : [],
+            ..."internalAliases" in shape2 ? shape2.internalAliases : []
           ];
-          return aliases.map((alias) => [alias, shape.handler]);
+          return aliases.map((alias) => [alias, shape2.handler]);
         })
       ];
       return Object.fromEntries(entries2);
@@ -70694,8 +70694,8 @@ var init_stringToPath = __esm({
       if (string8.charCodeAt(0) === 46) {
         result.push("");
       }
-      string8.replace(rePropName, function(match3, number11, quote, subString) {
-        result.push(quote ? subString.replace(reEscapeChar, "$1") : number11 || match3);
+      string8.replace(rePropName, function(match3, number12, quote, subString) {
+        result.push(quote ? subString.replace(reEscapeChar, "$1") : number12 || match3);
       });
       return result;
     });
@@ -79440,14 +79440,14 @@ function recomputeNestedGroupBounds(nodes5) {
     }
   }
 }
-function mirrorAxis(layout7, axis2) {
+function mirrorAxis(layout7, axis3) {
   const nodes5 = layout7.nodes ?? [];
   const edges3 = layout7.edges ?? [];
   const contentNodes = nodes5.filter((node3) => !node3.isGroup);
   let min10 = Infinity;
   let max10 = -Infinity;
   for (const node3 of contentNodes) {
-    const value2 = node3[axis2];
+    const value2 = node3[axis3];
     if (typeof value2 !== "number") {
       continue;
     }
@@ -79459,13 +79459,13 @@ function mirrorAxis(layout7, axis2) {
   }
   const mirror = /* @__PURE__ */ __name((value2) => min10 + max10 - value2, "mirror");
   for (const node3 of nodes5) {
-    const value2 = node3[axis2];
+    const value2 = node3[axis3];
     if (typeof value2 === "number") {
-      node3[axis2] = mirror(value2);
+      node3[axis3] = mirror(value2);
     }
     const titleRect = node3.groupTitleRect;
     if (titleRect) {
-      node3.groupTitleRect = axis2 === "x" ? {
+      node3.groupTitleRect = axis3 === "x" ? {
         ...titleRect,
         left: mirror(titleRect.right),
         right: mirror(titleRect.left)
@@ -79478,7 +79478,7 @@ function mirrorAxis(layout7, axis2) {
   }
   for (const edge of edges3) {
     for (const point11 of edge.points ?? []) {
-      point11[axis2] = mirror(point11[axis2]);
+      point11[axis3] = mirror(point11[axis3]);
     }
   }
   return true;
@@ -81251,9 +81251,9 @@ function resolveRenderedOrthogonalCrossings(edges3, nodeByIdMap) {
       return current2.count;
     }
     let currentAffected = 0;
-    for (const pair of current2.pairs) {
-      if (changed.has(pair.first) || changed.has(pair.second)) {
-        currentAffected += pair.count;
+    for (const pair2 of current2.pairs) {
+      if (changed.has(pair2.first) || changed.has(pair2.second)) {
+        currentAffected += pair2.count;
       }
     }
     let replacementAffected = 0;
@@ -81276,13 +81276,13 @@ function resolveRenderedOrthogonalCrossings(edges3, nodeByIdMap) {
   }, "crossingCountWithReplacements");
   const crossingComponents = /* @__PURE__ */ __name((snapshot) => {
     const neighbors = /* @__PURE__ */ new Map();
-    for (const pair of snapshot.pairs) {
-      const firstNeighbors = neighbors.get(pair.first) ?? /* @__PURE__ */ new Set();
-      firstNeighbors.add(pair.second);
-      neighbors.set(pair.first, firstNeighbors);
-      const secondNeighbors = neighbors.get(pair.second) ?? /* @__PURE__ */ new Set();
-      secondNeighbors.add(pair.first);
-      neighbors.set(pair.second, secondNeighbors);
+    for (const pair2 of snapshot.pairs) {
+      const firstNeighbors = neighbors.get(pair2.first) ?? /* @__PURE__ */ new Set();
+      firstNeighbors.add(pair2.second);
+      neighbors.set(pair2.first, firstNeighbors);
+      const secondNeighbors = neighbors.get(pair2.second) ?? /* @__PURE__ */ new Set();
+      secondNeighbors.add(pair2.first);
+      neighbors.set(pair2.second, secondNeighbors);
     }
     const components3 = [];
     const seen = /* @__PURE__ */ new Set();
@@ -81338,9 +81338,9 @@ function resolveRenderedOrthogonalCrossings(edges3, nodeByIdMap) {
   ), "crossingCountWithSingleReplacement");
   const currentCrossingsByEdge = /* @__PURE__ */ __name((current2) => {
     const result = /* @__PURE__ */ new Map();
-    for (const pair of current2.pairs) {
-      result.set(pair.first, (result.get(pair.first) ?? 0) + pair.count);
-      result.set(pair.second, (result.get(pair.second) ?? 0) + pair.count);
+    for (const pair2 of current2.pairs) {
+      result.set(pair2.first, (result.get(pair2.first) ?? 0) + pair2.count);
+      result.set(pair2.second, (result.get(pair2.second) ?? 0) + pair2.count);
     }
     return result;
   }, "currentCrossingsByEdge");
@@ -81669,9 +81669,9 @@ function resolveRenderedOrthogonalCrossings(edges3, nodeByIdMap) {
   }, "pairCandidatesFor");
   const pairCrossingCount = /* @__PURE__ */ __name((current2, firstEdge, firstCandidate, secondEdge, secondCandidate, baseSegments) => {
     let currentAffected = 0;
-    for (const pair of current2.pairs) {
-      if (pair.first === firstEdge || pair.second === firstEdge || pair.first === secondEdge || pair.second === secondEdge) {
-        currentAffected += pair.count;
+    for (const pair2 of current2.pairs) {
+      if (pair2.first === firstEdge || pair2.second === firstEdge || pair2.first === secondEdge || pair2.second === secondEdge) {
+        currentAffected += pair2.count;
       }
     }
     let replacementAffected = crossingCountBetweenSegments(
@@ -82377,7 +82377,7 @@ function straightenCollinearSiblingDetours(edges3, nodes5) {
       continue;
     }
   }
-  const labelClearanceFor = /* @__PURE__ */ __name((thisEdge, thisSrcId, thisDstId, axis2) => {
+  const labelClearanceFor = /* @__PURE__ */ __name((thisEdge, thisSrcId, thisDstId, axis3) => {
     const targetPair = pairKey(thisSrcId, thisDstId);
     let maxHalf = 0;
     const consider = /* @__PURE__ */ __name((labelId) => {
@@ -82388,7 +82388,7 @@ function straightenCollinearSiblingDetours(edges3, nodes5) {
       if (!dim) {
         return;
       }
-      const half = axis2 === "x" ? dim.w / 2 : dim.h / 2;
+      const half = axis3 === "x" ? dim.w / 2 : dim.h / 2;
       if (half > maxHalf) {
         maxHalf = half;
       }
@@ -84836,8 +84836,8 @@ function routeEdgesOrthogonal(data7, direction2) {
     }
   }
   const isDiamondNode = /* @__PURE__ */ __name((node3) => {
-    const shape = node3?.shape;
-    return shape === "question" || shape === "diamond";
+    const shape2 = node3?.shape;
+    return shape2 === "question" || shape2 === "diamond";
   }, "isDiamondNode");
   const inSidesByNode = /* @__PURE__ */ new Map();
   for (const info3 of sideInfoByIdx.values()) {
@@ -84897,8 +84897,8 @@ function routeEdgesOrthogonal(data7, direction2) {
     }
     const isVerticalSide = side === "left" || side === "right";
     const sideLength = isVerticalSide ? node3.height ?? 10 : node3.width ?? 10;
-    const shape = node3.shape;
-    const isDiamond = shape === "question" || shape === "diamond";
+    const shape2 = node3.shape;
+    const isDiamond = shape2 === "question" || shape2 === "diamond";
     const effectiveLength = isDiamond ? sideLength * 0.3 : sideLength;
     const MAX_PORT_SPACING = 20;
     const spacing2 = Math.min(
@@ -87154,14 +87154,14 @@ function satPolygonIntersection(poly1, poly2) {
     }
     return axes2;
   }
-  function project(polygon2, axis3) {
+  function project(polygon2, axis4) {
     var min10 = Infinity;
     var max10 = -Infinity;
     var _iterator = _createForOfIteratorHelper(polygon2), _step;
     try {
       for (_iterator.s(); !(_step = _iterator.n()).done; ) {
         var point11 = _step.value;
-        var projection2 = point11.x * axis3.x + point11.y * axis3.y;
+        var projection2 = point11.x * axis4.x + point11.y * axis4.y;
         min10 = Math.min(min10, projection2);
         max10 = Math.max(max10, projection2);
       }
@@ -87182,9 +87182,9 @@ function satPolygonIntersection(poly1, poly2) {
   var _iterator2 = _createForOfIteratorHelper(axes), _step2;
   try {
     for (_iterator2.s(); !(_step2 = _iterator2.n()).done; ) {
-      var axis2 = _step2.value;
-      var proj1 = project(poly1, axis2);
-      var proj2 = project(poly2, axis2);
+      var axis3 = _step2.value;
+      var proj1 = project(poly1, axis3);
+      var proj2 = project(poly2, axis3);
       if (!overlaps(proj1, proj2)) {
         return false;
       }
@@ -87708,8 +87708,8 @@ function require_stringToPath() {
     if (string8.charCodeAt(0) === 46) {
       result.push("");
     }
-    string8.replace(rePropName3, function(match3, number11, quote, subString) {
-      result.push(quote ? subString.replace(reEscapeChar3, "$1") : number11 || match3);
+    string8.replace(rePropName3, function(match3, number12, quote, subString) {
+      result.push(quote ? subString.replace(reEscapeChar3, "$1") : number12 || match3);
     });
     return result;
   });
@@ -95624,12 +95624,12 @@ var init_cytoscape_esm = __esm({
       query: true,
       regex: "\\[\\[\\s*(" + tokens.meta + ")\\s*(" + tokens.comparatorOp + ")\\s*(" + tokens.number + ")\\s*\\]\\]",
       populate: function populate8(selector, query2, _ref13) {
-        var _ref14 = _slicedToArray2(_ref13, 3), meta5 = _ref14[0], comparatorOp = _ref14[1], number11 = _ref14[2];
+        var _ref14 = _slicedToArray2(_ref13, 3), meta5 = _ref14[0], comparatorOp = _ref14[1], number12 = _ref14[2];
         query2.checks.push({
           type: Type2.META_COMPARE,
           field: cleanMetaChars(meta5),
           operator: comparatorOp,
-          value: parseFloat(number11)
+          value: parseFloat(number12)
         });
       }
     }, {
@@ -106632,8 +106632,8 @@ var init_cytoscape_esm = __esm({
         var cornerRadius = node3.pstyle("corner-radius").value === "auto" ? "auto" : node3.pstyle("corner-radius").pfValue;
         var rs = node3._private.rscratch;
         if (pos.x - hw <= x7 && x7 <= pos.x + hw && pos.y - hh <= y7 && y7 <= pos.y + hh) {
-          var shape = r3.nodeShapes[self2.getNodeShape(node3)];
-          if (shape.checkPoint(x7, y7, 0, width3, height2, pos.x, pos.y, cornerRadius, rs)) {
+          var shape2 = r3.nodeShapes[self2.getNodeShape(node3)];
+          if (shape2.checkPoint(x7, y7, 0, width3, height2, pos.x, pos.y, cornerRadius, rs)) {
             addEle(node3, 0);
             return true;
           }
@@ -106693,12 +106693,12 @@ var init_cytoscape_esm = __esm({
         }];
         for (var i7 = 0; i7 < arrows.length; i7++) {
           var ar = arrows[i7];
-          var shape = r3.arrowShapes[edge.pstyle(ar.name + "-arrow-shape").value];
+          var shape2 = r3.arrowShapes[edge.pstyle(ar.name + "-arrow-shape").value];
           var edgeWidth = edge.pstyle("width").pfValue;
-          if (shape.roughCollide(x7, y7, arSize, ar.angle, {
+          if (shape2.roughCollide(x7, y7, arSize, ar.angle, {
             x: ar.x,
             y: ar.y
-          }, edgeWidth, edgeThreshold) && shape.collide(x7, y7, arSize, ar.angle, {
+          }, edgeWidth, edgeThreshold) && shape2.collide(x7, y7, arSize, ar.angle, {
             x: ar.x,
             y: ar.y
           }, edgeWidth, edgeThreshold)) {
@@ -108740,8 +108740,8 @@ var init_cytoscape_esm = __esm({
     warnedCutRect = false;
     BRp$8.getNodeShape = function(node3) {
       var r3 = this;
-      var shape = node3.pstyle("shape").value;
-      if (shape === "cutrectangle" && (node3.width() < TOO_SMALL_CUT_RECT || node3.height() < TOO_SMALL_CUT_RECT)) {
+      var shape2 = node3.pstyle("shape").value;
+      if (shape2 === "cutrectangle" && (node3.width() < TOO_SMALL_CUT_RECT || node3.height() < TOO_SMALL_CUT_RECT)) {
         if (!warnedCutRect) {
           warn2("The `cutrectangle` node shape can not be used at small sizes so `rectangle` is used instead");
           warnedCutRect = true;
@@ -108749,17 +108749,17 @@ var init_cytoscape_esm = __esm({
         return "rectangle";
       }
       if (node3.isParent()) {
-        if (shape === "rectangle" || shape === "roundrectangle" || shape === "round-rectangle" || shape === "cutrectangle" || shape === "cut-rectangle" || shape === "barrel") {
-          return shape;
+        if (shape2 === "rectangle" || shape2 === "roundrectangle" || shape2 === "round-rectangle" || shape2 === "cutrectangle" || shape2 === "cut-rectangle" || shape2 === "barrel") {
+          return shape2;
         } else {
           return "rectangle";
         }
       }
-      if (shape === "polygon") {
+      if (shape2 === "polygon") {
         var points = node3.pstyle("shape-polygon-points").value;
         return r3.nodeShapes.makePolygon(points).name;
       }
-      return shape;
+      return shape2;
     };
     BRp$7 = {};
     BRp$7.registerCalculationListeners = function() {
@@ -111069,9 +111069,9 @@ var init_cytoscape_esm = __esm({
       nodeShapes.makePolygon = function(points) {
         var key = points.join("$");
         var name2 = "polygon-" + key;
-        var shape;
-        if (shape = this[name2]) {
-          return shape;
+        var shape2;
+        if (shape2 = this[name2]) {
+          return shape2;
         }
         return renderer15.generatePolygon(name2, points);
       };
@@ -112844,9 +112844,9 @@ var init_cytoscape_esm = __esm({
       self2.colorStrokeStyle(context2, color3[0], color3[1], color3[2], opacity2);
       self2.drawArrowShape(edge, context2, arrowFill, edgeWidth, arrowShape, arrowWidth, x7, y7, angle2);
     };
-    CRp$9.drawArrowShape = function(edge, context2, fill2, edgeWidth, shape, shapeWidth, x7, y7, angle2) {
+    CRp$9.drawArrowShape = function(edge, context2, fill2, edgeWidth, shape2, shapeWidth, x7, y7, angle2) {
       var r3 = this;
-      var usePaths = this.usePaths() && shape !== "triangle-cross";
+      var usePaths = this.usePaths() && shape2 !== "triangle-cross";
       var pathCacheHit = false;
       var path5;
       var canvasContext = context2;
@@ -112856,10 +112856,10 @@ var init_cytoscape_esm = __esm({
       };
       var scale3 = edge.pstyle("arrow-scale").value;
       var size4 = this.getArrowWidth(edgeWidth, scale3);
-      var shapeImpl = r3.arrowShapes[shape];
+      var shapeImpl = r3.arrowShapes[shape2];
       if (usePaths) {
         var cache4 = r3.arrowPathCache = r3.arrowPathCache || [];
-        var key = hashString2(shape);
+        var key = hashString2(shape2);
         var cachedPath = cache4[key];
         if (cachedPath != null) {
           path5 = context2 = cachedPath;
@@ -113438,9 +113438,9 @@ var init_cytoscape_esm = __esm({
         var otlnOpy = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : outlineOpacity;
         r3.colorStrokeStyle(context2, outlineColor[0], outlineColor[1], outlineColor[2], otlnOpy);
       };
-      var getPath = function getPath2(width3, height2, shape, points) {
+      var getPath = function getPath2(width3, height2, shape2, points) {
         var pathCache = r3.nodePathCache = r3.nodePathCache || [];
-        var key = hashStrings(shape === "polygon" ? shape + "," + points.join(",") : shape, "" + height2, "" + width3, "" + cornerRadius);
+        var key = hashStrings(shape2 === "polygon" ? shape2 + "," + points.join(",") : shape2, "" + height2, "" + width3, "" + cornerRadius);
         var cachedPath = pathCache[key];
         var path6;
         var cacheHit = false;
@@ -113625,7 +113625,7 @@ var init_cytoscape_esm = __esm({
               y: 0
             };
           }
-          var shape = r3.getNodeShape(node3);
+          var shape2 = r3.getNodeShape(node3);
           var bWidth = borderWidth;
           if (borderPosition === "inside") bWidth = 0;
           if (borderPosition === "outside") bWidth *= 2;
@@ -113633,39 +113633,39 @@ var init_cytoscape_esm = __esm({
           var scaleY = (nodeHeight + bWidth + (outlineWidth + outlineOffset)) / nodeHeight;
           var sWidth = nodeWidth * scaleX;
           var sHeight = nodeHeight * scaleY;
-          var points = r3.nodeShapes[shape].points;
+          var points = r3.nodeShapes[shape2].points;
           var _path;
           if (usePaths) {
-            var outlinePath = getPath(sWidth, sHeight, shape, points);
+            var outlinePath = getPath(sWidth, sHeight, shape2, points);
             _path = outlinePath.path;
           }
-          if (shape === "ellipse") {
+          if (shape2 === "ellipse") {
             r3.drawEllipsePath(_path || context2, npos.x, npos.y, sWidth, sHeight);
-          } else if (["round-diamond", "round-heptagon", "round-hexagon", "round-octagon", "round-pentagon", "round-polygon", "round-triangle", "round-tag"].includes(shape)) {
+          } else if (["round-diamond", "round-heptagon", "round-hexagon", "round-octagon", "round-pentagon", "round-polygon", "round-triangle", "round-tag"].includes(shape2)) {
             var sMult = 0;
             var offsetX = 0;
             var offsetY = 0;
-            if (shape === "round-diamond") {
+            if (shape2 === "round-diamond") {
               sMult = (bWidth + outlineOffset + outlineWidth) * 1.4;
-            } else if (shape === "round-heptagon") {
+            } else if (shape2 === "round-heptagon") {
               sMult = (bWidth + outlineOffset + outlineWidth) * 1.075;
               offsetY = -(bWidth / 2 + outlineOffset + outlineWidth) / 35;
-            } else if (shape === "round-hexagon") {
+            } else if (shape2 === "round-hexagon") {
               sMult = (bWidth + outlineOffset + outlineWidth) * 1.12;
-            } else if (shape === "round-pentagon") {
+            } else if (shape2 === "round-pentagon") {
               sMult = (bWidth + outlineOffset + outlineWidth) * 1.13;
               offsetY = -(bWidth / 2 + outlineOffset + outlineWidth) / 15;
-            } else if (shape === "round-tag") {
+            } else if (shape2 === "round-tag") {
               sMult = (bWidth + outlineOffset + outlineWidth) * 1.12;
               offsetX = (bWidth / 2 + outlineWidth + outlineOffset) * 0.07;
-            } else if (shape === "round-triangle") {
+            } else if (shape2 === "round-triangle") {
               sMult = (bWidth + outlineOffset + outlineWidth) * (Math.PI / 2);
               offsetY = -(bWidth + outlineOffset / 2 + outlineWidth) / Math.PI;
             }
             if (sMult !== 0) {
               scaleX = (nodeWidth + sMult) / nodeWidth;
               sWidth = nodeWidth * scaleX;
-              if (!["round-hexagon", "round-tag"].includes(shape)) {
+              if (!["round-hexagon", "round-tag"].includes(shape2)) {
                 scaleY = (nodeHeight + sMult) / nodeHeight;
                 sHeight = nodeHeight * scaleY;
               }
@@ -113692,18 +113692,18 @@ var init_cytoscape_esm = __esm({
               p22 = p32;
             }
             r3.drawRoundPolygonPath(_path || context2, npos.x + offsetX, npos.y + offsetY, nodeWidth * scaleX, nodeHeight * scaleY, points, corners);
-          } else if (["roundrectangle", "round-rectangle"].includes(shape)) {
+          } else if (["roundrectangle", "round-rectangle"].includes(shape2)) {
             cornerRadius = cornerRadius === "auto" ? getRoundRectangleRadius(sWidth, sHeight) : cornerRadius;
             r3.drawRoundRectanglePath(_path || context2, npos.x, npos.y, sWidth, sHeight, cornerRadius + (bWidth + outlineWidth + outlineOffset) / 2);
-          } else if (["cutrectangle", "cut-rectangle"].includes(shape)) {
+          } else if (["cutrectangle", "cut-rectangle"].includes(shape2)) {
             cornerRadius = cornerRadius === "auto" ? getCutRectangleCornerLength() : cornerRadius;
             r3.drawCutRectanglePath(_path || context2, npos.x, npos.y, sWidth, sHeight, null, cornerRadius + (bWidth + outlineWidth + outlineOffset) / 4);
-          } else if (["bottomroundrectangle", "bottom-round-rectangle"].includes(shape)) {
+          } else if (["bottomroundrectangle", "bottom-round-rectangle"].includes(shape2)) {
             cornerRadius = cornerRadius === "auto" ? getRoundRectangleRadius(sWidth, sHeight) : cornerRadius;
             r3.drawBottomRoundRectanglePath(_path || context2, npos.x, npos.y, sWidth, sHeight, cornerRadius + (bWidth + outlineWidth + outlineOffset) / 2);
-          } else if (shape === "barrel") {
+          } else if (shape2 === "barrel") {
             r3.drawBarrelPath(_path || context2, npos.x, npos.y, sWidth, sHeight);
-          } else if (shape.startsWith("polygon") || ["rhomboid", "right-rhomboid", "round-tag", "tag", "vee"].includes(shape)) {
+          } else if (shape2.startsWith("polygon") || ["rhomboid", "right-rhomboid", "round-tag", "tag", "vee"].includes(shape2)) {
             var pad3 = (bWidth + outlineWidth + outlineOffset) / nodeWidth;
             points = joinLines(expandPolygon(points, pad3));
             r3.drawPolygonPath(_path || context2, npos.x, npos.y, nodeWidth, nodeHeight, points);
@@ -113805,7 +113805,7 @@ var init_cytoscape_esm = __esm({
         var padding = node3.pstyle("".concat(overlayOrUnderlay, "-padding")).pfValue;
         var opacity2 = node3.pstyle("".concat(overlayOrUnderlay, "-opacity")).value;
         var color3 = node3.pstyle("".concat(overlayOrUnderlay, "-color")).value;
-        var shape = node3.pstyle("".concat(overlayOrUnderlay, "-shape")).value;
+        var shape2 = node3.pstyle("".concat(overlayOrUnderlay, "-shape")).value;
         var radius2 = node3.pstyle("".concat(overlayOrUnderlay, "-corner-radius")).value;
         if (opacity2 > 0) {
           pos = pos || node3.position();
@@ -113815,7 +113815,7 @@ var init_cytoscape_esm = __esm({
             nodeHeight = node3.height() + 2 * _padding;
           }
           r3.colorFillStyle(context2, color3[0], color3[1], color3[2], opacity2);
-          r3.nodeShapes[shape].draw(context2, pos.x, pos.y, nodeWidth + padding * 2, nodeHeight + padding * 2, radius2);
+          r3.nodeShapes[shape2].draw(context2, pos.x, pos.y, nodeWidth + padding * 2, nodeHeight + padding * 2, radius2);
           context2.fill();
         }
       };
@@ -115621,8 +115621,8 @@ var init_cytoscape_esm = __esm({
       }, {
         key: "_getVertTypeForShape",
         value: function _getVertTypeForShape(node3, shapeProp) {
-          var shape = node3.pstyle(shapeProp).value;
-          switch (shape) {
+          var shape2 = node3.pstyle(shapeProp).value;
+          switch (shape2) {
             case "rectangle":
               return RECTANGLE;
             case "ellipse":
@@ -123262,7 +123262,7 @@ var init_c4Diagram_LMCZKHZV = __esm({
       parentBoundaryParse = boundaryParseStack.pop();
       boundaryParseStack.push(parentBoundaryParse);
     }, "popBoundaryParseStack");
-    updateElStyle = /* @__PURE__ */ __name(function(typeC4Shape, elementName, bgColor, fontColor, borderColor, shadowing, shape, sprite, techn, legendText, legendSprite) {
+    updateElStyle = /* @__PURE__ */ __name(function(typeC4Shape, elementName, bgColor, fontColor, borderColor, shadowing, shape2, sprite, techn, legendText, legendSprite) {
       let old = c4ShapeArray.find((element5) => element5.alias === elementName);
       if (old === void 0) {
         old = boundaries.find((element5) => element5.alias === elementName);
@@ -123302,12 +123302,12 @@ var init_c4Diagram_LMCZKHZV = __esm({
           old.shadowing = shadowing;
         }
       }
-      if (shape !== void 0 && shape !== null) {
-        if (typeof shape === "object") {
-          let [key, value2] = Object.entries(shape)[0];
+      if (shape2 !== void 0 && shape2 !== null) {
+        if (typeof shape2 === "object") {
+          let [key, value2] = Object.entries(shape2)[0];
           old[key] = value2;
         } else {
-          old.shape = shape;
+          old.shape = shape2;
         }
       }
       if (sprite !== void 0 && sprite !== null) {
@@ -137581,10 +137581,10 @@ var init_chunk_KEIR6QF5 = __esm({
           CodeActionTriggerKind2.Automatic = 2;
         })(CodeActionTriggerKind || (CodeActionTriggerKind = {}));
         (function(CodeActionContext2) {
-          function create5(diagnostics, only, triggerKind) {
+          function create5(diagnostics, only2, triggerKind) {
             let result = { diagnostics };
-            if (only !== void 0 && only !== null) {
-              result.only = only;
+            if (only2 !== void 0 && only2 !== null) {
+              result.only = only2;
             }
             if (triggerKind !== void 0 && triggerKind !== null) {
               result.triggerKind = triggerKind;
@@ -138041,11 +138041,11 @@ var init_chunk_KEIR6QF5 = __esm({
           }
           __name2(string8, "string");
           Is2.string = string8;
-          function number11(value2) {
+          function number12(value2) {
             return toString42.call(value2) === "[object Number]";
           }
-          __name2(number11, "number");
-          Is2.number = number11;
+          __name2(number12, "number");
+          Is2.number = number12;
           function numberRange(value2, min22, max10) {
             return toString42.call(value2) === "[object Number]" && min22 <= value2 && value2 <= max10;
           }
@@ -138119,11 +138119,11 @@ var init_chunk_KEIR6QF5 = __esm({
         }
         __name2(string8, "string");
         exports2.string = string8;
-        function number11(value2) {
+        function number12(value2) {
           return typeof value2 === "number" || value2 instanceof Number;
         }
-        __name2(number11, "number");
-        exports2.number = number11;
+        __name2(number12, "number");
+        exports2.number = number12;
         function error51(value2) {
           return value2 instanceof Error;
         }
@@ -141261,11 +141261,11 @@ ${JSON.stringify(message, null, 4)}`);
         }
         __name2(string8, "string");
         exports2.string = string8;
-        function number11(value2) {
+        function number12(value2) {
           return typeof value2 === "number" || value2 instanceof Number;
         }
-        __name2(number11, "number");
-        exports2.number = number11;
+        __name2(number12, "number");
+        exports2.number = number12;
         function error51(value2) {
           return value2 instanceof Error;
         }
@@ -145167,24 +145167,24 @@ ${JSON.stringify(message, null, 4)}`);
         return groupAst;
       }
       positiveInteger() {
-        let number11 = this.popChar();
-        if (decimalPatternNoZero.test(number11) === false) {
+        let number12 = this.popChar();
+        if (decimalPatternNoZero.test(number12) === false) {
           throw Error("Expecting a positive integer");
         }
         while (decimalPattern.test(this.peekChar(0))) {
-          number11 += this.popChar();
+          number12 += this.popChar();
         }
-        return parseInt(number11, 10);
+        return parseInt(number12, 10);
       }
       integerIncludingZero() {
-        let number11 = this.popChar();
-        if (decimalPattern.test(number11) === false) {
+        let number12 = this.popChar();
+        if (decimalPattern.test(number12) === false) {
           throw Error("Expecting an integer");
         }
         while (decimalPattern.test(this.peekChar(0))) {
-          number11 += this.popChar();
+          number12 += this.popChar();
         }
-        return parseInt(number11, 10);
+        return parseInt(number12, 10);
       }
       patternCharacter() {
         const nextChar = this.popChar();
@@ -145969,8 +145969,8 @@ ${JSON.stringify(message, null, 4)}`);
       if (string8.charCodeAt(0) === 46) {
         result.push("");
       }
-      string8.replace(rePropName2, function(match3, number11, quote, subString) {
-        result.push(quote ? subString.replace(reEscapeChar2, "$1") : number11 || match3);
+      string8.replace(rePropName2, function(match3, number12, quote, subString) {
+        result.push(quote ? subString.replace(reEscapeChar2, "$1") : number12 || match3);
       });
       return result;
     });
@@ -150170,8 +150170,8 @@ Make sure that all grammar rule definitions are done before 'performSelfAnalysis
       if (string8.charCodeAt(0) === 46) {
         result.push("");
       }
-      string8.replace(rePropName22, function(match3, number11, quote, subString) {
-        result.push(quote ? subString.replace(reEscapeChar22, "$1") : number11 || match3);
+      string8.replace(rePropName22, function(match3, number12, quote, subString) {
+        result.push(quote ? subString.replace(reEscapeChar22, "$1") : number12 || match3);
       });
       return result;
     });
@@ -155952,27 +155952,27 @@ ${content3}`;
           throw new Error(`Category "${category}" is not active.`);
         }
         console.log(`Creating profiling task for '${category}.${taskId}'.`);
-        return new ProfilingTask((record2) => this.records.add(category, this.dumpRecord(category, record2)), taskId);
+        return new ProfilingTask((record3) => this.records.add(category, this.dumpRecord(category, record3)), taskId);
       }
-      dumpRecord(category, record2) {
-        console.info(`Task ${category}.${record2.identifier} executed in ${record2.duration.toFixed(2)}ms and ended at ${record2.date.toISOString()}`);
+      dumpRecord(category, record3) {
+        console.info(`Task ${category}.${record3.identifier} executed in ${record3.duration.toFixed(2)}ms and ended at ${record3.date.toISOString()}`);
         const result = [];
-        for (const key of record2.entries.keys()) {
-          const values22 = record2.entries.get(key);
+        for (const key of record3.entries.keys()) {
+          const values22 = record3.entries.get(key);
           const duration3 = values22.reduce((p6, c5) => p6 + c5);
-          result.push({ name: `${record2.identifier}.${key}`, count: values22.length, duration: duration3 });
+          result.push({ name: `${record3.identifier}.${key}`, count: values22.length, duration: duration3 });
         }
-        const taskInternalDuration = record2.duration - result.map((r3) => r3.duration).reduce((a3, b6) => a3 + b6, 0);
-        result.push({ name: record2.identifier, count: 1, duration: taskInternalDuration });
+        const taskInternalDuration = record3.duration - result.map((r3) => r3.duration).reduce((a3, b6) => a3 + b6, 0);
+        result.push({ name: record3.identifier, count: 1, duration: taskInternalDuration });
         result.sort((a3, b6) => b6.duration - a3.duration);
         function Round(value2) {
           return Math.round(100 * value2) / 100;
         }
         __name2(Round, "Round");
         console.table(result.map((e3) => {
-          return { Element: e3.name, Count: e3.count, "Self %": Round(100 * e3.duration / record2.duration), "Time (ms)": Round(e3.duration) };
+          return { Element: e3.name, Count: e3.count, "Self %": Round(100 * e3.duration / record3.duration), "Time (ms)": Round(e3.duration) };
         }));
-        return record2;
+        return record3;
       }
       getRecords(...categories) {
         if (categories.length === 0) {
@@ -156002,13 +156002,13 @@ ${content3}`;
         if (this.stack.length !== 0) {
           throw new Error(`Task "${this.identifier}" cannot be stopped before sub-task(s): ${this.stack.map((s3) => s3.id).join(", ")}.`);
         }
-        const record2 = {
+        const record3 = {
           identifier: this.identifier,
           date: /* @__PURE__ */ new Date(),
           duration: performance.now() - this.startTime,
           entries: this.entries
         };
-        this.addRecord(record2);
+        this.addRecord(record3);
         this.startTime = void 0;
         this.entries.clear();
       }
@@ -168095,14 +168095,14 @@ var init_xychartDiagram_FW5EYKEG = __esm({
         return elem;
       }
       __name(getGroup, "getGroup");
-      for (const shape of shapes4) {
-        if (shape.data.length === 0) {
+      for (const shape2 of shapes4) {
+        if (shape2.data.length === 0) {
           continue;
         }
-        const shapeGroup = getGroup(shape.groupTexts);
-        switch (shape.type) {
+        const shapeGroup = getGroup(shape2.groupTexts);
+        switch (shape2.type) {
           case "rect":
-            shapeGroup.selectAll("rect").data(shape.data).enter().append("rect").attr("x", (data7) => data7.x).attr("y", (data7) => data7.y).attr("width", (data7) => data7.width).attr("height", (data7) => data7.height).attr("fill", (data7) => data7.fill).attr("stroke", (data7) => data7.strokeFill).attr("stroke-width", (data7) => data7.strokeWidth);
+            shapeGroup.selectAll("rect").data(shape2.data).enter().append("rect").attr("x", (data7) => data7.x).attr("y", (data7) => data7.y).attr("width", (data7) => data7.width).attr("height", (data7) => data7.height).attr("fill", (data7) => data7.fill).attr("stroke", (data7) => data7.strokeFill).attr("stroke-width", (data7) => data7.strokeWidth);
             if (chartConfig.showDataLabel) {
               const showDataLabelOutsideBar = chartConfig.showDataLabelOutsideBar;
               if (chartConfig.chartOrientation === "horizontal") {
@@ -168115,7 +168115,7 @@ var init_xychartDiagram_FW5EYKEG = __esm({
                 __name(fitsHorizontally2, "fitsHorizontally");
                 const charWidthFactor = 0.7;
                 const rightMargin = 10;
-                const validItems = shape.data.map((d4, i6) => ({ data: d4, label: labelData[i6].toString() })).filter((item) => item.data.width > 0 && item.data.height > 0);
+                const validItems = shape2.data.map((d4, i6) => ({ data: d4, label: labelData[i6].toString() })).filter((item) => item.data.width > 0 && item.data.height > 0);
                 const candidateFontSizes = validItems.map((item) => {
                   const { data: data7 } = item;
                   let fontSize = data7.height * 0.7;
@@ -168148,7 +168148,7 @@ var init_xychartDiagram_FW5EYKEG = __esm({
                 var fitsInBar = fitsInBar2;
                 __name(fitsInBar2, "fitsInBar");
                 const yOffset = 10;
-                const validItems = shape.data.map((d4, i6) => ({ data: d4, label: labelData[i6].toString() })).filter((item) => item.data.width > 0 && item.data.height > 0);
+                const validItems = shape2.data.map((d4, i6) => ({ data: d4, label: labelData[i6].toString() })).filter((item) => item.data.width > 0 && item.data.height > 0);
                 const candidateFontSizes = validItems.map((item) => {
                   const { data: data7, label: label3 } = item;
                   let fontSize = data7.width / (label3.length * 0.7);
@@ -168170,10 +168170,10 @@ var init_xychartDiagram_FW5EYKEG = __esm({
             }
             break;
           case "text":
-            shapeGroup.selectAll("text").data(shape.data).enter().append("text").attr("x", 0).attr("y", 0).attr("fill", (data7) => data7.fill).attr("font-size", (data7) => data7.fontSize).attr("dominant-baseline", (data7) => getDominantBaseLine(data7.verticalPos)).attr("text-anchor", (data7) => getTextAnchor(data7.horizontalPos)).attr("transform", (data7) => getTextTransformation(data7)).text((data7) => data7.text);
+            shapeGroup.selectAll("text").data(shape2.data).enter().append("text").attr("x", 0).attr("y", 0).attr("fill", (data7) => data7.fill).attr("font-size", (data7) => data7.fontSize).attr("dominant-baseline", (data7) => getDominantBaseLine(data7.verticalPos)).attr("text-anchor", (data7) => getTextAnchor(data7.horizontalPos)).attr("transform", (data7) => getTextTransformation(data7)).text((data7) => data7.text);
             break;
           case "path":
-            shapeGroup.selectAll("path").data(shape.data).enter().append("path").attr("d", (data7) => data7.path).attr("fill", (data7) => data7.fill ? data7.fill : "none").attr("stroke", (data7) => data7.strokeFill).attr("stroke-width", (data7) => data7.strokeWidth);
+            shapeGroup.selectAll("path").data(shape2.data).enter().append("path").attr("d", (data7) => data7.path).attr("fill", (data7) => data7.fill ? data7.fill : "none").attr("stroke", (data7) => data7.strokeFill).attr("stroke-width", (data7) => data7.strokeWidth);
             break;
         }
       }
@@ -177464,19 +177464,19 @@ var init_chunk_EX3LRPZG = __esm({
       const config4 = getConfig2();
       log.info("dataFetcher parsedItem", parsedItem, dbState, style4);
       if (itemId !== "root") {
-        let shape = SHAPE_STATE;
+        let shape2 = SHAPE_STATE;
         if (parsedItem.start === true) {
-          shape = SHAPE_START;
+          shape2 = SHAPE_START;
         } else if (parsedItem.start === false) {
-          shape = SHAPE_END;
+          shape2 = SHAPE_END;
         }
         if (parsedItem.type !== DEFAULT_STATE_TYPE) {
-          shape = parsedItem.type;
+          shape2 = parsedItem.type;
         }
         if (!nodeDb.get(itemId)) {
           nodeDb.set(itemId, {
             id: itemId,
-            shape,
+            shape: shape2,
             description: common_default.sanitizeText(itemId, config4),
             cssClasses: `${classStr} ${CSS_DIAGRAM_STATE}`,
             cssStyles: style4
@@ -185909,10 +185909,10 @@ var init_diagram_WEI45ONY = __esm({
     getCurves = /* @__PURE__ */ __name(() => data4.curves, "getCurves");
     getOptions2 = /* @__PURE__ */ __name(() => data4.options, "getOptions");
     setAxes = /* @__PURE__ */ __name((axes) => {
-      data4.axes = axes.map((axis2) => {
+      data4.axes = axes.map((axis3) => {
         return {
-          name: axis2.name,
-          label: axis2.label ?? axis2.name
+          name: axis3.name,
+          label: axis3.label ?? axis3.name
         };
       });
     }, "setAxes");
@@ -185933,10 +185933,10 @@ var init_diagram_WEI45ONY = __esm({
       if (axes.length === 0) {
         throw new Error("Axes must be populated before curves for reference entries");
       }
-      return axes.map((axis2) => {
-        const entry = entries2.find((entry2) => entry2.axis?.$refText === axis2.name);
+      return axes.map((axis3) => {
+        const entry = entries2.find((entry2) => entry2.axis?.$refText === axis3.name);
         if (entry === void 0) {
-          throw new Error("Missing entry for axis " + axis2.label);
+          throw new Error("Missing entry for axis " + axis3.label);
         }
         return entry.value;
       });
@@ -186623,71 +186623,71 @@ function getNodeFromBlock(block2, db22, positioned = false) {
   }
   classStr = classStr + " flowchart-label";
   let radius2 = 0;
-  let shape = "";
+  let shape2 = "";
   let padding;
   switch (vertex2.type) {
     case "round":
       radius2 = 5;
-      shape = "rect";
+      shape2 = "rect";
       break;
     case "composite":
       radius2 = 0;
-      shape = "composite";
+      shape2 = "composite";
       padding = 0;
       break;
     case "square":
-      shape = "rect";
+      shape2 = "rect";
       break;
     case "diamond":
-      shape = "question";
+      shape2 = "question";
       break;
     case "hexagon":
-      shape = "hexagon";
+      shape2 = "hexagon";
       break;
     case "block_arrow":
-      shape = "block_arrow";
+      shape2 = "block_arrow";
       break;
     case "odd":
-      shape = "rect_left_inv_arrow";
+      shape2 = "rect_left_inv_arrow";
       break;
     case "lean_right":
-      shape = "lean_right";
+      shape2 = "lean_right";
       break;
     case "lean_left":
-      shape = "lean_left";
+      shape2 = "lean_left";
       break;
     case "trapezoid":
-      shape = "trapezoid";
+      shape2 = "trapezoid";
       break;
     case "inv_trapezoid":
-      shape = "inv_trapezoid";
+      shape2 = "inv_trapezoid";
       break;
     case "rect_left_inv_arrow":
-      shape = "rect_left_inv_arrow";
+      shape2 = "rect_left_inv_arrow";
       break;
     case "circle":
-      shape = "circle";
+      shape2 = "circle";
       break;
     case "ellipse":
-      shape = "ellipse";
+      shape2 = "ellipse";
       break;
     case "stadium":
-      shape = "stadium";
+      shape2 = "stadium";
       break;
     case "subroutine":
-      shape = "subroutine";
+      shape2 = "subroutine";
       break;
     case "cylinder":
-      shape = "cylinder";
+      shape2 = "cylinder";
       break;
     case "group":
-      shape = "rect";
+      shape2 = "rect";
       break;
     case "doublecircle":
-      shape = "doublecircle";
+      shape2 = "doublecircle";
       break;
     default:
-      shape = "rect";
+      shape2 = "rect";
   }
   const styles7 = getStylesFromArray(vertex2?.styles ?? []);
   const vertexText = vertex2.label;
@@ -186695,7 +186695,7 @@ function getNodeFromBlock(block2, db22, positioned = false) {
   const dbDiagramId = db22.getDiagramId();
   const node3 = {
     labelStyle: styles7.labelStyle,
-    shape,
+    shape: shape2,
     labelText: vertexText,
     rx: radius2,
     ry: radius2,
@@ -189316,8 +189316,8 @@ var init_blockDiagram_677ZJIJ3 = __esm({
       const rx = w6 / 2;
       const ry = rx / (2.5 + w6 / 50);
       const h4 = bbox.height + ry + node3.padding;
-      const shape = "M 0," + ry + " a " + rx + "," + ry + " 0,0,0 " + w6 + " 0 a " + rx + "," + ry + " 0,0,0 " + -w6 + " 0 l 0," + h4 + " a " + rx + "," + ry + " 0,0,0 " + w6 + " 0 l 0," + -h4;
-      const el = shapeSvg.attr("label-offset-y", ry).insert("path", ":first-child").attr("style", node3.style).attr("d", shape).attr("transform", "translate(" + -w6 / 2 + "," + -(h4 / 2 + ry) + ")");
+      const shape2 = "M 0," + ry + " a " + rx + "," + ry + " 0,0,0 " + w6 + " 0 a " + rx + "," + ry + " 0,0,0 " + -w6 + " 0 l 0," + h4 + " a " + rx + "," + ry + " 0,0,0 " + w6 + " 0 l 0," + -h4;
+      const el = shapeSvg.attr("label-offset-y", ry).insert("path", ":first-child").attr("style", node3.style).attr("d", shape2).attr("transform", "translate(" + -w6 / 2 + "," + -(h4 / 2 + ry) + ")");
       updateNodeBounds2(node3, el);
       node3.intersect = function(point22) {
         const pos = intersect_default2.rect(node3, point22);
@@ -189591,8 +189591,8 @@ var init_blockDiagram_677ZJIJ3 = __esm({
         width3 = 10;
         height2 = 70;
       }
-      const shape = shapeSvg.append("rect").attr("x", -1 * width3 / 2).attr("y", -1 * height2 / 2).attr("width", width3).attr("height", height2).attr("class", "fork-join");
-      updateNodeBounds2(node3, shape);
+      const shape2 = shapeSvg.append("rect").attr("x", -1 * width3 / 2).attr("y", -1 * height2 / 2).attr("width", width3).attr("height", height2).attr("class", "fork-join");
+      updateNodeBounds2(node3, shape2);
       node3.height = node3.height + node3.padding / 2;
       node3.width = node3.width + node3.padding / 2;
       node3.intersect = function(point22) {
@@ -198592,9 +198592,9 @@ var init_architectureDiagram_ZJ3FMSHR = __esm({
       const aY_bX = isArchitectureDirectionY(a3) && isArchitectureDirectionX(b6);
       return aX_bY || aY_bX;
     }, "isArchitectureDirectionXY");
-    isArchitecturePairXY = /* @__PURE__ */ __name(function(pair) {
-      const lhs = pair[0];
-      const rhs = pair[1];
+    isArchitecturePairXY = /* @__PURE__ */ __name(function(pair2) {
+      const lhs = pair2[0];
+      const rhs = pair2[1];
       const aX_bY = isArchitectureDirectionX(lhs) && isArchitectureDirectionY(rhs);
       const aY_bX = isArchitectureDirectionY(lhs) && isArchitectureDirectionX(rhs);
       return aX_bY || aY_bX;
@@ -198603,12 +198603,12 @@ var init_architectureDiagram_ZJ3FMSHR = __esm({
       return x7 !== "LL" && x7 !== "RR" && x7 !== "TT" && x7 !== "BB";
     }, "isValidArchitectureDirectionPair");
     getArchitectureDirectionPair = /* @__PURE__ */ __name(function(sourceDir, targetDir) {
-      const pair = `${sourceDir}${targetDir}`;
-      return isValidArchitectureDirectionPair(pair) ? pair : void 0;
+      const pair2 = `${sourceDir}${targetDir}`;
+      return isValidArchitectureDirectionPair(pair2) ? pair2 : void 0;
     }, "getArchitectureDirectionPair");
-    shiftPositionByArchitectureDirectionPair = /* @__PURE__ */ __name(function([x7, y7], pair) {
-      const lhs = pair[0];
-      const rhs = pair[1];
+    shiftPositionByArchitectureDirectionPair = /* @__PURE__ */ __name(function([x7, y7], pair2) {
+      const lhs = pair2[0];
+      const rhs = pair2[1];
       if (isArchitectureDirectionX(lhs)) {
         if (isArchitectureDirectionY(rhs)) {
           return [x7 + (lhs === "L" ? -1 : 1), y7 + (rhs === "T" ? 1 : -1)];
@@ -198623,12 +198623,12 @@ var init_architectureDiagram_ZJ3FMSHR = __esm({
         }
       }
     }, "shiftPositionByArchitectureDirectionPair");
-    getArchitectureDirectionXYFactors = /* @__PURE__ */ __name(function(pair) {
-      if (pair === "LT" || pair === "TL") {
+    getArchitectureDirectionXYFactors = /* @__PURE__ */ __name(function(pair2) {
+      if (pair2 === "LT" || pair2 === "TL") {
         return [1, 1];
-      } else if (pair === "BL" || pair === "LB") {
+      } else if (pair2 === "BL" || pair2 === "LB") {
         return [1, -1];
-      } else if (pair === "BR" || pair === "RB") {
+      } else if (pair2 === "BR" || pair2 === "RB") {
         return [-1, -1];
       } else {
         return [-1, 1];
@@ -198904,14 +198904,14 @@ var init_architectureDiagram_ZJ3FMSHR = __esm({
                 }
               }
               if (edge.lhsId === id39) {
-                const pair = getArchitectureDirectionPair(edge.lhsDir, edge.rhsDir);
-                if (pair) {
-                  prevInner[pair] = edge.rhsId;
+                const pair2 = getArchitectureDirectionPair(edge.lhsDir, edge.rhsDir);
+                if (pair2) {
+                  prevInner[pair2] = edge.rhsId;
                 }
               } else {
-                const pair = getArchitectureDirectionPair(edge.rhsDir, edge.lhsDir);
-                if (pair) {
-                  prevInner[pair] = edge.lhsId;
+                const pair2 = getArchitectureDirectionPair(edge.rhsDir, edge.lhsDir);
+                if (pair2) {
+                  prevInner[pair2] = edge.lhsId;
                 }
               }
               return prevInner;
@@ -199140,11 +199140,11 @@ var init_architectureDiagram_ZJ3FMSHR = __esm({
               g5.insert("polygon").attr("points", ArchitectureDirectionArrow[targetDir](arrowSize)).attr("transform", `translate(${xShift},${yShift})`).attr("class", "arrow");
             }
             if (label3) {
-              const axis2 = !isArchitectureDirectionXY(sourceDir, targetDir) ? isArchitectureDirectionX(sourceDir) ? "X" : "Y" : "XY";
+              const axis3 = !isArchitectureDirectionXY(sourceDir, targetDir) ? isArchitectureDirectionX(sourceDir) ? "X" : "Y" : "XY";
               let width3 = 0;
-              if (axis2 === "X") {
+              if (axis3 === "X") {
                 width3 = Math.abs(startX2 - endX);
-              } else if (axis2 === "Y") {
+              } else if (axis3 === "Y") {
                 width3 = Math.abs(startY2 - endY) / 1.5;
               } else {
                 width3 = Math.abs(startX2 - endX) / 2;
@@ -199161,15 +199161,15 @@ var init_architectureDiagram_ZJ3FMSHR = __esm({
                 getConfig2()
               );
               textElem.attr("dy", "1em").attr("alignment-baseline", "middle").attr("dominant-baseline", "middle").attr("text-anchor", "middle");
-              if (axis2 === "X") {
+              if (axis3 === "X") {
                 textElem.attr("transform", "translate(" + midX + ", " + midY + ")");
-              } else if (axis2 === "Y") {
+              } else if (axis3 === "Y") {
                 textElem.attr("transform", "translate(" + midX + ", " + midY + ") rotate(-90)");
-              } else if (axis2 === "XY") {
-                const pair = getArchitectureDirectionPair(sourceDir, targetDir);
-                if (pair && isArchitecturePairXY(pair)) {
+              } else if (axis3 === "XY") {
+                const pair2 = getArchitectureDirectionPair(sourceDir, targetDir);
+                if (pair2 && isArchitecturePairXY(pair2)) {
                   const bboxOrig = textElem.node().getBoundingClientRect();
-                  const [x7, y7] = getArchitectureDirectionXYFactors(pair);
+                  const [x7, y7] = getArchitectureDirectionXYFactors(pair2);
                   textElem.attr("dominant-baseline", "auto").attr("transform", `rotate(${-1 * x7 * y7 * 45})`);
                   const bboxNew = textElem.node().getBoundingClientRect();
                   textElem.attr(
@@ -202549,14 +202549,14 @@ function ensurePairwiseSubsets(subsets2) {
     const members = [...subset.sets].sort();
     for (let i6 = 0; i6 < members.length - 1; i6++) {
       for (let j5 = i6 + 1; j5 < members.length; j5++) {
-        const pair = [members[i6], members[j5]];
-        const key = pair.join("|");
+        const pair2 = [members[i6], members[j5]];
+        const key = pair2.join("|");
         if (!existingKeys.has(key)) {
           existingKeys.add(key);
-          const sizeA = individualSetSizes.get(pair[0]);
-          const sizeB = individualSetSizes.get(pair[1]);
+          const sizeA = individualSetSizes.get(pair2[0]);
+          const sizeB = individualSetSizes.get(pair2[1]);
           const pairSize = sizeA !== void 0 && sizeB !== void 0 ? Math.min(sizeA, sizeB) / 4 : 2.5;
-          synthetic.push({ sets: pair, size: pairSize, label: "" });
+          synthetic.push({ sets: pair2, size: pairSize, label: "" });
         }
       }
     }
@@ -204133,9 +204133,9 @@ function addLink2(sourceId, targetId, dashed = false, label3, flow3) {
 function addTrend(nodeId, targetX, targetY) {
   builder.addTrend({ nodeId, targetX, targetY });
 }
-function addAnnotation(number11, coordinates, text10) {
+function addAnnotation(number12, coordinates, text10) {
   builder.addAnnotation({
-    number: number11,
+    number: number12,
     coordinates,
     text: text10
   });
@@ -206988,9 +206988,9 @@ function useEventContext() {
 function resolveWhenToFrame(when, durationInFrames, fps) {
   if (when === "start") return 0;
   if (when === "end") return durationInFrames;
-  const pct = /^(\d+(?:\.\d+)?)%$/.exec(when);
-  if (pct) {
-    return Math.floor(Number(pct[1]) / 100 * durationInFrames);
+  const pct2 = /^(\d+(?:\.\d+)?)%$/.exec(when);
+  if (pct2) {
+    return Math.floor(Number(pct2[1]) / 100 * durationInFrames);
   }
   const sec = /^(\d+(?:\.\d+)?)s$/.exec(when);
   if (sec) {
@@ -209531,6 +209531,96 @@ var init_gain = __esm({
   }
 });
 
+// src/utils/picture-mask.ts
+function validPictureMask(v6) {
+  if (!record(v6) || v6.space !== "layer") return false;
+  if (v6.type === "alpha") return only(v6, ["type", "space", "src"]) && typeof v6.src === "string" && v6.src.length > 0;
+  const isShape = v6.type === "ellipse" || v6.type === "rectangle";
+  if (!isShape && v6.type !== "gradient") return false;
+  const fields = isShape ? shapeKeys : rampKeys, valid3 = isShape ? shape : ramp;
+  if (!only(v6, ["type", "space", "keyframes", ...fields]) || !valid3(v6)) return false;
+  if (v6.keyframes === void 0) return true;
+  if (!Array.isArray(v6.keyframes) || v6.keyframes.length > 256) return false;
+  let previous3 = -1;
+  for (const k5 of v6.keyframes) {
+    if (!record(k5) || !only(k5, ["time", ...fields]) || !number8(k5.time, 0, Number.MAX_VALUE) || k5.time <= previous3 || !valid3(k5)) return false;
+    previous3 = k5.time;
+  }
+  return true;
+}
+function maskAt(mask, seconds2) {
+  const keys4 = mask.keyframes ?? [];
+  if (!keys4.length) return mask;
+  const t4 = Math.max(0, seconds2);
+  const first3 = keys4[0];
+  let a3 = { ...mask, time: 0 }, b6 = first3;
+  if (t4 >= keys4.at(-1).time) return { ...mask, ...keys4.at(-1) };
+  if (t4 >= first3.time) {
+    for (let i6 = 1; i6 < keys4.length; i6++) if (t4 < keys4[i6].time) {
+      a3 = keys4[i6 - 1];
+      b6 = keys4[i6];
+      break;
+    }
+  }
+  const f3 = b6.time === a3.time ? 1 : (t4 - a3.time) / (b6.time - a3.time);
+  if (mask.type === "gradient") return { ...mask, angle: mix2(a3.angle, b6.angle, f3), start: mix2(a3.start, b6.start, f3), end: mix2(a3.end, b6.end, f3) };
+  return { ...mask, center: [mix2(a3.center[0], b6.center[0], f3), mix2(a3.center[1], b6.center[1], f3)], size: [mix2(a3.size[0], b6.size[0], f3), mix2(a3.size[1], b6.size[1], f3)], feather: mix2(a3.feather, b6.feather, f3) };
+}
+function axis2(center4, width3, feather, angle2) {
+  const half = width3 / 2, lo = center4 - half, hi = center4 + half, inner3 = half * feather;
+  return `linear-gradient(${angle2}deg,transparent ${pct(lo)},black ${pct(lo + inner3)},black ${pct(hi - inner3)},transparent ${pct(hi)})`;
+}
+function maskCSS(mask, seconds2, alphaUrl) {
+  const common3 = { maskRepeat: "no-repeat", maskSize: "100% 100%", maskPosition: "center", maskMode: "alpha" };
+  if (mask.type === "alpha") {
+    if (!alphaUrl) throw Error("Missing resolved alpha mask URL");
+    return { ...common3, maskImage: `url(${JSON.stringify(alphaUrl)})` };
+  }
+  const m5 = maskAt(mask, seconds2);
+  if (m5.type === "gradient") return { ...common3, maskImage: `linear-gradient(${m5.angle}deg,transparent ${pct(m5.start)},black ${pct(m5.end)})` };
+  if (m5.type === "ellipse") return { ...common3, maskImage: `radial-gradient(ellipse ${pct(m5.size[0] / 2)} ${pct(m5.size[1] / 2)} at ${pct(m5.center[0])} ${pct(m5.center[1])},black ${pct(1 - m5.feather)},transparent 100%)` };
+  return { ...common3, maskImage: axis2(m5.center[0], m5.size[0], m5.feather, 90) + ", " + axis2(m5.center[1], m5.size[1], m5.feather, 180), maskComposite: "intersect" };
+}
+var record, number8, unit2, pair, only, shapeKeys, rampKeys, shape, ramp, mix2, pct;
+var init_picture_mask = __esm({
+  "src/utils/picture-mask.ts"() {
+    "use strict";
+    record = (v6) => !!v6 && typeof v6 === "object" && !Array.isArray(v6);
+    number8 = (v6, min10, max10) => typeof v6 === "number" && Number.isFinite(v6) && v6 >= min10 && v6 <= max10;
+    unit2 = (v6) => number8(v6, 0, 1);
+    pair = (v6, positive = false) => Array.isArray(v6) && v6.length === 2 && v6.every((x7) => unit2(x7) && (!positive || x7 > 0));
+    only = (v6, keys4) => Object.keys(v6).every((k5) => keys4.includes(k5));
+    shapeKeys = ["center", "size", "feather"];
+    rampKeys = ["angle", "start", "end"];
+    shape = (v6) => pair(v6.center) && pair(v6.size, true) && unit2(v6.feather);
+    ramp = (v6) => number8(v6.angle, -360, 360) && unit2(v6.start) && unit2(v6.end) && Number(v6.start) < Number(v6.end);
+    mix2 = (a3, b6, t4) => a3 + (b6 - a3) * t4;
+    pct = (n2) => `${Math.round(n2 * 1e6) / 1e4}%`;
+  }
+});
+
+// src/types/PictureMask.tsx
+function Masked({ mask, children: children2 }) {
+  const frame3 = useCurrentFrame(), { fps } = useVideoConfig();
+  const src = mask.type === "alpha" ? /^(https?:|data:|\/)/.test(mask.src) ? mask.src : staticFile(mask.src) : void 0;
+  return /* @__PURE__ */ (0, import_jsx_runtime83.jsxs)(import_jsx_runtime83.Fragment, { children: [
+    src && /* @__PURE__ */ (0, import_jsx_runtime83.jsx)(Img, { src, style: { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" } }),
+    /* @__PURE__ */ (0, import_jsx_runtime83.jsx)("div", { style: { position: "absolute", inset: 0, ...maskCSS(mask, frame3 / fps, src) }, children: children2 })
+  ] });
+}
+function PictureMask({ mask, children: children2 }) {
+  return mask ? /* @__PURE__ */ (0, import_jsx_runtime83.jsx)(Masked, { mask, children: children2 }) : /* @__PURE__ */ (0, import_jsx_runtime83.jsx)(import_jsx_runtime83.Fragment, { children: children2 });
+}
+var import_jsx_runtime83;
+var init_PictureMask = __esm({
+  "src/types/PictureMask.tsx"() {
+    "use strict";
+    init_esm();
+    init_picture_mask();
+    import_jsx_runtime83 = __toESM(require_jsx_runtime(), 1);
+  }
+});
+
 // src/types/FrameSyncStyle.tsx
 function FrameSyncStyle({
   style: style4,
@@ -209548,7 +209638,7 @@ function FrameSyncStyle({
       animationDelay: `-${currentTime}s`
     };
   }, [style4, hasAnimation, frame3, fps]);
-  return /* @__PURE__ */ (0, import_jsx_runtime83.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime84.jsx)(
     "div",
     {
       style: {
@@ -209561,13 +209651,13 @@ function FrameSyncStyle({
     }
   );
 }
-var React25, import_jsx_runtime83;
+var React25, import_jsx_runtime84;
 var init_FrameSyncStyle = __esm({
   "src/types/FrameSyncStyle.tsx"() {
     "use strict";
     React25 = __toESM(require_react(), 1);
     init_esm();
-    import_jsx_runtime83 = __toESM(require_jsx_runtime(), 1);
+    import_jsx_runtime84 = __toESM(require_jsx_runtime(), 1);
   }
 });
 
@@ -209601,14 +209691,14 @@ function VideoLeaf({ stream: stream3 }) {
     ...stream3.filter ? { filter: stream3.filter } : {},
     ...stream3.objectPosition ? { objectPosition: stream3.objectPosition.map((v6) => `${v6 * 100}%`).join(" ") } : {}
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime84.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime85.jsx)(
     Sequence,
     {
       durationInFrames: Math.max(1, Math.floor(fps * (end2 - start4))),
       from: Math.floor(fps * start4),
       layout: "none",
       showInTimeline: false,
-      children: hasAnimation ? /* @__PURE__ */ (0, import_jsx_runtime84.jsx)(FrameSyncStyle, { style: streamStyle, children: /* @__PURE__ */ (0, import_jsx_runtime84.jsx)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime85.jsx)(PictureMask, { mask: stream3.mask, children: hasAnimation ? /* @__PURE__ */ (0, import_jsx_runtime85.jsx)(FrameSyncStyle, { style: streamStyle, children: /* @__PURE__ */ (0, import_jsx_runtime85.jsx)(
         Media,
         {
           src: resolvedSrc,
@@ -209622,7 +209712,7 @@ function VideoLeaf({ stream: stream3 }) {
           showInTimeline: false,
           style: { width: "100%", height: "100%", ...framing }
         }
-      ) }) : /* @__PURE__ */ (0, import_jsx_runtime84.jsx)(
+      ) }) : /* @__PURE__ */ (0, import_jsx_runtime85.jsx)(
         Media,
         {
           src: resolvedSrc,
@@ -209636,11 +209726,11 @@ function VideoLeaf({ stream: stream3 }) {
           showInTimeline: false,
           style: { width: "100%", height: "100%", ...framing, ...streamStyle }
         }
-      )
+      ) })
     }
   );
 }
-var React26, import_jsx_runtime84;
+var React26, import_jsx_runtime85;
 var init_Video = __esm({
   "src/types/Video.tsx"() {
     "use strict";
@@ -209650,8 +209740,9 @@ var init_Video = __esm({
     init_esm();
     init_context();
     init_utils2();
+    init_PictureMask();
     init_FrameSyncStyle();
-    import_jsx_runtime84 = __toESM(require_jsx_runtime(), 1);
+    import_jsx_runtime85 = __toESM(require_jsx_runtime(), 1);
   }
 });
 
@@ -209678,7 +209769,7 @@ function AudioLeaf({ stream: stream3 }) {
   const { startFrom, endAt, playbackRate } = mediaTiming(stream3, fps, "audio");
   const volume = stream3.volume ?? 1;
   const effectiveVolume = streamVolume(volume, stream3.gain, fps);
-  return /* @__PURE__ */ (0, import_jsx_runtime85.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime86.jsx)(
     Sequence,
     {
       name: stream3.src ?? "audio",
@@ -209686,7 +209777,7 @@ function AudioLeaf({ stream: stream3 }) {
       from: Math.floor(fps * start4),
       layout: "none",
       showInTimeline: false,
-      children: /* @__PURE__ */ (0, import_jsx_runtime85.jsx)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime86.jsx)(
         Audio,
         {
           src: resolvedSrc,
@@ -209703,7 +209794,7 @@ function AudioLeaf({ stream: stream3 }) {
     }
   );
 }
-var React27, import_jsx_runtime85;
+var React27, import_jsx_runtime86;
 var init_Audio = __esm({
   "src/types/Audio.tsx"() {
     "use strict";
@@ -209712,7 +209803,7 @@ var init_Audio = __esm({
     React27 = __toESM(require_react(), 1);
     init_esm();
     init_context();
-    import_jsx_runtime85 = __toESM(require_jsx_runtime(), 1);
+    import_jsx_runtime86 = __toESM(require_jsx_runtime(), 1);
   }
 });
 
@@ -209733,13 +209824,13 @@ function ImageLeaf({ stream: stream3 }) {
   useFrameEvents(stream3.on, Math.max(1, Math.floor(totalDur * fps)));
   if (!stream3.src) return null;
   const resolvedSrc = resolveImageSrc(stream3.src);
-  return /* @__PURE__ */ (0, import_jsx_runtime86.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime87.jsx)(
     Sequence,
     {
       durationInFrames: Math.max(1, Math.floor(fps * (end2 - start4))),
       from: Math.floor(fps * start4),
       layout: "none",
-      children: /* @__PURE__ */ (0, import_jsx_runtime86.jsx)(FrameSyncStyle, { style: cssJS(stream3.style), children: /* @__PURE__ */ (0, import_jsx_runtime86.jsx)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime87.jsx)(PictureMask, { mask: stream3.mask, children: /* @__PURE__ */ (0, import_jsx_runtime87.jsx)(FrameSyncStyle, { style: cssJS(stream3.style), children: /* @__PURE__ */ (0, import_jsx_runtime87.jsx)(
         Img,
         {
           src: resolvedSrc,
@@ -209755,19 +209846,20 @@ function ImageLeaf({ stream: stream3 }) {
             return false;
           }
         }
-      ) })
+      ) }) })
     }
   );
 }
-var import_jsx_runtime86;
+var import_jsx_runtime87;
 var init_Image = __esm({
   "src/types/Image.tsx"() {
     "use strict";
     init_esm();
     init_utils2();
     init_context();
+    init_PictureMask();
     init_FrameSyncStyle();
-    import_jsx_runtime86 = __toESM(require_jsx_runtime(), 1);
+    import_jsx_runtime87 = __toESM(require_jsx_runtime(), 1);
   }
 });
 
@@ -210917,8 +211009,8 @@ function toJSON$1(shapes4, options2, data7) {
   data7.shapes = [];
   if (Array.isArray(shapes4)) {
     for (let i6 = 0, l6 = shapes4.length; i6 < l6; i6++) {
-      const shape = shapes4[i6];
-      data7.shapes.push(shape.uuid);
+      const shape2 = shapes4[i6];
+      data7.shapes.push(shape2.uuid);
     }
   } else {
     data7.shapes.push(shapes4.uuid);
@@ -210931,8 +211023,8 @@ function toJSON(shapes4, data7) {
   data7.shapes = [];
   if (Array.isArray(shapes4)) {
     for (let i6 = 0, l6 = shapes4.length; i6 < l6; i6++) {
-      const shape = shapes4[i6];
-      data7.shapes.push(shape.uuid);
+      const shape2 = shapes4[i6];
+      data7.shapes.push(shape2.uuid);
     }
   } else {
     data7.shapes.push(shapes4.uuid);
@@ -212742,11 +212834,11 @@ var init_three_core = __esm({
        * @param {number} angle - The angle in radians.
        * @return {Quaternion} A reference to this quaternion.
        */
-      setFromAxisAngle(axis2, angle2) {
+      setFromAxisAngle(axis3, angle2) {
         const halfAngle2 = angle2 / 2, s3 = Math.sin(halfAngle2);
-        this._x = axis2.x * s3;
-        this._y = axis2.y * s3;
-        this._z = axis2.z * s3;
+        this._x = axis3.x * s3;
+        this._y = axis3.y * s3;
+        this._z = axis3.z * s3;
         this._w = Math.cos(halfAngle2);
         this._onChangeCallback();
         return this;
@@ -213387,8 +213479,8 @@ var init_three_core = __esm({
        * @param {number} angle - The angle in radians.
        * @return {Vector3} A reference to this vector.
        */
-      applyAxisAngle(axis2, angle2) {
-        return this.applyQuaternion(_quaternion$4.setFromAxisAngle(axis2, angle2));
+      applyAxisAngle(axis3, angle2) {
+        return this.applyQuaternion(_quaternion$4.setFromAxisAngle(axis3, angle2));
       }
       /**
        * Multiplies this vector with the given 3x3 matrix.
@@ -217995,11 +218087,11 @@ var init_three_core = __esm({
        * @param {number} angle - The rotation in radians.
        * @return {Matrix4} A reference to this matrix.
        */
-      makeRotationAxis(axis2, angle2) {
+      makeRotationAxis(axis3, angle2) {
         const c5 = Math.cos(angle2);
         const s3 = Math.sin(angle2);
         const t4 = 1 - c5;
-        const x7 = axis2.x, y7 = axis2.y, z4 = axis2.z;
+        const x7 = axis3.x, y7 = axis3.y, z4 = axis3.z;
         const tx = t4 * x7, ty = t4 * y7;
         this.set(
           tx * x7 + c5,
@@ -218881,8 +218973,8 @@ var init_three_core = __esm({
        * @param {Vector3} axis - The (normalized) axis vector.
        * @param {number} angle - The angle in radians.
        */
-      setRotationFromAxisAngle(axis2, angle2) {
-        this.quaternion.setFromAxisAngle(axis2, angle2);
+      setRotationFromAxisAngle(axis3, angle2) {
+        this.quaternion.setFromAxisAngle(axis3, angle2);
       }
       /**
        * Sets the given rotation represented as Euler angles to the 3D object.
@@ -218916,8 +219008,8 @@ var init_three_core = __esm({
        * @param {number} angle - The angle in radians.
        * @return {Object3D} A reference to this instance.
        */
-      rotateOnAxis(axis2, angle2) {
-        _q1.setFromAxisAngle(axis2, angle2);
+      rotateOnAxis(axis3, angle2) {
+        _q1.setFromAxisAngle(axis3, angle2);
         this.quaternion.multiply(_q1);
         return this;
       }
@@ -218928,8 +219020,8 @@ var init_three_core = __esm({
        * @param {number} angle - The angle in radians.
        * @return {Object3D} A reference to this instance.
        */
-      rotateOnWorldAxis(axis2, angle2) {
-        _q1.setFromAxisAngle(axis2, angle2);
+      rotateOnWorldAxis(axis3, angle2) {
+        _q1.setFromAxisAngle(axis3, angle2);
         this.quaternion.premultiply(_q1);
         return this;
       }
@@ -218967,8 +219059,8 @@ var init_three_core = __esm({
        * @param {number} distance - The distance in world units.
        * @return {Object3D} A reference to this instance.
        */
-      translateOnAxis(axis2, distance3) {
-        _v1$4.copy(axis2).applyQuaternion(this.quaternion);
+      translateOnAxis(axis3, distance3) {
+        _v1$4.copy(axis3).applyQuaternion(this.quaternion);
         this.position.add(_v1$4.multiplyScalar(distance3));
         return this;
       }
@@ -219485,8 +219577,8 @@ var init_three_core = __esm({
             const shapes4 = parameters.shapes;
             if (Array.isArray(shapes4)) {
               for (let i6 = 0, l6 = shapes4.length; i6 < l6; i6++) {
-                const shape = shapes4[i6];
-                serialize4(meta5.shapes, shape);
+                const shape2 = shapes4[i6];
+                serialize4(meta5.shapes, shape2);
               }
             } else {
               serialize4(meta5.shapes, shapes4);
@@ -229795,13 +229887,13 @@ var init_three_core = __esm({
         const verticesArray = [];
         const uvArray = [];
         for (let i6 = 0, l6 = shapes4.length; i6 < l6; i6++) {
-          const shape = shapes4[i6];
-          addShape(shape);
+          const shape2 = shapes4[i6];
+          addShape(shape2);
         }
         this.setAttribute("position", new Float32BufferAttribute(verticesArray, 3));
         this.setAttribute("uv", new Float32BufferAttribute(uvArray, 2));
         this.computeVertexNormals();
-        function addShape(shape) {
+        function addShape(shape2) {
           const placeholder = [];
           const curveSegments = options2.curveSegments !== void 0 ? options2.curveSegments : 12;
           const steps = options2.steps !== void 0 ? options2.steps : 1;
@@ -229830,7 +229922,7 @@ var init_three_core = __esm({
             bevelSize = 0;
             bevelOffset = 0;
           }
-          const shapePoints = shape.extractPoints(curveSegments);
+          const shapePoints = shape2.extractPoints(curveSegments);
           let vertices = shapePoints.shape;
           const holes = shapePoints.holes;
           const reverse2 = !ShapeUtils.isClockWise(vertices);
@@ -230146,8 +230238,8 @@ var init_three_core = __esm({
       static fromJSON(data7, shapes4) {
         const geometryShapes = [];
         for (let j5 = 0, jl = data7.shapes.length; j5 < jl; j5++) {
-          const shape = shapes4[data7.shapes[j5]];
-          geometryShapes.push(shape);
+          const shape2 = shapes4[data7.shapes[j5]];
+          geometryShapes.push(shape2);
         }
         const extrudePath = data7.options.extrudePath;
         if (extrudePath !== void 0) {
@@ -230697,9 +230789,9 @@ var init_three_core = __esm({
         this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
         this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
         this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
-        function addShape(shape) {
+        function addShape(shape2) {
           const indexOffset = vertices.length / 3;
-          const points = shape.extractPoints(curveSegments);
+          const points = shape2.extractPoints(curveSegments);
           let shapeVertices = points.shape;
           const shapeHoles = points.holes;
           if (ShapeUtils.isClockWise(shapeVertices) === false) {
@@ -230753,8 +230845,8 @@ var init_three_core = __esm({
       static fromJSON(data7, shapes4) {
         const geometryShapes = [];
         for (let j5 = 0, jl = data7.shapes.length; j5 < jl; j5++) {
-          const shape = shapes4[data7.shapes[j5]];
-          geometryShapes.push(shape);
+          const shape2 = shapes4[data7.shapes[j5]];
+          geometryShapes.push(shape2);
         }
         return new _ShapeGeometry(geometryShapes, data7.curveSegments);
       }
@@ -235417,8 +235509,8 @@ var init_three_core = __esm({
         const shapes4 = {};
         if (json4 !== void 0) {
           for (let i6 = 0, l6 = json4.length; i6 < l6; i6++) {
-            const shape = new Shape().fromJSON(json4[i6]);
-            shapes4[shape.uuid] = shape;
+            const shape2 = new Shape().fromJSON(json4[i6]);
+            shapes4[shape2.uuid] = shape2;
           }
         }
         return shapes4;
@@ -237028,8 +237120,8 @@ var init_three_core = __esm({
           currentWeight = weight8;
         } else {
           currentWeight += weight8;
-          const mix2 = weight8 / currentWeight;
-          this._mixBufferRegion(buffer, offset2, 0, mix2, stride);
+          const mix3 = weight8 / currentWeight;
+          this._mixBufferRegion(buffer, offset2, 0, mix3, stride);
         }
         this.cumulativeWeight = currentWeight;
       }
@@ -243458,10 +243550,10 @@ function setValueV4ui(gl, v6) {
 }
 function setValueT1(gl, v6, textures) {
   const cache4 = this.cache;
-  const unit2 = textures.allocateTextureUnit();
-  if (cache4[0] !== unit2) {
-    gl.uniform1i(this.addr, unit2);
-    cache4[0] = unit2;
+  const unit3 = textures.allocateTextureUnit();
+  if (cache4[0] !== unit3) {
+    gl.uniform1i(this.addr, unit3);
+    cache4[0] = unit3;
   }
   let emptyTexture2D;
   if (this.type === gl.SAMPLER_2D_SHADOW) {
@@ -243470,34 +243562,34 @@ function setValueT1(gl, v6, textures) {
   } else {
     emptyTexture2D = emptyTexture;
   }
-  textures.setTexture2D(v6 || emptyTexture2D, unit2);
+  textures.setTexture2D(v6 || emptyTexture2D, unit3);
 }
 function setValueT3D1(gl, v6, textures) {
   const cache4 = this.cache;
-  const unit2 = textures.allocateTextureUnit();
-  if (cache4[0] !== unit2) {
-    gl.uniform1i(this.addr, unit2);
-    cache4[0] = unit2;
+  const unit3 = textures.allocateTextureUnit();
+  if (cache4[0] !== unit3) {
+    gl.uniform1i(this.addr, unit3);
+    cache4[0] = unit3;
   }
-  textures.setTexture3D(v6 || empty3dTexture, unit2);
+  textures.setTexture3D(v6 || empty3dTexture, unit3);
 }
 function setValueT6(gl, v6, textures) {
   const cache4 = this.cache;
-  const unit2 = textures.allocateTextureUnit();
-  if (cache4[0] !== unit2) {
-    gl.uniform1i(this.addr, unit2);
-    cache4[0] = unit2;
+  const unit3 = textures.allocateTextureUnit();
+  if (cache4[0] !== unit3) {
+    gl.uniform1i(this.addr, unit3);
+    cache4[0] = unit3;
   }
-  textures.setTextureCube(v6 || emptyCubeTexture, unit2);
+  textures.setTextureCube(v6 || emptyCubeTexture, unit3);
 }
 function setValueT2DArray1(gl, v6, textures) {
   const cache4 = this.cache;
-  const unit2 = textures.allocateTextureUnit();
-  if (cache4[0] !== unit2) {
-    gl.uniform1i(this.addr, unit2);
-    cache4[0] = unit2;
+  const unit3 = textures.allocateTextureUnit();
+  if (cache4[0] !== unit3) {
+    gl.uniform1i(this.addr, unit3);
+    cache4[0] = unit3;
   }
-  textures.setTexture2DArray(v6 || emptyArrayTexture, unit2);
+  textures.setTexture2DArray(v6 || emptyArrayTexture, unit3);
 }
 function getSingularSetter(type3) {
   switch (type3) {
@@ -260354,8 +260446,8 @@ function useBridge() {
   }) => {
     const strict = !!l4(fiber, true, (node3) => node3.type === React35.StrictMode);
     const Root2 = strict ? React35.StrictMode : React35.Fragment;
-    return /* @__PURE__ */ (0, import_jsx_runtime87.jsx)(Root2, {
-      children: /* @__PURE__ */ (0, import_jsx_runtime87.jsx)(ContextBridge, {
+    return /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(Root2, {
+      children: /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(ContextBridge, {
         children: children2
       })
     });
@@ -261417,7 +261509,7 @@ function createRoot(canvas) {
     render(children2) {
       if (!configured && !pending) this.configure();
       pending.then(() => {
-        reconciler.updateContainer(/* @__PURE__ */ (0, import_jsx_runtime87.jsx)(Provider, {
+        reconciler.updateContainer(/* @__PURE__ */ (0, import_jsx_runtime88.jsx)(Provider, {
           store: store2,
           children: children2,
           onCreated,
@@ -261448,7 +261540,7 @@ function Provider({
     if (onCreated) onCreated(state5);
     if (!store2.getState().events.connected) state5.events.connect == null ? void 0 : state5.events.connect(rootElement);
   }, []);
-  return /* @__PURE__ */ (0, import_jsx_runtime87.jsx)(context.Provider, {
+  return /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(context.Provider, {
     value: store2,
     children: children2
   });
@@ -261626,7 +261718,7 @@ function createPointerEvents(store2) {
     }
   };
 }
-var React35, import_constants5, import_react_reconciler, import_scheduler, import_jsx_runtime87, isOrthographicCamera, isRef, isColorRepresentation, useIsomorphicLayoutEffect, ErrorBoundary2, is3, REACT_INTERNAL_PROPS, INDEX_REGEX, RESERVED_PROPS, MEMOIZED_PROTOTYPES, colorMaps, EVENT_REGEX, isObject3D, isRenderer, context, createStore2, memoizedLoaders, isConstructor$1, NoEventPriority, catalogue, PREFIX_REGEX, toPascalCase, i3, isConstructor, reconstructed, handleTextInstance, NO_CONTEXT, currentUpdatePriority, NoFlags, Update, reconciler, _roots, shallowLoose, globalEffects, globalAfterEffects, globalTailEffects, subscribers, subscription, running, useFrameInProgress, repeat2, frame2, state4, DOM_EVENTS;
+var React35, import_constants5, import_react_reconciler, import_scheduler, import_jsx_runtime88, isOrthographicCamera, isRef, isColorRepresentation, useIsomorphicLayoutEffect, ErrorBoundary2, is3, REACT_INTERNAL_PROPS, INDEX_REGEX, RESERVED_PROPS, MEMOIZED_PROTOTYPES, colorMaps, EVENT_REGEX, isObject3D, isRenderer, context, createStore2, memoizedLoaders, isConstructor$1, NoEventPriority, catalogue, PREFIX_REGEX, toPascalCase, i3, isConstructor, reconstructed, handleTextInstance, NO_CONTEXT, currentUpdatePriority, NoFlags, Update, reconciler, _roots, shallowLoose, globalEffects, globalAfterEffects, globalTailEffects, subscribers, subscription, running, useFrameInProgress, repeat2, frame2, state4, DOM_EVENTS;
 var init_events_f8cd670d_esm = __esm({
   "../../../markcut/node_modules/@react-three/fiber/dist/events-f8cd670d.esm.js"() {
     React35 = __toESM(require_react());
@@ -261636,7 +261728,7 @@ var init_events_f8cd670d_esm = __esm({
     init_suspend_react();
     import_react_reconciler = __toESM(require_react_reconciler());
     import_scheduler = __toESM(require_scheduler3());
-    import_jsx_runtime87 = __toESM(require_jsx_runtime());
+    import_jsx_runtime88 = __toESM(require_jsx_runtime());
     init_dist3();
     isOrthographicCamera = (def) => def && def.isOrthographicCamera;
     isRef = (obj) => obj && obj.hasOwnProperty("current");
@@ -262261,11 +262353,11 @@ function CanvasImpl({
             onCreated == null ? void 0 : onCreated(state5);
           }
         });
-        root8.current.render(/* @__PURE__ */ (0, import_jsx_runtime88.jsx)(Bridge, {
-          children: /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(ErrorBoundary2, {
+        root8.current.render(/* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Bridge, {
+          children: /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(ErrorBoundary2, {
             set: setError,
-            children: /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(React39.Suspense, {
-              fallback: /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(Block, {
+            children: /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(React39.Suspense, {
+              fallback: /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Block, {
                 set: setBlock2
               }),
               children: children2 != null ? children2 : null
@@ -262281,7 +262373,7 @@ function CanvasImpl({
     if (canvas) return () => unmountComponentAtNode(canvas);
   }, []);
   const pointerEvents = eventSource ? "none" : "auto";
-  return /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("div", {
+  return /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("div", {
     ref: divRef,
     style: {
       position: "relative",
@@ -262292,13 +262384,13 @@ function CanvasImpl({
       ...style4
     },
     ...props,
-    children: /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("div", {
+    children: /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("div", {
       ref: containerRef,
       style: {
         width: "100%",
         height: "100%"
       },
-      children: /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("canvas", {
+      children: /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("canvas", {
         ref: canvasRef,
         style: {
           display: "block"
@@ -262309,13 +262401,13 @@ function CanvasImpl({
   });
 }
 function Canvas2(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(h2, {
-    children: /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(CanvasImpl, {
+  return /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(h2, {
+    children: /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(CanvasImpl, {
       ...props
     })
   });
 }
-var React39, import_jsx_runtime88, import_constants6, import_react_reconciler2, import_scheduler2;
+var React39, import_jsx_runtime89, import_constants6, import_react_reconciler2, import_scheduler2;
 var init_react_three_fiber_esm = __esm({
   "../../../markcut/node_modules/@react-three/fiber/dist/react-three-fiber.esm.js"() {
     init_events_f8cd670d_esm();
@@ -262324,7 +262416,7 @@ var init_react_three_fiber_esm = __esm({
     init_three_module();
     init_dist4();
     init_dist3();
-    import_jsx_runtime88 = __toESM(require_jsx_runtime());
+    import_jsx_runtime89 = __toESM(require_jsx_runtime());
     import_constants6 = __toESM(require_constants2());
     import_react_reconciler2 = __toESM(require_react_reconciler());
     import_scheduler2 = __toESM(require_scheduler3());
@@ -262332,7 +262424,7 @@ var init_react_three_fiber_esm = __esm({
 });
 
 // ../../../markcut/node_modules/@remotion/three/dist/esm/index.mjs
-var import_react129, import_react130, import_jsx_runtime89, import_jsx_runtime90, import_react131, import_react132, Unblocker, SuspenseLoader, validateDimension4, Scale, ManualFrameRenderer, ThreeCanvas;
+var import_react129, import_react130, import_jsx_runtime90, import_jsx_runtime91, import_react131, import_react132, Unblocker, SuspenseLoader, validateDimension4, Scale, ManualFrameRenderer, ThreeCanvas;
 var init_esm6 = __esm({
   "../../../markcut/node_modules/@remotion/three/dist/esm/index.mjs"() {
     init_react_three_fiber_esm();
@@ -262340,9 +262432,9 @@ var init_esm6 = __esm({
     init_esm();
     import_react130 = __toESM(require_react(), 1);
     init_esm();
-    import_jsx_runtime89 = __toESM(require_jsx_runtime(), 1);
-    init_no_react();
     import_jsx_runtime90 = __toESM(require_jsx_runtime(), 1);
+    init_no_react();
+    import_jsx_runtime91 = __toESM(require_jsx_runtime(), 1);
     import_react131 = __toESM(require_react(), 1);
     init_esm();
     init_no_react();
@@ -262361,8 +262453,8 @@ var init_esm6 = __esm({
       return null;
     };
     SuspenseLoader = ({ children: children2 }) => {
-      return /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(import_react130.Suspense, {
-        fallback: /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Unblocker, {}),
+      return /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(import_react130.Suspense, {
+        fallback: /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(Unblocker, {}),
         children: children2
       });
     };
@@ -262430,21 +262522,21 @@ var init_esm6 = __esm({
           frameDelayHandle.current = null;
         }
       }, [continueRender2]);
-      return /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(SuspenseLoader, {
-        children: /* @__PURE__ */ (0, import_jsx_runtime90.jsxs)(Canvas2, {
+      return /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(SuspenseLoader, {
+        children: /* @__PURE__ */ (0, import_jsx_runtime91.jsxs)(Canvas2, {
           style: actualStyle,
           ...rest,
           frameloop: isRendering ? "never" : frameloop ?? "always",
           onCreated: remotion_onCreated,
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(Scale, {
+            /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(Scale, {
               width: width3,
               height: height2
             }),
-            /* @__PURE__ */ (0, import_jsx_runtime90.jsxs)(Internals.RemotionContextProvider, {
+            /* @__PURE__ */ (0, import_jsx_runtime91.jsxs)(Internals.RemotionContextProvider, {
               contexts,
               children: [
-                isRendering && /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(ManualFrameRenderer, {
+                isRendering && /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(ManualFrameRenderer, {
                   onRendered: handleRendered
                 }),
                 children2
@@ -265099,7 +265191,7 @@ function resolveModel3DSrc(src) {
 function model3dAngle(frame3, durationFrames, turns) {
   return 2 * Math.PI * turns * Math.max(0, Math.min(1, frame3 / Math.max(1, durationFrames - 1)));
 }
-var React41, import_jsx_runtime91, radians2, CameraAim, LoadedModel, Model3DLeaf;
+var React41, import_jsx_runtime92, radians2, CameraAim, LoadedModel, Model3DLeaf;
 var init_Model3D = __esm({
   "src/types/Model3D.tsx"() {
     "use strict";
@@ -265110,7 +265202,7 @@ var init_Model3D = __esm({
     init_GLTFLoader();
     init_esm();
     init_context();
-    import_jsx_runtime91 = __toESM(require_jsx_runtime(), 1);
+    import_jsx_runtime92 = __toESM(require_jsx_runtime(), 1);
     radians2 = (degrees3) => degrees3 * Math.PI / 180;
     CameraAim = ({ position: position7 }) => {
       const { camera } = useThree();
@@ -265137,7 +265229,7 @@ var init_Model3D = __esm({
       const rx = radians2(stream3.rotation[0]);
       const ry = radians2(stream3.rotation[1]);
       const rz = radians2(stream3.rotation[2]);
-      return /* @__PURE__ */ (0, import_jsx_runtime91.jsx)("group", { position: stream3.position, rotation: [rx, ry, rz], children: /* @__PURE__ */ (0, import_jsx_runtime91.jsx)("group", { rotation: [0, stream3.motion === "turntable" ? angle2 : 0, 0], scale: factor * stream3.scale, children: /* @__PURE__ */ (0, import_jsx_runtime91.jsx)("primitive", { object: copy5, position: [-center4.x, -center4.y, -center4.z] }) }) });
+      return /* @__PURE__ */ (0, import_jsx_runtime92.jsx)("group", { position: stream3.position, rotation: [rx, ry, rz], children: /* @__PURE__ */ (0, import_jsx_runtime92.jsx)("group", { rotation: [0, stream3.motion === "turntable" ? angle2 : 0, 0], scale: factor * stream3.scale, children: /* @__PURE__ */ (0, import_jsx_runtime92.jsx)("primitive", { object: copy5, position: [-center4.x, -center4.y, -center4.z] }) }) });
     };
     Model3DLeaf = ({ stream: stream3 }) => {
       const frame3 = useCurrentFrame();
@@ -265151,7 +265243,7 @@ var init_Model3D = __esm({
         baseCamera[1],
         baseCamera[2] * Math.cos(angle2) - baseCamera[0] * Math.sin(angle2)
       ] : baseCamera;
-      return /* @__PURE__ */ (0, import_jsx_runtime91.jsxs)(
+      return /* @__PURE__ */ (0, import_jsx_runtime92.jsxs)(
         ThreeCanvas,
         {
           width: width3,
@@ -265160,11 +265252,11 @@ var init_Model3D = __esm({
           gl: { antialias: true, alpha: true },
           style: { width: "100%", height: "100%", backgroundColor: stream3.background ?? "transparent" },
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(CameraAim, { position: cameraPos }),
-            /* @__PURE__ */ (0, import_jsx_runtime91.jsx)("ambientLight", { intensity: 1.4 }),
-            /* @__PURE__ */ (0, import_jsx_runtime91.jsx)("directionalLight", { position: [-3, 5, 4], intensity: 2.3 }),
-            /* @__PURE__ */ (0, import_jsx_runtime91.jsx)("directionalLight", { position: [3, 1, -4], intensity: 1.1 }),
-            /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(LoadedModel, { stream: stream3, angle: angle2 })
+            /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(CameraAim, { position: cameraPos }),
+            /* @__PURE__ */ (0, import_jsx_runtime92.jsx)("ambientLight", { intensity: 1.4 }),
+            /* @__PURE__ */ (0, import_jsx_runtime92.jsx)("directionalLight", { position: [-3, 5, 4], intensity: 2.3 }),
+            /* @__PURE__ */ (0, import_jsx_runtime92.jsx)("directionalLight", { position: [3, 1, -4], intensity: 1.1 }),
+            /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(LoadedModel, { stream: stream3, angle: angle2 })
           ]
         }
       );
@@ -276203,11 +276295,11 @@ Defaulting to 2020, but this will stop working in the future.`);
       constructor() {
         super(...arguments);
         __publicField(this, "ParsedChildren", null);
-        __privateAdd(this, _parseJSX, (jsx91) => {
+        __privateAdd(this, _parseJSX, (jsx94) => {
           const parser34 = Parser3.extend(AcornJSX.default({
             autoCloseVoidElements: this.props.autoCloseVoidElements
           }));
-          const wrappedJsx = `<root>${jsx91}</root>`;
+          const wrappedJsx = `<root>${jsx94}</root>`;
           let parsed = [];
           try {
             parsed = parser34.parse(wrappedJsx, { ecmaVersion: "latest" });
@@ -276505,8 +276597,8 @@ Defaulting to 2020, but this will stop working in the future.`);
         });
       }
       render() {
-        const jsx91 = (this.props.jsx || "").trim().replace(/<!DOCTYPE([^>]*)>/g, "");
-        this.ParsedChildren = __privateGet(this, _parseJSX).call(this, jsx91);
+        const jsx94 = (this.props.jsx || "").trim().replace(/<!DOCTYPE([^>]*)>/g, "");
+        this.ParsedChildren = __privateGet(this, _parseJSX).call(this, jsx94);
         const className2 = [.../* @__PURE__ */ new Set(["jsx-parser", ...String(this.props.className).split(" ")])].filter(Boolean).join(" ");
         return this.props.renderInWrapper ? /* @__PURE__ */ import_react133.default.createElement("div", {
           className: className2
@@ -276643,22 +276735,22 @@ __export(Component_exports, {
   ComponentLeaf: () => ComponentLeaf
 });
 function TweenedJsxParser({
-  jsx: jsx91,
+  jsx: jsx94,
   components: components3,
   data: data7,
   action
 }) {
   const tweenBindings = useTweenBindings(action);
-  return /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(import_jsx_runtime92.Fragment, { children: /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(import_jsx_runtime93.Fragment, { children: /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
     source_default,
     {
       components: components3,
       bindings: React45.useMemo(() => ({ ...data7, ...tweenBindings }), [data7, tweenBindings]),
-      jsx: jsx91,
+      jsx: jsx94,
       renderInWrapper: false,
       blacklistedAttrs: [],
       disableKeyGeneration: true,
-      renderError: ({ error: error51 }) => /* @__PURE__ */ (0, import_jsx_runtime92.jsx)("div", { style: { color: "red", padding: 20, fontSize: "larger" }, children: error51 })
+      renderError: ({ error: error51 }) => /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("div", { style: { color: "red", padding: 20, fontSize: "larger" }, children: error51 })
     }
   ) });
 }
@@ -276684,13 +276776,13 @@ function ComponentLeaf({ stream: stream3 }) {
     const start5 = stream3.start ?? 0;
     const end3 = stream3.end ?? start5 + (stream3.duration ?? 1);
     const durFrames2 = Math.max(1, Math.floor(fps * (end3 - start5)));
-    return /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
       Sequence,
       {
         durationInFrames: durFrames2,
         from: Math.floor(fps * start5),
         layout: "none",
-        children: /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
           EventAwareComponent,
           {
             jsx: "",
@@ -276707,13 +276799,13 @@ function ComponentLeaf({ stream: stream3 }) {
   const start4 = stream3.start ?? 0;
   const end2 = stream3.end ?? start4 + (stream3.duration ?? 1);
   const durFrames = Math.max(1, Math.floor(fps * (end2 - start4)));
-  return /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
     Sequence,
     {
       durationInFrames: durFrames,
       from: Math.floor(fps * start4),
       layout: "none",
-      children: /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
         EventAwareComponent,
         {
           jsx: stream3.jsx,
@@ -276728,7 +276820,7 @@ function ComponentLeaf({ stream: stream3 }) {
   );
 }
 function EventAwareComponent({
-  jsx: jsx91,
+  jsx: jsx94,
   components: components3,
   data: data7,
   action,
@@ -276736,18 +276828,18 @@ function EventAwareComponent({
   on: on3
 }) {
   useFrameEvents(on3, durFrames);
-  if (!jsx91) return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
+  if (!jsx94) return null;
+  return /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
     TweenedJsxParser,
     {
-      jsx: jsx91,
+      jsx: jsx94,
       components: components3,
       data: data7,
       action
     }
   );
 }
-var React45, import_jsx_runtime92;
+var React45, import_jsx_runtime93;
 var init_Component = __esm({
   "src/types/Component.tsx"() {
     "use strict";
@@ -276756,7 +276848,7 @@ var init_Component = __esm({
     init_context();
     init_react_jsx_parser_min();
     init_tween2();
-    import_jsx_runtime92 = __toESM(require_jsx_runtime(), 1);
+    import_jsx_runtime93 = __toESM(require_jsx_runtime(), 1);
   }
 });
 
@@ -276771,8 +276863,8 @@ function RhythmLeaf({ stream: stream3 }) {
   const frames = Math.max(1, Math.round((end2 - start4) * fps));
   const volume = stream3.volume ?? 1;
   const src = stream3.src && (/^(https?:|data:|blob:|file:|\/)/.test(stream3.src) ? stream3.src : staticFile(stream3.src));
-  return /* @__PURE__ */ (0, import_jsx_runtime93.jsxs)(Sequence, { name: stream3.id ?? "rhythm", durationInFrames: frames, from: Math.round(start4 * fps), layout: "none", children: [
-    src && !environment.isStudio && volume > 0 && /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(Audio, { src, volume, loop: true, showInTimeline: false }),
+  return /* @__PURE__ */ (0, import_jsx_runtime94.jsxs)(Sequence, { name: stream3.id ?? "rhythm", durationInFrames: frames, from: Math.round(start4 * fps), layout: "none", children: [
+    src && !environment.isStudio && volume > 0 && /* @__PURE__ */ (0, import_jsx_runtime94.jsx)(Audio, { src, volume, loop: true, showInTimeline: false }),
     stream3.children.map((child, i6) => {
       const from2 = Math.round((child.start ?? 0) * fps);
       const to = Math.min(frames, Math.round((child.end ?? end2 - start4) * fps));
@@ -276780,18 +276872,18 @@ function RhythmLeaf({ stream: stream3 }) {
       const length3 = to - from2;
       const duration3 = (length3 + 1e-7) / fps;
       const local = { ...child, start: 0, end: duration3, durationInSeconds: duration3, isBackground: false };
-      return /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(Sequence, { from: from2, durationInFrames: length3, layout: "none", children: /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(FolderLeaf, { stream: { type: "folder", id: void 0, visible: true, isSeries: false, durationInSeconds: duration3, children: [local] } }) }, child.id ?? i6);
+      return /* @__PURE__ */ (0, import_jsx_runtime94.jsx)(Sequence, { from: from2, durationInFrames: length3, layout: "none", children: /* @__PURE__ */ (0, import_jsx_runtime94.jsx)(FolderLeaf, { stream: { type: "folder", id: void 0, visible: true, isSeries: false, durationInSeconds: duration3, children: [local] } }) }, child.id ?? i6);
     })
   ] });
 }
-var import_jsx_runtime93;
+var import_jsx_runtime94;
 var init_Rhythm = __esm({
   "src/types/Rhythm.tsx"() {
     "use strict";
     init_esm();
     init_context();
     init_Folder();
-    import_jsx_runtime93 = __toESM(require_jsx_runtime(), 1);
+    import_jsx_runtime94 = __toESM(require_jsx_runtime(), 1);
   }
 });
 
@@ -279436,21 +279528,21 @@ function SchematicRouteMap({ stream: stream3 }) {
   const subtitleSize = Math.round(headingSize * 0.55);
   const pinRadius = Math.max(8, width3 * 0.016);
   const first3 = points[0], last4 = points[points.length - 1];
-  return /* @__PURE__ */ (0, import_jsx_runtime94.jsx)(AbsoluteFill, { style: { backgroundColor: "#0d2032" }, children: /* @__PURE__ */ (0, import_jsx_runtime94.jsxs)("svg", { viewBox: `0 0 ${width3} ${height2}`, width: "100%", height: "100%", xmlns: "http://www.w3.org/2000/svg", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime94.jsxs)("defs", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime94.jsxs)("linearGradient", { id: "schematic-bg", x1: "0", x2: "1", y1: "0", y2: "1", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("stop", { offset: "0", stopColor: "#163450" }),
-        /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("stop", { offset: "1", stopColor: "#091726" })
+  return /* @__PURE__ */ (0, import_jsx_runtime95.jsx)(AbsoluteFill, { style: { backgroundColor: "#0d2032" }, children: /* @__PURE__ */ (0, import_jsx_runtime95.jsxs)("svg", { viewBox: `0 0 ${width3} ${height2}`, width: "100%", height: "100%", xmlns: "http://www.w3.org/2000/svg", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime95.jsxs)("defs", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime95.jsxs)("linearGradient", { id: "schematic-bg", x1: "0", x2: "1", y1: "0", y2: "1", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("stop", { offset: "0", stopColor: "#163450" }),
+        /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("stop", { offset: "1", stopColor: "#091726" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("pattern", { id: "schematic-grid", width: "54", height: "54", patternUnits: "userSpaceOnUse", children: /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("path", { d: "M 54 0 L 0 0 0 54", fill: "none", stroke: "#ffffff", strokeOpacity: ".075", strokeWidth: "1" }) })
+      /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("pattern", { id: "schematic-grid", width: "54", height: "54", patternUnits: "userSpaceOnUse", children: /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("path", { d: "M 54 0 L 0 0 0 54", fill: "none", stroke: "#ffffff", strokeOpacity: ".075", strokeWidth: "1" }) })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("rect", { width: width3, height: height2, fill: "url(#schematic-bg)" }),
-    /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("rect", { width: width3, height: height2, fill: "url(#schematic-grid)" }),
-    /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("text", { x: width3 * 0.08, y: height2 * 0.093, fontSize: headingSize, fill: "#ffffff", fontWeight: "700", fontFamily: "sans-serif", children: "\u8DEF\u7EBF\u793A\u610F" }),
-    /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("text", { x: width3 * 0.08, y: height2 * 0.14, fontSize: subtitleSize, fill: "#9dc2d3", fontFamily: "sans-serif", children: "\u6309\u5DF2\u9A8C\u8BC1\u5730\u70B9\u8FDE\u63A5 \xB7 \u975E\u9053\u8DEF\u5BFC\u822A" }),
-    points.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime94.jsxs)(import_jsx_runtime94.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("path", { d: path5, fill: "none", stroke: "#ffffff", strokeOpacity: ".32", strokeWidth: Math.max(2, stream3.routeWeight ?? 4), strokeDasharray: "8 8", strokeLinecap: "round", strokeLinejoin: "round" }),
-      /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("path", { d: path5, fill: "none", stroke: color3, strokeWidth: Math.max(3, stream3.routeWeight ?? 4), strokeLinecap: "round", strokeLinejoin: "round", strokeDasharray: `${total} ${total}`, strokeDashoffset: total * (1 - progress2) })
+    /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("rect", { width: width3, height: height2, fill: "url(#schematic-bg)" }),
+    /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("rect", { width: width3, height: height2, fill: "url(#schematic-grid)" }),
+    /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("text", { x: width3 * 0.08, y: height2 * 0.093, fontSize: headingSize, fill: "#ffffff", fontWeight: "700", fontFamily: "sans-serif", children: "\u8DEF\u7EBF\u793A\u610F" }),
+    /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("text", { x: width3 * 0.08, y: height2 * 0.14, fontSize: subtitleSize, fill: "#9dc2d3", fontFamily: "sans-serif", children: "\u6309\u5DF2\u9A8C\u8BC1\u5730\u70B9\u8FDE\u63A5 \xB7 \u975E\u9053\u8DEF\u5BFC\u822A" }),
+    points.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime95.jsxs)(import_jsx_runtime95.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("path", { d: path5, fill: "none", stroke: "#ffffff", strokeOpacity: ".32", strokeWidth: Math.max(2, stream3.routeWeight ?? 4), strokeDasharray: "8 8", strokeLinecap: "round", strokeLinejoin: "round" }),
+      /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("path", { d: path5, fill: "none", stroke: color3, strokeWidth: Math.max(3, stream3.routeWeight ?? 4), strokeLinecap: "round", strokeLinejoin: "round", strokeDasharray: `${total} ${total}`, strokeDashoffset: total * (1 - progress2) })
     ] }),
     points.map((p6, i6) => {
       if (points.length > 6 && i6 > 0 && i6 < points.length - 1) return null;
@@ -279458,28 +279550,28 @@ function SchematicRouteMap({ stream: stream3 }) {
       const alignRight = p6.x > width3 * 0.58;
       const nearBottom = p6.y > height2 * 0.77;
       const labelX = p6.x + (alignRight ? -pinRadius * 2 : pinRadius * 2);
-      return /* @__PURE__ */ (0, import_jsx_runtime94.jsxs)("g", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("circle", { cx: p6.x, cy: p6.y, r: pinRadius * 0.64, fill: "#ffffff", opacity: ".96" }),
-        /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("circle", { cx: p6.x, cy: p6.y, r: pinRadius * 0.33, fill: color3 }),
-        /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("text", { x: labelX, y: p6.y + (nearBottom ? -pinRadius : -pinRadius * 0.65), textAnchor: alignRight ? "end" : "start", fill: "#f2f7fa", fontFamily: "sans-serif", fontWeight: "600", fontSize: Math.max(15, headingSize * 0.66), children: name2 })
+      return /* @__PURE__ */ (0, import_jsx_runtime95.jsxs)("g", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("circle", { cx: p6.x, cy: p6.y, r: pinRadius * 0.64, fill: "#ffffff", opacity: ".96" }),
+        /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("circle", { cx: p6.x, cy: p6.y, r: pinRadius * 0.33, fill: color3 }),
+        /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("text", { x: labelX, y: p6.y + (nearBottom ? -pinRadius : -pinRadius * 0.65), textAnchor: alignRight ? "end" : "start", fill: "#f2f7fa", fontFamily: "sans-serif", fontWeight: "600", fontSize: Math.max(15, headingSize * 0.66), children: name2 })
       ] }, i6);
     }),
-    /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("circle", { cx: marker.x, cy: marker.y, r: pinRadius * 2, fill: color3, fillOpacity: ".2" }),
-    /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("circle", { cx: marker.x, cy: marker.y, r: pinRadius, fill: color3, stroke: "#ffffff", strokeWidth: "3" }),
-    /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("rect", { x: width3 * 0.08, y: height2 * 0.886, width: width3 * 0.84, height: 3, rx: 1.5, fill: "#b9d9e6", opacity: ".28" }),
-    /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("rect", { x: width3 * 0.08, y: height2 * 0.886, width: width3 * 0.84 * progress2, height: 3, rx: 1.5, fill: color3 }),
-    /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("text", { x: width3 * 0.08, y: height2 * 0.925, fontSize: subtitleSize, fill: "#c8dee7", fontFamily: "sans-serif", children: (first3?.label || "\u51FA\u53D1").slice(0, 14) }),
-    /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("text", { x: width3 * 0.92, y: height2 * 0.925, textAnchor: "end", fontSize: subtitleSize, fill: "#c8dee7", fontFamily: "sans-serif", children: (last4?.label || "\u5230\u8FBE").slice(0, 14) })
+    /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("circle", { cx: marker.x, cy: marker.y, r: pinRadius * 2, fill: color3, fillOpacity: ".2" }),
+    /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("circle", { cx: marker.x, cy: marker.y, r: pinRadius, fill: color3, stroke: "#ffffff", strokeWidth: "3" }),
+    /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("rect", { x: width3 * 0.08, y: height2 * 0.886, width: width3 * 0.84, height: 3, rx: 1.5, fill: "#b9d9e6", opacity: ".28" }),
+    /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("rect", { x: width3 * 0.08, y: height2 * 0.886, width: width3 * 0.84 * progress2, height: 3, rx: 1.5, fill: color3 }),
+    /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("text", { x: width3 * 0.08, y: height2 * 0.925, fontSize: subtitleSize, fill: "#c8dee7", fontFamily: "sans-serif", children: (first3?.label || "\u51FA\u53D1").slice(0, 14) }),
+    /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("text", { x: width3 * 0.92, y: height2 * 0.925, textAnchor: "end", fontSize: subtitleSize, fill: "#c8dee7", fontFamily: "sans-serif", children: (last4?.label || "\u5230\u8FBE").slice(0, 14) })
   ] }) });
 }
-var import_react135, import_jsx_runtime94;
+var import_react135, import_jsx_runtime95;
 var init_SchematicRouteMap = __esm({
   "src/types/SchematicRouteMap.tsx"() {
     "use strict";
     import_react135 = __toESM(require_react(), 1);
     init_esm();
     init_schematic_route();
-    import_jsx_runtime94 = __toESM(require_jsx_runtime(), 1);
+    import_jsx_runtime95 = __toESM(require_jsx_runtime(), 1);
   }
 });
 
@@ -279923,8 +280015,8 @@ function EffectWrapper({
     }
     return Object.keys(style4).length > 0 ? [style4] : [];
   }, [frame3, fps, startSec, endSec, stream3.animation, stream3.animationTimingFunction, stream3.animationIterationCount, stream3.customKeyframes, stream3.style, stream3.animationDurationSeconds, stream3.durationInSeconds]);
-  if (styles7.length === 0) return /* @__PURE__ */ (0, import_jsx_runtime95.jsx)(import_jsx_runtime95.Fragment, { children: children2 });
-  return /* @__PURE__ */ (0, import_jsx_runtime95.jsx)(
+  if (styles7.length === 0) return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(import_jsx_runtime96.Fragment, { children: children2 });
+  return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(
     "div",
     {
       style: Object.assign(
@@ -279941,7 +280033,7 @@ function EffectWrapper({
     }
   );
 }
-var React48, import_jsx_runtime95;
+var React48, import_jsx_runtime96;
 var init_Effect = __esm({
   "src/types/Effect.tsx"() {
     "use strict";
@@ -279950,7 +280042,7 @@ var init_Effect = __esm({
     init_utils2();
     init_context();
     init_keyframes();
-    import_jsx_runtime95 = __toESM(require_jsx_runtime(), 1);
+    import_jsx_runtime96 = __toESM(require_jsx_runtime(), 1);
   }
 });
 
@@ -280037,14 +280129,14 @@ function MapOverlays({
     ensureLeafRenderers().then(() => setRenderersReady(true));
   }, []);
   if (!renderersReady || !children2 || children2.length === 0) return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(AbsoluteFill, { style: { pointerEvents: "none" }, children: children2.map((child, i6) => {
+  return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(AbsoluteFill, { style: { pointerEvents: "none" }, children: children2.map((child, i6) => {
     const childStart = child.start ?? 0;
     const childEnd = child.end ?? childStart + (child.duration ?? 1);
     const durFrames = Math.max(1, Math.floor(fps * (childEnd - childStart)));
     const fromFrame = Math.floor(fps * childStart);
     const anchorLabel = child.at;
     const wp = anchorLabel ? waypoints.find((w6) => w6.label === anchorLabel) : void 0;
-    return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(Sequence, { durationInFrames: durFrames, from: fromFrame, layout: "none", children: /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(MapChildPositioner, { map: map9, anchorLatLng: wp ? { lat: wp.lat, lng: wp.lng } : void 0, frame: frame3, fps, children: /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(MapChildRender, { child }) }) }, i6);
+    return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(Sequence, { durationInFrames: durFrames, from: fromFrame, layout: "none", children: /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(MapChildPositioner, { map: map9, anchorLatLng: wp ? { lat: wp.lat, lng: wp.lng } : void 0, frame: frame3, fps, children: /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(MapChildRender, { child }) }) }, i6);
   }) });
 }
 function MapChildPositioner({
@@ -280055,17 +280147,17 @@ function MapChildPositioner({
   children: children2
 }) {
   if (!anchorLatLng) {
-    return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(AbsoluteFill, { children: children2 });
+    return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(AbsoluteFill, { children: children2 });
   }
   const overlay = import_react136.default.useMemo(() => {
     if (!map9) return null;
     return latLngToScreen(map9, anchorLatLng.lat, anchorLatLng.lng);
   }, [map9, anchorLatLng?.lat, anchorLatLng?.lng, frame3]);
   if (!overlay) {
-    return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(AbsoluteFill, { style: { display: "none" }, children: children2 });
+    return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(AbsoluteFill, { style: { display: "none" }, children: children2 });
   }
   const box = map9 ? anchoredOverlaySize(map9) : 0;
-  return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)("div", { style: {
+  return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)("div", { style: {
     position: "absolute",
     left: overlay.x,
     top: overlay.y,
@@ -280163,26 +280255,26 @@ function MapLeaf({ stream: stream3 }) {
     throw Error("mapType:schematic currently supports only view:route");
   }
   if (stream3.mapType === "schematic" && view === "route") {
-    return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(Sequence, { durationInFrames: durFrames, from: Math.floor(fps * start4), layout: "none", children: /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(SchematicRouteMap, { stream: stream3 }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(Sequence, { durationInFrames: durFrames, from: Math.floor(fps * start4), layout: "none", children: /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(SchematicRouteMap, { stream: stream3 }) });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
     Sequence,
     {
       durationInFrames: durFrames,
       from: Math.floor(fps * start4),
       layout: "none",
-      children: /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
         APIProvider,
         {
           apiKey,
           language: mapLocale.language,
           region: mapLocale.region,
-          children: /* @__PURE__ */ (0, import_jsx_runtime96.jsxs)(MapRefContext.Provider, { value: { map: mapInstance, setMap: setMapInstance }, children: [
-            view === "overview" && /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(OverviewMap, { stream: stream3, onTilesLoaded: handleMapReady }),
-            view === "cinematic" && (use3d ? /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(CinematicMap3D, { stream: stream3, onReady: handleMapReady }) : /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(CinematicMap, { stream: stream3, onTilesLoaded: handleMapReady })),
-            view === "streetview" && /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(StreetViewLeaf, { stream: stream3, onPanoReady: handleMapReady }),
-            view === "route" && /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(RouteMap, { stream: stream3, onTilesLoaded: handleMapReady }),
-            /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(MapOverlays, { children: stream3.children ?? [], waypoints: stream3.waypoints })
+          children: /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)(MapRefContext.Provider, { value: { map: mapInstance, setMap: setMapInstance }, children: [
+            view === "overview" && /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(OverviewMap, { stream: stream3, onTilesLoaded: handleMapReady }),
+            view === "cinematic" && (use3d ? /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(CinematicMap3D, { stream: stream3, onReady: handleMapReady }) : /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(CinematicMap, { stream: stream3, onTilesLoaded: handleMapReady })),
+            view === "streetview" && /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(StreetViewLeaf, { stream: stream3, onPanoReady: handleMapReady }),
+            view === "route" && /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(RouteMap, { stream: stream3, onTilesLoaded: handleMapReady }),
+            /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(MapOverlays, { children: stream3.children ?? [], waypoints: stream3.waypoints })
           ] })
         }
       )
@@ -280205,7 +280297,7 @@ function OverviewMap({
   const zoom2 = resolveTween(frame3, fps, stream3.camera?.zoom, start4, end2, stream3.zoom ?? 10);
   const heading3 = resolveTween(frame3, fps, stream3.camera?.heading, start4, end2, 0);
   const tilt = resolveTween(frame3, fps, stream3.camera?.tilt, start4, end2, 0);
-  return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
     Map4,
     {
       mapId: String(stream3.id ?? "map-overview"),
@@ -280218,7 +280310,7 @@ function OverviewMap({
       zoomControl: false,
       onTilesLoaded,
       style: { width: "100%", height: "100%", position: "absolute" },
-      children: /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(MapBridge, {})
+      children: /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(MapBridge, {})
     }
   );
 }
@@ -280245,7 +280337,7 @@ function RouteMap({
     lng: resolveTween(frame3, fps, stream3.camera?.center?.lng, start4, end2, fallbackCenter.lng)
   };
   const zoom2 = resolveTween(frame3, fps, stream3.camera?.zoom, start4, end2, stream3.zoom ?? fitted?.zoom ?? 10);
-  return /* @__PURE__ */ (0, import_jsx_runtime96.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)(
     Map4,
     {
       mapId: String(stream3.id ?? "map-route"),
@@ -280257,8 +280349,8 @@ function RouteMap({
       onTilesLoaded,
       style: { width: "100%", height: "100%", position: "absolute" },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(MapBridge, {}),
-        /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(MapBridge, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
           RouteWithMarkerLegs,
           {
             waypoints,
@@ -280311,7 +280403,7 @@ function CinematicMap({
   }
   const tilt = resolveTween(frame3, fps, stream3.cinematic?.tilt, start4, end2, 45);
   const zoom2 = resolveTween(frame3, fps, stream3.camera?.zoom, start4, end2, stream3.zoom ?? 13);
-  return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
     Map4,
     {
       mapId: String(stream3.id ?? "map-cinematic"),
@@ -280324,7 +280416,7 @@ function CinematicMap({
       zoomControl: false,
       onTilesLoaded,
       style: { width: "100%", height: "100%", position: "absolute" },
-      children: /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
         RouteWithMarker,
         {
           waypoints,
@@ -280380,7 +280472,7 @@ function CinematicMap3D({
       el.remove();
     };
   }, [map3d, legPath, stream3.routeColor, stream3.routeWeight]);
-  return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
     Map3D,
     {
       ref: map3dRef,
@@ -280393,7 +280485,7 @@ function CinematicMap3D({
       onSteadyChange: onReady,
       onAnimationEnd: onReady,
       style: { width: "100%", height: "100%", position: "absolute" },
-      children: pos ? /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(Marker3D, { position: { lat: pos.lat, lng: pos.lng, altitude: 0 } }) : null
+      children: pos ? /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(Marker3D, { position: { lat: pos.lat, lng: pos.lng, altitude: 0 } }) : null
     }
   );
 }
@@ -280541,7 +280633,7 @@ function StreetViewLeaf({
       startWait();
     }
   }, [pano, frame3, fps, start4, end2, sv?.route, sv?.pov, sv?.zoom, svRadius, startWait]);
-  return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
     "div",
     {
       ref: containerRef,
@@ -280552,7 +280644,7 @@ function StreetViewLeaf({
 function WaypointMarkers({
   waypoints
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(import_jsx_runtime96.Fragment, { children: waypoints.map((wp, i6) => /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(AdvancedMarker, { position: wp, children: wp.media ? /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(import_jsx_runtime97.Fragment, { children: waypoints.map((wp, i6) => /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(AdvancedMarker, { position: wp, children: wp.media ? /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
     "div",
     {
       style: {
@@ -280566,7 +280658,7 @@ function WaypointMarkers({
         position: "relative",
         top: "-24px"
       },
-      children: /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
         "img",
         {
           src: wp.media,
@@ -280575,7 +280667,7 @@ function WaypointMarkers({
         }
       )
     }
-  ) : wp.label ? /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(
+  ) : wp.label ? /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
     "div",
     {
       style: {
@@ -280598,7 +280690,7 @@ function TravelingMarker({
   glyph
 }) {
   if (!position7) return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(AdvancedMarker, { position: position7, children: /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(Pin, { glyphText: glyph, scale: 4 }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(AdvancedMarker, { position: position7, children: /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(Pin, { glyphText: glyph, scale: 4 }) });
 }
 function RoutePolylines({
   legs,
@@ -280641,9 +280733,9 @@ function RouteWithMarker({
 }) {
   const leg = useRouteLeg(waypoints, travelMode);
   const position7 = useAnimatedPosition({ leg, actionDuration, waypoints });
-  return /* @__PURE__ */ (0, import_jsx_runtime96.jsxs)(import_jsx_runtime96.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(WaypointMarkers, { waypoints }),
-    /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(TravelingMarker, { position: position7, glyph: markerEmoji })
+  return /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)(import_jsx_runtime97.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(WaypointMarkers, { waypoints }),
+    /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(TravelingMarker, { position: position7, glyph: markerEmoji })
   ] });
 }
 function RouteWithMarkerLegs({
@@ -280664,10 +280756,10 @@ function RouteWithMarkerLegs({
   const stops = useRouteStops(children2, waypoints, legs);
   const position7 = useAnimatedPositionLegs({ legs, actionDuration, stops, timing: routeAnimation });
   const glyph = routeMarkerGlyph(markerEmoji, position7?.mode);
-  return /* @__PURE__ */ (0, import_jsx_runtime96.jsxs)(import_jsx_runtime96.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(RoutePolylines, { legs, routeColor, routeWeight }),
-    /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(WaypointMarkers, { waypoints }),
-    /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(TravelingMarker, { position: position7, glyph })
+  return /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)(import_jsx_runtime97.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(RoutePolylines, { legs, routeColor, routeWeight }),
+    /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(WaypointMarkers, { waypoints }),
+    /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(TravelingMarker, { position: position7, glyph })
   ] });
 }
 function useRouteStops(children2, waypoints, legs) {
@@ -280877,7 +280969,7 @@ function getCurrentStep(leg, currentInSecond) {
   }
   return { step: null, elapsedInSeconds: 0 };
 }
-var import_react136, import_jsx_runtime96, MapRefContext, PROJECTION_TILE, LeafRenderers, routeCache;
+var import_react136, import_jsx_runtime97, MapRefContext, PROJECTION_TILE, LeafRenderers, routeCache;
 var init_Map2 = __esm({
   "src/types/Map.tsx"() {
     "use strict";
@@ -280889,7 +280981,7 @@ var init_Map2 = __esm({
     init_map_viewport();
     init_route_legs();
     init_SchematicRouteMap();
-    import_jsx_runtime96 = __toESM(require_jsx_runtime(), 1);
+    import_jsx_runtime97 = __toESM(require_jsx_runtime(), 1);
     MapRefContext = import_react136.default.createContext({ map: null, setMap: () => {
     } });
     PROJECTION_TILE = 256;
@@ -281013,7 +281105,7 @@ function IncludeLeaf({ stream: stream3 }) {
   const renderExternalContent = React50.useCallback(() => {
     if (!externalData) return null;
     if (loadError) {
-      return /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)("div", { style: { color: "#ff4444", fontSize: 24, padding: 40 }, children: [
+      return /* @__PURE__ */ (0, import_jsx_runtime98.jsxs)("div", { style: { color: "#ff4444", fontSize: 24, padding: 40 }, children: [
         "\u26A0 Include load error: ",
         loadError
       ] });
@@ -281022,19 +281114,19 @@ function IncludeLeaf({ stream: stream3 }) {
       const vj = externalData;
       const vjFps = vj.meta.fps ?? parentFps;
       const dims = { width: parentWidth, height: parentHeight };
-      return /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)(AbsoluteFill, { style: { backgroundColor: "#0a0a0a", width: dims.width, height: dims.height }, children: [
-        vj.bgm && /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(Audio, { src: vj.bgm.src, volume: vj.bgm.baseVolume }),
+      return /* @__PURE__ */ (0, import_jsx_runtime98.jsxs)(AbsoluteFill, { style: { backgroundColor: "#0a0a0a", width: dims.width, height: dims.height }, children: [
+        vj.bgm && /* @__PURE__ */ (0, import_jsx_runtime98.jsx)(Audio, { src: vj.bgm.src, volume: vj.bgm.baseVolume }),
         vj.scenes.map((scene2) => {
           const startFrame = Math.round((scene2.start ?? 0) * vjFps);
           const durFrames2 = Math.round((scene2.duration ?? 1) * vjFps);
-          return /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)(
+          return /* @__PURE__ */ (0, import_jsx_runtime98.jsxs)(
             Sequence,
             {
               from: startFrame,
               durationInFrames: durFrames2,
               name: `${scene2.id}:${scene2.component}`,
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)(
+                /* @__PURE__ */ (0, import_jsx_runtime98.jsxs)(
                   AbsoluteFill,
                   {
                     style: {
@@ -281045,7 +281137,7 @@ function IncludeLeaf({ stream: stream3 }) {
                       padding: 60
                     },
                     children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
+                      /* @__PURE__ */ (0, import_jsx_runtime98.jsx)(
                         "div",
                         {
                           style: {
@@ -281059,7 +281151,7 @@ function IncludeLeaf({ stream: stream3 }) {
                           children: scene2.props?.headline ?? scene2.id
                         }
                       ),
-                      scene2.props?.subhead && /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
+                      scene2.props?.subhead && /* @__PURE__ */ (0, import_jsx_runtime98.jsx)(
                         "div",
                         {
                           style: {
@@ -281074,7 +281166,7 @@ function IncludeLeaf({ stream: stream3 }) {
                     ]
                   }
                 ),
-                scene2.voiceover?.audio && /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(Audio, { src: scene2.voiceover.audio, volume: 1 })
+                scene2.voiceover?.audio && /* @__PURE__ */ (0, import_jsx_runtime98.jsx)(Audio, { src: scene2.voiceover.audio, volume: 1 })
               ]
             },
             scene2.id
@@ -281089,7 +281181,7 @@ function IncludeLeaf({ stream: stream3 }) {
       height: streamTree.height ?? parentHeight,
       fps: streamTree.fps ?? parentFps
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime98.jsx)(
       "div",
       {
         style: {
@@ -281098,7 +281190,7 @@ function IncludeLeaf({ stream: stream3 }) {
           overflow: "hidden",
           position: "relative"
         },
-        children: /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(FolderLeaf, { stream: merged })
+        children: /* @__PURE__ */ (0, import_jsx_runtime98.jsx)(FolderLeaf, { stream: merged })
       }
     );
   }, [externalData, loadError, parentFps, parentWidth, parentHeight]);
@@ -281106,7 +281198,7 @@ function IncludeLeaf({ stream: stream3 }) {
   const durFrames = Math.max(1, Math.floor(parentFps * dur));
   let innerNode;
   if (!stream3.src && stream3.children?.length) {
-    innerNode = /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
+    innerNode = /* @__PURE__ */ (0, import_jsx_runtime98.jsx)(
       Container,
       {
         id: stream3.id,
@@ -281119,11 +281211,11 @@ function IncludeLeaf({ stream: stream3 }) {
           position: "relative"
         },
         className: `include ${toClassName(stream3.id ?? "")}`,
-        children: /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(FolderLeaf, { stream: stream3 })
+        children: /* @__PURE__ */ (0, import_jsx_runtime98.jsx)(FolderLeaf, { stream: stream3 })
       }
     );
   } else if (externalData || loadError) {
-    innerNode = /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
+    innerNode = /* @__PURE__ */ (0, import_jsx_runtime98.jsx)(
       "div",
       {
         style: {
@@ -281136,7 +281228,7 @@ function IncludeLeaf({ stream: stream3 }) {
       }
     );
   } else {
-    innerNode = /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)(
+    innerNode = /* @__PURE__ */ (0, import_jsx_runtime98.jsxs)(
       "div",
       {
         style: {
@@ -281156,7 +281248,7 @@ function IncludeLeaf({ stream: stream3 }) {
       }
     );
   }
-  const sequence = /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
+  const sequence = /* @__PURE__ */ (0, import_jsx_runtime98.jsx)(
     Sequence,
     {
       durationInFrames: durFrames,
@@ -281167,13 +281259,13 @@ function IncludeLeaf({ stream: stream3 }) {
     }
   );
   const needsNestedContext = subRegistry !== null && subRegistry !== parentCompose.components;
-  const inner3 = /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(AudioContext2.Provider, { value: audioCtx, children: sequence });
+  const inner3 = /* @__PURE__ */ (0, import_jsx_runtime98.jsx)(AudioContext2.Provider, { value: audioCtx, children: sequence });
   if (needsNestedContext && subRegistryLoaded) {
-    return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(ComposeContext.Provider, { value: mergedCompose, children: inner3 });
+    return /* @__PURE__ */ (0, import_jsx_runtime98.jsx)(ComposeContext.Provider, { value: mergedCompose, children: inner3 });
   }
   return inner3;
 }
-var React50, import_jsx_runtime97;
+var React50, import_jsx_runtime98;
 var init_Include = __esm({
   "src/types/Include.tsx"() {
     "use strict";
@@ -281182,7 +281274,7 @@ var init_Include = __esm({
     init_context();
     init_utils2();
     init_Folder();
-    import_jsx_runtime97 = __toESM(require_jsx_runtime(), 1);
+    import_jsx_runtime98 = __toESM(require_jsx_runtime(), 1);
   }
 });
 
@@ -281215,18 +281307,18 @@ function SceneLeaf({ stream: stream3 }) {
     () => ({ id: stream3.id, parent: parentAudio }),
     [stream3.id, parentAudio]
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime98.jsx)(AudioContext2.Provider, { value: audioCtx, children: /* @__PURE__ */ (0, import_jsx_runtime98.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime99.jsx)(AudioContext2.Provider, { value: audioCtx, children: /* @__PURE__ */ (0, import_jsx_runtime99.jsx)(
     Container,
     {
       id: stream3.id,
       type: "scene",
       style: cssJS(stream3.style),
       className: `scene ${toClassName(stream3.name ?? "")}`,
-      children: /* @__PURE__ */ (0, import_jsx_runtime98.jsx)(Folder, { name: remotionFolderName(stream3.name, stream3.id), children: /* @__PURE__ */ (0, import_jsx_runtime98.jsx)(FolderLeaf, { stream: stream3 }) })
+      children: /* @__PURE__ */ (0, import_jsx_runtime99.jsx)(Folder, { name: remotionFolderName(stream3.name, stream3.id), children: /* @__PURE__ */ (0, import_jsx_runtime99.jsx)(FolderLeaf, { stream: stream3 }) })
     }
   ) });
 }
-var React51, import_jsx_runtime98;
+var React51, import_jsx_runtime99;
 var init_Scene = __esm({
   "src/types/Scene.tsx"() {
     "use strict";
@@ -281236,7 +281328,7 @@ var init_Scene = __esm({
     init_utils2();
     init_Folder();
     init_remotion_folder_name();
-    import_jsx_runtime98 = __toESM(require_jsx_runtime(), 1);
+    import_jsx_runtime99 = __toESM(require_jsx_runtime(), 1);
   }
 });
 
@@ -281280,7 +281372,7 @@ function FolderLeaf({ stream: stream3 }) {
     const presentation = TransitionPresets[transition2]?.(
       transition2 === "clockWipe" ? { width: width3, height: height2 } : void 0
     );
-    return /* @__PURE__ */ (0, import_jsx_runtime99.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime100.jsx)(
       TransitionSeries.Transition,
       {
         presentation,
@@ -281293,14 +281385,14 @@ function FolderLeaf({ stream: stream3 }) {
     const durFrames = Math.max(1, Math.floor(dur * fps));
     const SequenceWrap = TypedSeries.Sequence ?? Sequence;
     const isLeaf = child.type !== "folder" && child.type !== "root" && child.type !== "effect";
-    const childContent = isLeaf ? React54.createElement(Leaves[child.type] ?? (() => null), { stream: child }) : child.type === "effect" ? /* @__PURE__ */ (0, import_jsx_runtime99.jsx)(EffectWrapper, { stream: child, children: /* @__PURE__ */ (0, import_jsx_runtime99.jsx)(FolderLeaf, { stream: child }) }) : React54.createElement(FolderLeaf, { stream: child });
-    return /* @__PURE__ */ (0, import_jsx_runtime99.jsx)(
+    const childContent = isLeaf ? React54.createElement(Leaves[child.type] ?? (() => null), { stream: child }) : child.type === "effect" ? /* @__PURE__ */ (0, import_jsx_runtime100.jsx)(EffectWrapper, { stream: child, children: /* @__PURE__ */ (0, import_jsx_runtime100.jsx)(FolderLeaf, { stream: child }) }) : React54.createElement(FolderLeaf, { stream: child });
+    return /* @__PURE__ */ (0, import_jsx_runtime100.jsx)(
       SequenceWrap,
       {
         durationInFrames: durFrames,
         layout: "absolute-fill",
         premountFor: isSeries && !allAudio ? fps : void 0,
-        children: /* @__PURE__ */ (0, import_jsx_runtime99.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime100.jsx)(
           Container,
           {
             id: child.id,
@@ -281314,12 +281406,12 @@ function FolderLeaf({ stream: stream3 }) {
       child.id
     );
   }).filter(Boolean);
-  const bgContent = bgChildren.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime99.jsx)("div", { style: { position: "absolute", inset: 0, pointerEvents: "none" }, children: bgChildren.map((child) => {
+  const bgContent = bgChildren.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime100.jsx)("div", { style: { position: "absolute", inset: 0, pointerEvents: "none" }, children: bgChildren.map((child) => {
     const dur = child.durationInSeconds ?? 0;
     const durFrames = Math.max(1, Math.floor(dur * fps));
     const isLeaf = child.type !== "folder" && child.type !== "root" && child.type !== "effect";
-    const childContent = isLeaf ? React54.createElement(Leaves[child.type] ?? (() => null), { stream: child }) : child.type === "effect" ? /* @__PURE__ */ (0, import_jsx_runtime99.jsx)(EffectWrapper, { stream: child, children: /* @__PURE__ */ (0, import_jsx_runtime99.jsx)(FolderLeaf, { stream: child }) }) : React54.createElement(FolderLeaf, { stream: child });
-    const wrapped = /* @__PURE__ */ (0, import_jsx_runtime99.jsx)(
+    const childContent = isLeaf ? React54.createElement(Leaves[child.type] ?? (() => null), { stream: child }) : child.type === "effect" ? /* @__PURE__ */ (0, import_jsx_runtime100.jsx)(EffectWrapper, { stream: child, children: /* @__PURE__ */ (0, import_jsx_runtime100.jsx)(FolderLeaf, { stream: child }) }) : React54.createElement(FolderLeaf, { stream: child });
+    const wrapped = /* @__PURE__ */ (0, import_jsx_runtime100.jsx)(
       Container,
       {
         id: child.id,
@@ -281330,7 +281422,7 @@ function FolderLeaf({ stream: stream3 }) {
       }
     );
     const times = Math.max(1, Math.ceil(stream3.durationInSeconds * fps / durFrames));
-    return /* @__PURE__ */ (0, import_jsx_runtime99.jsx)(Loop, { durationInFrames: durFrames, times, showInTimeline: false, children: wrapped }, child.id);
+    return /* @__PURE__ */ (0, import_jsx_runtime100.jsx)(Loop, { durationInFrames: durFrames, times, showInTimeline: false, children: wrapped }, child.id);
   }) });
   if (isSeries && transEl) {
     for (let i6 = 1; i6 < sequences.length; i6 += 2) {
@@ -281344,7 +281436,7 @@ function FolderLeaf({ stream: stream3 }) {
   if (visibleChildren.length === 0 || stream3.visible === false) return null;
   const containerStyle3 = cssJS(stream3.style);
   const orientation = isRoot ? width3 > height2 ? "landscape" : "portrait" : "";
-  return /* @__PURE__ */ (0, import_jsx_runtime99.jsx)(AudioContext2.Provider, { value: audioCtx, children: /* @__PURE__ */ (0, import_jsx_runtime99.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime100.jsx)(AudioContext2.Provider, { value: audioCtx, children: /* @__PURE__ */ (0, import_jsx_runtime100.jsxs)(
     Container,
     {
       id: stream3.id,
@@ -281353,12 +281445,12 @@ function FolderLeaf({ stream: stream3 }) {
       className: `${orientation} ${stream3.type}`.trim(),
       children: [
         bgContent,
-        isSeries ? /* @__PURE__ */ (0, import_jsx_runtime99.jsx)(TypedSeries, { children: sequences }) : sequences
+        isSeries ? /* @__PURE__ */ (0, import_jsx_runtime100.jsx)(TypedSeries, { children: sequences }) : sequences
       ]
     }
   ) });
 }
-var React54, import_jsx_runtime99, Leaves, TransitionPresets, NotSeries;
+var React54, import_jsx_runtime100, Leaves, TransitionPresets, NotSeries;
 var init_Folder = __esm({
   "src/types/Folder.tsx"() {
     "use strict";
@@ -281382,7 +281474,7 @@ var init_Folder = __esm({
     init_Include();
     init_Scene();
     init_Effect();
-    import_jsx_runtime99 = __toESM(require_jsx_runtime(), 1);
+    import_jsx_runtime100 = __toESM(require_jsx_runtime(), 1);
     Leaves = {
       video: VideoLeaf,
       audio: AudioLeaf,
@@ -281401,8 +281493,8 @@ var init_Folder = __esm({
       flip,
       clockWipe
     };
-    NotSeries = ({ children: children2 }) => /* @__PURE__ */ (0, import_jsx_runtime99.jsx)(import_jsx_runtime99.Fragment, { children: children2 });
-    NotSeries.Sequence = ({ children: children2 }) => /* @__PURE__ */ (0, import_jsx_runtime99.jsx)(import_jsx_runtime99.Fragment, { children: children2 });
+    NotSeries = ({ children: children2 }) => /* @__PURE__ */ (0, import_jsx_runtime100.jsx)(import_jsx_runtime100.Fragment, { children: children2 });
+    NotSeries.Sequence = ({ children: children2 }) => /* @__PURE__ */ (0, import_jsx_runtime100.jsx)(import_jsx_runtime100.Fragment, { children: children2 });
   }
 });
 
@@ -287034,11 +287126,11 @@ function addChildren(props, children2) {
     }
   }
 }
-function productionCreate(_3, jsx91, jsxs31) {
+function productionCreate(_3, jsx94, jsxs33) {
   return create5;
   function create5(_4, type3, props, key) {
     const isStaticChildren = Array.isArray(props.children);
-    const fn3 = isStaticChildren ? jsxs31 : jsx91;
+    const fn3 = isStaticChildren ? jsxs33 : jsx94;
     return key ? fn3(type3, props, key) : fn3(type3, props);
   }
 }
@@ -292788,7 +292880,7 @@ var serializer = (strict, json4, $4, _3) => {
     $4.set(value2, index2);
     return index2;
   };
-  const pair = (value2) => {
+  const pair2 = (value2) => {
     if ($4.has(value2))
       return $4.get(value2);
     let [TYPE2, type3] = typeOf(value2);
@@ -292824,7 +292916,7 @@ var serializer = (strict, json4, $4, _3) => {
         const arr = [];
         const index2 = as([TYPE2, arr], value2);
         for (const entry of value2)
-          arr.push(pair(entry));
+          arr.push(pair2(entry));
         return index2;
       }
       case OBJECT: {
@@ -292839,12 +292931,12 @@ var serializer = (strict, json4, $4, _3) => {
           }
         }
         if (json4 && "toJSON" in value2)
-          return pair(value2.toJSON());
+          return pair2(value2.toJSON());
         const entries2 = [];
         const index2 = as([TYPE2, entries2], value2);
         for (const key of keys(value2)) {
           if (strict || !shouldSkip(typeOf(value2[key])))
-            entries2.push([pair(key), pair(value2[key])]);
+            entries2.push([pair2(key), pair2(value2[key])]);
         }
         return index2;
       }
@@ -292859,7 +292951,7 @@ var serializer = (strict, json4, $4, _3) => {
         const index2 = as([TYPE2, entries2], value2);
         for (const [key, entry] of value2) {
           if (strict || !(shouldSkip(typeOf(key)) || shouldSkip(typeOf(entry))))
-            entries2.push([pair(key), pair(entry)]);
+            entries2.push([pair2(key), pair2(entry)]);
         }
         return index2;
       }
@@ -292868,7 +292960,7 @@ var serializer = (strict, json4, $4, _3) => {
         const index2 = as([TYPE2, entries2], value2);
         for (const entry of value2) {
           if (strict || !shouldSkip(typeOf(entry)))
-            entries2.push(pair(entry));
+            entries2.push(pair2(entry));
         }
         return index2;
       }
@@ -292876,7 +292968,7 @@ var serializer = (strict, json4, $4, _3) => {
     const { message } = value2;
     return as([TYPE2, { name: type3, message }], value2);
   };
-  return pair;
+  return pair2;
 };
 var serialize = (value2, { json: json4, lossy } = {}) => {
   const _3 = [];
@@ -300507,7 +300599,7 @@ var P3 = function(t4) {
 
 // src/types/Subtitle.tsx
 init_utils2();
-var import_jsx_runtime100 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime101 = __toESM(require_jsx_runtime(), 1);
 var { SubtitleSequence: _SubtitleSeq, ...CaptionComponents } = index_esm_exports;
 function resolveSubtitleSrc(src) {
   if (src.startsWith("http://") || src.startsWith("https://") || src.startsWith("data:") || src.startsWith("/")) {
@@ -300540,7 +300632,7 @@ function resolveCaption(type3) {
   return CaptionComponents[key] ?? CaptionComponents.Caption;
 }
 function supportHtml(text10) {
-  const el = { .../* @__PURE__ */ (0, import_jsx_runtime100.jsx)("span", { dangerouslySetInnerHTML: { __html: text10 } }) };
+  const el = { .../* @__PURE__ */ (0, import_jsx_runtime101.jsx)("span", { dangerouslySetInnerHTML: { __html: text10 } }) };
   Object.assign(el, {
     length: text10.length,
     slice(start4, end2) {
@@ -300564,7 +300656,7 @@ function supportHtml(text10) {
           counter++;
         }
       }
-      return /* @__PURE__ */ (0, import_jsx_runtime100.jsx)("span", { dangerouslySetInnerHTML: { __html: chars.join("") } });
+      return /* @__PURE__ */ (0, import_jsx_runtime101.jsx)("span", { dangerouslySetInnerHTML: { __html: chars.join("") } });
     },
     split(separator, limit2) {
       const stripped = text10.replace(/<.*?>/g, "");
@@ -300617,7 +300709,7 @@ function CueFrame({
     }),
     [subtitle.fontSize, subtitle.fontFamily, subtitle.fontStyle]
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime100.jsx)(Sequence, { layout: "none", durationInFrames, from: from2, children: /* @__PURE__ */ (0, import_jsx_runtime100.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(Sequence, { layout: "none", durationInFrames, from: from2, children: /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(
     GroupedCueInner,
     {
       group: group2,
@@ -300643,7 +300735,7 @@ function GroupedCueInner({
     }
   }
   const captionText = React55.useMemo(() => supportHtml(activeCue.text), [activeCue.text]);
-  return /* @__PURE__ */ (0, import_jsx_runtime100.jsx)(CaptionComponent, { text: captionText, style: textStyle });
+  return /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(CaptionComponent, { text: captionText, style: textStyle });
 }
 function SubtitleOverlay({ subtitle }) {
   const { fps } = useVideoConfig();
@@ -300692,7 +300784,7 @@ function SubtitleOverlay({ subtitle }) {
   const cueGroups = React55.useMemo(() => cues ? groupConsecutiveCues(cues) : [], [cues]);
   if (!cues) return null;
   const boxCss = subtitle.style ? cssJS(subtitle.style) : {};
-  return /* @__PURE__ */ (0, import_jsx_runtime100.jsx)("div", { className: `${subtitle.type || "default"} subtitle-overlay`, style: { ...DEFAULT_BOX_STYLE, ...boxCss }, children: cueGroups.map((group2, gi) => /* @__PURE__ */ (0, import_jsx_runtime100.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime101.jsx)("div", { className: `${subtitle.type || "default"} subtitle-overlay`, style: { ...DEFAULT_BOX_STYLE, ...boxCss }, children: cueGroups.map((group2, gi) => /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(
     CueFrame,
     {
       cue: group2[0],
@@ -300885,7 +300977,7 @@ __export(external_exports, {
   null: () => _null4,
   nullable: () => nullable,
   nullish: () => nullish2,
-  number: () => number9,
+  number: () => number10,
   object: () => object3,
   optional: () => optional2,
   overwrite: () => _overwrite,
@@ -300900,7 +300992,7 @@ __export(external_exports, {
   promise: () => promise4,
   property: () => _property,
   readonly: () => readonly,
-  record: () => record,
+  record: () => record2,
   refine: () => refine,
   regex: () => _regex,
   regexes: () => regexes_exports,
@@ -301665,9 +301757,9 @@ function stringifyPrimitive(value2) {
     return `"${value2}"`;
   return `${value2}`;
 }
-function optionalKeys(shape) {
-  return Object.keys(shape).filter((k5) => {
-    return shape[k5]._zod.optin === "optional" && shape[k5]._zod.optout === "optional";
+function optionalKeys(shape2) {
+  return Object.keys(shape2).filter((k5) => {
+    return shape2[k5]._zod.optin === "optional" && shape2[k5]._zod.optout === "optional";
   });
 }
 var NUMBER_FORMAT_RANGES = {
@@ -301731,15 +301823,15 @@ function omit(schema2, mask) {
   });
   return clone9(schema2, def);
 }
-function extend7(schema2, shape) {
-  if (!isPlainObject4(shape)) {
+function extend7(schema2, shape2) {
+  if (!isPlainObject4(shape2)) {
     throw new Error("Invalid input to extend: expected a plain object");
   }
   const checks2 = schema2._zod.def.checks;
   const hasChecks = checks2 && checks2.length > 0;
   if (hasChecks) {
     const existingShape = schema2._zod.def.shape;
-    for (const key in shape) {
+    for (const key in shape2) {
       if (Object.getOwnPropertyDescriptor(existingShape, key) !== void 0) {
         throw new Error("Cannot overwrite keys on object schemas containing refinements. Use `.safeExtend()` instead.");
       }
@@ -301747,20 +301839,20 @@ function extend7(schema2, shape) {
   }
   const def = mergeDefs(schema2._zod.def, {
     get shape() {
-      const _shape = { ...schema2._zod.def.shape, ...shape };
+      const _shape = { ...schema2._zod.def.shape, ...shape2 };
       assignProp(this, "shape", _shape);
       return _shape;
     }
   });
   return clone9(schema2, def);
 }
-function safeExtend(schema2, shape) {
-  if (!isPlainObject4(shape)) {
+function safeExtend(schema2, shape2) {
+  if (!isPlainObject4(shape2)) {
     throw new Error("Invalid input to safeExtend: expected a plain object");
   }
   const def = mergeDefs(schema2._zod.def, {
     get shape() {
-      const _shape = { ...schema2._zod.def.shape, ...shape };
+      const _shape = { ...schema2._zod.def.shape, ...shape2 };
       assignProp(this, "shape", _shape);
       return _shape;
     }
@@ -301792,7 +301884,7 @@ function partial(Class2, schema2, mask) {
   const def = mergeDefs(schema2._zod.def, {
     get shape() {
       const oldShape = schema2._zod.def.shape;
-      const shape = { ...oldShape };
+      const shape2 = { ...oldShape };
       if (mask) {
         for (const key in mask) {
           if (!(key in oldShape)) {
@@ -301800,21 +301892,21 @@ function partial(Class2, schema2, mask) {
           }
           if (!mask[key])
             continue;
-          shape[key] = Class2 ? new Class2({
+          shape2[key] = Class2 ? new Class2({
             type: "optional",
             innerType: oldShape[key]
           }) : oldShape[key];
         }
       } else {
         for (const key in oldShape) {
-          shape[key] = Class2 ? new Class2({
+          shape2[key] = Class2 ? new Class2({
             type: "optional",
             innerType: oldShape[key]
           }) : oldShape[key];
         }
       }
-      assignProp(this, "shape", shape);
-      return shape;
+      assignProp(this, "shape", shape2);
+      return shape2;
     },
     checks: []
   });
@@ -301824,29 +301916,29 @@ function required2(Class2, schema2, mask) {
   const def = mergeDefs(schema2._zod.def, {
     get shape() {
       const oldShape = schema2._zod.def.shape;
-      const shape = { ...oldShape };
+      const shape2 = { ...oldShape };
       if (mask) {
         for (const key in mask) {
-          if (!(key in shape)) {
+          if (!(key in shape2)) {
             throw new Error(`Unrecognized key: "${key}"`);
           }
           if (!mask[key])
             continue;
-          shape[key] = new Class2({
+          shape2[key] = new Class2({
             type: "nonoptional",
             innerType: oldShape[key]
           });
         }
       } else {
         for (const key in oldShape) {
-          shape[key] = new Class2({
+          shape2[key] = new Class2({
             type: "nonoptional",
             innerType: oldShape[key]
           });
         }
       }
-      assignProp(this, "shape", shape);
-      return shape;
+      assignProp(this, "shape", shape2);
+      return shape2;
     }
   });
   return clone9(schema2, def);
@@ -302241,7 +302333,7 @@ __export(regexes_exports, {
   md5_hex: () => md5_hex,
   nanoid: () => nanoid,
   null: () => _null2,
-  number: () => number8,
+  number: () => number9,
   rfc5322Email: () => rfc5322Email,
   sha1_base64: () => sha1_base64,
   sha1_base64url: () => sha1_base64url,
@@ -302333,7 +302425,7 @@ var string5 = (params) => {
 };
 var bigint = /^-?\d+n?$/;
 var integer4 = /^-?\d+$/;
-var number8 = /^-?\d+(?:\.\d+)?$/;
+var number9 = /^-?\d+(?:\.\d+)?$/;
 var boolean2 = /^(?:true|false)$/i;
 var _null2 = /^null$/i;
 var _undefined = /^undefined$/i;
@@ -303375,7 +303467,7 @@ var $ZodCustomStringFormat = /* @__PURE__ */ $constructor("$ZodCustomStringForma
 });
 var $ZodNumber = /* @__PURE__ */ $constructor("$ZodNumber", (inst, def) => {
   $ZodType.init(inst, def);
-  inst._zod.pattern = inst._zod.bag.pattern ?? number8;
+  inst._zod.pattern = inst._zod.bag.pattern ?? number9;
   inst._zod.parse = (payload, _ctx) => {
     if (def.coerce)
       try {
@@ -303677,10 +303769,10 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
   }
   const _normalized = cached(() => normalizeDef(def));
   defineLazy(inst._zod, "propValues", () => {
-    const shape = def.shape;
+    const shape2 = def.shape;
     const propValues = {};
-    for (const key in shape) {
-      const field = shape[key]._zod;
+    for (const key in shape2) {
+      const field = shape2[key]._zod;
       if (field.values) {
         propValues[key] ?? (propValues[key] = /* @__PURE__ */ new Set());
         for (const v6 of field.values)
@@ -303706,9 +303798,9 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
     }
     payload.value = {};
     const proms = [];
-    const shape = value2.shape;
+    const shape2 = value2.shape;
     for (const key of value2.keys) {
-      const el = shape[key];
+      const el = shape2[key];
       const isOptionalOut = el._zod.optout === "optional";
       const r3 = el._zod.run({ value: input[key], issues: [] }, ctx);
       if (r3 instanceof Promise) {
@@ -303727,7 +303819,7 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
   $ZodObject.init(inst, def);
   const superParse = inst._zod.parse;
   const _normalized = cached(() => normalizeDef(def));
-  const generateFastpass = (shape) => {
+  const generateFastpass = (shape2) => {
     const doc = new Doc(["shape", "payload", "ctx"]);
     const normalized = _normalized.value;
     const parseStr = (key) => {
@@ -303744,7 +303836,7 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     for (const key of normalized.keys) {
       const id39 = ids[key];
       const k5 = esc(key);
-      const schema2 = shape[key];
+      const schema2 = shape2[key];
       const isOptionalOut = schema2?._zod?.optout === "optional";
       doc.write(`const ${id39} = ${parseStr(key)};`);
       if (isOptionalOut) {
@@ -303790,7 +303882,7 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     doc.write(`payload.value = newResult;`);
     doc.write(`return payload;`);
     const fn3 = doc.compile();
-    return (payload, ctx) => fn3(shape, payload, ctx);
+    return (payload, ctx) => fn3(shape2, payload, ctx);
   };
   let fastpass;
   const isObject5 = isObject4;
@@ -304241,7 +304333,7 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
         if (keyResult instanceof Promise) {
           throw new Error("Async schemas not supported in object keys currently");
         }
-        const checkNumericKey = typeof key === "string" && number8.test(key) && keyResult.issues.length;
+        const checkNumericKey = typeof key === "string" && number9.test(key) && keyResult.issues.length;
         if (checkNumericKey) {
           const retryResult = def.keyType._zod.run({ value: Number(key), issues: [] }, ctx);
           if (retryResult instanceof Promise) {
@@ -305300,8 +305392,8 @@ var error6 = () => {
         const sizing = getSizing(issue2.origin);
         if (sizing) {
           const maxValue = Number(issue2.maximum);
-          const unit2 = getBelarusianPlural(maxValue, sizing.unit.one, sizing.unit.few, sizing.unit.many);
-          return `\u0417\u0430\u043D\u0430\u0434\u0442\u0430 \u0432\u044F\u043B\u0456\u043A\u0456: \u0447\u0430\u043A\u0430\u043B\u0430\u0441\u044F, \u0448\u0442\u043E ${issue2.origin ?? "\u0437\u043D\u0430\u0447\u044D\u043D\u043D\u0435"} \u043F\u0430\u0432\u0456\u043D\u043D\u0430 ${sizing.verb} ${adj}${issue2.maximum.toString()} ${unit2}`;
+          const unit3 = getBelarusianPlural(maxValue, sizing.unit.one, sizing.unit.few, sizing.unit.many);
+          return `\u0417\u0430\u043D\u0430\u0434\u0442\u0430 \u0432\u044F\u043B\u0456\u043A\u0456: \u0447\u0430\u043A\u0430\u043B\u0430\u0441\u044F, \u0448\u0442\u043E ${issue2.origin ?? "\u0437\u043D\u0430\u0447\u044D\u043D\u043D\u0435"} \u043F\u0430\u0432\u0456\u043D\u043D\u0430 ${sizing.verb} ${adj}${issue2.maximum.toString()} ${unit3}`;
         }
         return `\u0417\u0430\u043D\u0430\u0434\u0442\u0430 \u0432\u044F\u043B\u0456\u043A\u0456: \u0447\u0430\u043A\u0430\u043B\u0430\u0441\u044F, \u0448\u0442\u043E ${issue2.origin ?? "\u0437\u043D\u0430\u0447\u044D\u043D\u043D\u0435"} \u043F\u0430\u0432\u0456\u043D\u043D\u0430 \u0431\u044B\u0446\u044C ${adj}${issue2.maximum.toString()}`;
       }
@@ -305310,8 +305402,8 @@ var error6 = () => {
         const sizing = getSizing(issue2.origin);
         if (sizing) {
           const minValue = Number(issue2.minimum);
-          const unit2 = getBelarusianPlural(minValue, sizing.unit.one, sizing.unit.few, sizing.unit.many);
-          return `\u0417\u0430\u043D\u0430\u0434\u0442\u0430 \u043C\u0430\u043B\u044B: \u0447\u0430\u043A\u0430\u043B\u0430\u0441\u044F, \u0448\u0442\u043E ${issue2.origin} \u043F\u0430\u0432\u0456\u043D\u043D\u0430 ${sizing.verb} ${adj}${issue2.minimum.toString()} ${unit2}`;
+          const unit3 = getBelarusianPlural(minValue, sizing.unit.one, sizing.unit.few, sizing.unit.many);
+          return `\u0417\u0430\u043D\u0430\u0434\u0442\u0430 \u043C\u0430\u043B\u044B: \u0447\u0430\u043A\u0430\u043B\u0430\u0441\u044F, \u0448\u0442\u043E ${issue2.origin} \u043F\u0430\u0432\u0456\u043D\u043D\u0430 ${sizing.verb} ${adj}${issue2.minimum.toString()} ${unit3}`;
         }
         return `\u0417\u0430\u043D\u0430\u0434\u0442\u0430 \u043C\u0430\u043B\u044B: \u0447\u0430\u043A\u0430\u043B\u0430\u0441\u044F, \u0448\u0442\u043E ${issue2.origin} \u043F\u0430\u0432\u0456\u043D\u043D\u0430 \u0431\u044B\u0446\u044C ${adj}${issue2.minimum.toString()}`;
       }
@@ -307116,8 +307208,8 @@ var error21 = () => {
         const sizing = getSizing(issue2.origin);
         if (sizing) {
           const maxValue = Number(issue2.maximum);
-          const unit2 = getArmenianPlural(maxValue, sizing.unit.one, sizing.unit.many);
-          return `\u0549\u0561\u0583\u0561\u0566\u0561\u0576\u0581 \u0574\u0565\u056E \u0561\u0580\u056A\u0565\u0584\u2024 \u057D\u057A\u0561\u057D\u057E\u0578\u0582\u0574 \u0567, \u0578\u0580 ${withDefiniteArticle(issue2.origin ?? "\u0561\u0580\u056A\u0565\u0584")} \u056F\u0578\u0582\u0576\u0565\u0576\u0561 ${adj}${issue2.maximum.toString()} ${unit2}`;
+          const unit3 = getArmenianPlural(maxValue, sizing.unit.one, sizing.unit.many);
+          return `\u0549\u0561\u0583\u0561\u0566\u0561\u0576\u0581 \u0574\u0565\u056E \u0561\u0580\u056A\u0565\u0584\u2024 \u057D\u057A\u0561\u057D\u057E\u0578\u0582\u0574 \u0567, \u0578\u0580 ${withDefiniteArticle(issue2.origin ?? "\u0561\u0580\u056A\u0565\u0584")} \u056F\u0578\u0582\u0576\u0565\u0576\u0561 ${adj}${issue2.maximum.toString()} ${unit3}`;
         }
         return `\u0549\u0561\u0583\u0561\u0566\u0561\u0576\u0581 \u0574\u0565\u056E \u0561\u0580\u056A\u0565\u0584\u2024 \u057D\u057A\u0561\u057D\u057E\u0578\u0582\u0574 \u0567, \u0578\u0580 ${withDefiniteArticle(issue2.origin ?? "\u0561\u0580\u056A\u0565\u0584")} \u056C\u056B\u0576\u056B ${adj}${issue2.maximum.toString()}`;
       }
@@ -307126,8 +307218,8 @@ var error21 = () => {
         const sizing = getSizing(issue2.origin);
         if (sizing) {
           const minValue = Number(issue2.minimum);
-          const unit2 = getArmenianPlural(minValue, sizing.unit.one, sizing.unit.many);
-          return `\u0549\u0561\u0583\u0561\u0566\u0561\u0576\u0581 \u0583\u0578\u0584\u0580 \u0561\u0580\u056A\u0565\u0584\u2024 \u057D\u057A\u0561\u057D\u057E\u0578\u0582\u0574 \u0567, \u0578\u0580 ${withDefiniteArticle(issue2.origin)} \u056F\u0578\u0582\u0576\u0565\u0576\u0561 ${adj}${issue2.minimum.toString()} ${unit2}`;
+          const unit3 = getArmenianPlural(minValue, sizing.unit.one, sizing.unit.many);
+          return `\u0549\u0561\u0583\u0561\u0566\u0561\u0576\u0581 \u0583\u0578\u0584\u0580 \u0561\u0580\u056A\u0565\u0584\u2024 \u057D\u057A\u0561\u057D\u057E\u0578\u0582\u0574 \u0567, \u0578\u0580 ${withDefiniteArticle(issue2.origin)} \u056F\u0578\u0582\u0576\u0565\u0576\u0561 ${adj}${issue2.minimum.toString()} ${unit3}`;
         }
         return `\u0549\u0561\u0583\u0561\u0566\u0561\u0576\u0581 \u0583\u0578\u0584\u0580 \u0561\u0580\u056A\u0565\u0584\u2024 \u057D\u057A\u0561\u057D\u057E\u0578\u0582\u0574 \u0567, \u0578\u0580 ${withDefiniteArticle(issue2.origin)} \u056C\u056B\u0576\u056B ${adj}${issue2.minimum.toString()}`;
       }
@@ -307890,18 +307982,18 @@ var error28 = () => {
         const adj = issue2.inclusive ? "\uC774\uD558" : "\uBBF8\uB9CC";
         const suffix = adj === "\uBBF8\uB9CC" ? "\uC774\uC5B4\uC57C \uD569\uB2C8\uB2E4" : "\uC5EC\uC57C \uD569\uB2C8\uB2E4";
         const sizing = getSizing(issue2.origin);
-        const unit2 = sizing?.unit ?? "\uC694\uC18C";
+        const unit3 = sizing?.unit ?? "\uC694\uC18C";
         if (sizing)
-          return `${issue2.origin ?? "\uAC12"}\uC774 \uB108\uBB34 \uD07D\uB2C8\uB2E4: ${issue2.maximum.toString()}${unit2} ${adj}${suffix}`;
+          return `${issue2.origin ?? "\uAC12"}\uC774 \uB108\uBB34 \uD07D\uB2C8\uB2E4: ${issue2.maximum.toString()}${unit3} ${adj}${suffix}`;
         return `${issue2.origin ?? "\uAC12"}\uC774 \uB108\uBB34 \uD07D\uB2C8\uB2E4: ${issue2.maximum.toString()} ${adj}${suffix}`;
       }
       case "too_small": {
         const adj = issue2.inclusive ? "\uC774\uC0C1" : "\uCD08\uACFC";
         const suffix = adj === "\uC774\uC0C1" ? "\uC774\uC5B4\uC57C \uD569\uB2C8\uB2E4" : "\uC5EC\uC57C \uD569\uB2C8\uB2E4";
         const sizing = getSizing(issue2.origin);
-        const unit2 = sizing?.unit ?? "\uC694\uC18C";
+        const unit3 = sizing?.unit ?? "\uC694\uC18C";
         if (sizing) {
-          return `${issue2.origin ?? "\uAC12"}\uC774 \uB108\uBB34 \uC791\uC2B5\uB2C8\uB2E4: ${issue2.minimum.toString()}${unit2} ${adj}${suffix}`;
+          return `${issue2.origin ?? "\uAC12"}\uC774 \uB108\uBB34 \uC791\uC2B5\uB2C8\uB2E4: ${issue2.minimum.toString()}${unit3} ${adj}${suffix}`;
         }
         return `${issue2.origin ?? "\uAC12"}\uC774 \uB108\uBB34 \uC791\uC2B5\uB2C8\uB2E4: ${issue2.minimum.toString()} ${adj}${suffix}`;
       }
@@ -307943,8 +308035,8 @@ function ko_default() {
 var capitalizeFirstCharacter = (text10) => {
   return text10.charAt(0).toUpperCase() + text10.slice(1);
 };
-function getUnitTypeFromNumber(number11) {
-  const abs4 = Math.abs(number11);
+function getUnitTypeFromNumber(number12) {
+  const abs4 = Math.abs(number12);
   const last4 = abs4 % 10;
   const last22 = abs4 % 100;
   if (last22 >= 11 && last22 <= 19 || last4 === 0)
@@ -309134,8 +309226,8 @@ var error38 = () => {
         const sizing = getSizing(issue2.origin);
         if (sizing) {
           const maxValue = Number(issue2.maximum);
-          const unit2 = getRussianPlural(maxValue, sizing.unit.one, sizing.unit.few, sizing.unit.many);
-          return `\u0421\u043B\u0438\u0448\u043A\u043E\u043C \u0431\u043E\u043B\u044C\u0448\u043E\u0435 \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435: \u043E\u0436\u0438\u0434\u0430\u043B\u043E\u0441\u044C, \u0447\u0442\u043E ${issue2.origin ?? "\u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435"} \u0431\u0443\u0434\u0435\u0442 \u0438\u043C\u0435\u0442\u044C ${adj}${issue2.maximum.toString()} ${unit2}`;
+          const unit3 = getRussianPlural(maxValue, sizing.unit.one, sizing.unit.few, sizing.unit.many);
+          return `\u0421\u043B\u0438\u0448\u043A\u043E\u043C \u0431\u043E\u043B\u044C\u0448\u043E\u0435 \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435: \u043E\u0436\u0438\u0434\u0430\u043B\u043E\u0441\u044C, \u0447\u0442\u043E ${issue2.origin ?? "\u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435"} \u0431\u0443\u0434\u0435\u0442 \u0438\u043C\u0435\u0442\u044C ${adj}${issue2.maximum.toString()} ${unit3}`;
         }
         return `\u0421\u043B\u0438\u0448\u043A\u043E\u043C \u0431\u043E\u043B\u044C\u0448\u043E\u0435 \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435: \u043E\u0436\u0438\u0434\u0430\u043B\u043E\u0441\u044C, \u0447\u0442\u043E ${issue2.origin ?? "\u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435"} \u0431\u0443\u0434\u0435\u0442 ${adj}${issue2.maximum.toString()}`;
       }
@@ -309144,8 +309236,8 @@ var error38 = () => {
         const sizing = getSizing(issue2.origin);
         if (sizing) {
           const minValue = Number(issue2.minimum);
-          const unit2 = getRussianPlural(minValue, sizing.unit.one, sizing.unit.few, sizing.unit.many);
-          return `\u0421\u043B\u0438\u0448\u043A\u043E\u043C \u043C\u0430\u043B\u0435\u043D\u044C\u043A\u043E\u0435 \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435: \u043E\u0436\u0438\u0434\u0430\u043B\u043E\u0441\u044C, \u0447\u0442\u043E ${issue2.origin} \u0431\u0443\u0434\u0435\u0442 \u0438\u043C\u0435\u0442\u044C ${adj}${issue2.minimum.toString()} ${unit2}`;
+          const unit3 = getRussianPlural(minValue, sizing.unit.one, sizing.unit.few, sizing.unit.many);
+          return `\u0421\u043B\u0438\u0448\u043A\u043E\u043C \u043C\u0430\u043B\u0435\u043D\u044C\u043A\u043E\u0435 \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435: \u043E\u0436\u0438\u0434\u0430\u043B\u043E\u0441\u044C, \u0447\u0442\u043E ${issue2.origin} \u0431\u0443\u0434\u0435\u0442 \u0438\u043C\u0435\u0442\u044C ${adj}${issue2.minimum.toString()} ${unit3}`;
         }
         return `\u0421\u043B\u0438\u0448\u043A\u043E\u043C \u043C\u0430\u043B\u0435\u043D\u044C\u043A\u043E\u0435 \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435: \u043E\u0436\u0438\u0434\u0430\u043B\u043E\u0441\u044C, \u0447\u0442\u043E ${issue2.origin} \u0431\u0443\u0434\u0435\u0442 ${adj}${issue2.minimum.toString()}`;
       }
@@ -312201,14 +312293,14 @@ var objectProcessor = (schema2, ctx, _json, params) => {
   const def = schema2._zod.def;
   json4.type = "object";
   json4.properties = {};
-  const shape = def.shape;
-  for (const key in shape) {
-    json4.properties[key] = process2(shape[key], ctx, {
+  const shape2 = def.shape;
+  for (const key in shape2) {
+    json4.properties[key] = process2(shape2[key], ctx, {
       ...params,
       path: [...params.path, "properties", key]
     });
   }
-  const allKeys = new Set(Object.keys(shape));
+  const allKeys = new Set(Object.keys(shape2));
   const requiredKeys = new Set([...allKeys].filter((key) => {
     const v6 = def.shape[key]._zod;
     if (ctx.io === "input") {
@@ -312702,7 +312794,7 @@ __export(schemas_exports2, {
   null: () => _null4,
   nullable: () => nullable,
   nullish: () => nullish2,
-  number: () => number9,
+  number: () => number10,
   object: () => object3,
   optional: () => optional2,
   partialRecord: () => partialRecord,
@@ -312711,7 +312803,7 @@ __export(schemas_exports2, {
   preprocess: () => preprocess2,
   promise: () => promise4,
   readonly: () => readonly,
-  record: () => record,
+  record: () => record2,
   refine: () => refine,
   set: () => set5,
   strictObject: () => strictObject,
@@ -313218,7 +313310,7 @@ var ZodNumber = /* @__PURE__ */ $constructor("ZodNumber", (inst, def) => {
   inst.isFinite = true;
   inst.format = bag.format ?? null;
 });
-function number9(params) {
+function number10(params) {
   return _number(ZodNumber, params);
 }
 var ZodNumberFormat = /* @__PURE__ */ $constructor("ZodNumberFormat", (inst, def) => {
@@ -313367,8 +313459,8 @@ function array4(element5, params) {
   return _array(ZodArray, element5, params);
 }
 function keyof2(schema2) {
-  const shape = schema2._zod.def.shape;
-  return _enum2(Object.keys(shape));
+  const shape2 = schema2._zod.def.shape;
+  return _enum2(Object.keys(shape2));
 }
 var ZodObject = /* @__PURE__ */ $constructor("ZodObject", (inst, def) => {
   $ZodObjectJIT.init(inst, def);
@@ -313395,26 +313487,26 @@ var ZodObject = /* @__PURE__ */ $constructor("ZodObject", (inst, def) => {
   inst.partial = (...args) => util_exports2.partial(ZodOptional, inst, args[0]);
   inst.required = (...args) => util_exports2.required(ZodNonOptional, inst, args[0]);
 });
-function object3(shape, params) {
+function object3(shape2, params) {
   const def = {
     type: "object",
-    shape: shape ?? {},
+    shape: shape2 ?? {},
     ...util_exports2.normalizeParams(params)
   };
   return new ZodObject(def);
 }
-function strictObject(shape, params) {
+function strictObject(shape2, params) {
   return new ZodObject({
     type: "object",
-    shape,
+    shape: shape2,
     catchall: never(),
     ...util_exports2.normalizeParams(params)
   });
 }
-function looseObject(shape, params) {
+function looseObject(shape2, params) {
   return new ZodObject({
     type: "object",
-    shape,
+    shape: shape2,
     catchall: unknown(),
     ...util_exports2.normalizeParams(params)
   });
@@ -313497,7 +313589,7 @@ var ZodRecord = /* @__PURE__ */ $constructor("ZodRecord", (inst, def) => {
   inst.keyType = def.keyType;
   inst.valueType = def.valueType;
 });
-function record(keyType, valueType, params) {
+function record2(keyType, valueType, params) {
   return new ZodRecord({
     type: "record",
     keyType,
@@ -313940,7 +314032,7 @@ var stringbool = (...args) => _stringbool({
 }, ...args);
 function json3(params) {
   const jsonSchema = lazy(() => {
-    return union2([string6(params), number9(), boolean3(), _null4(), array4(jsonSchema), record(string6(), jsonSchema)]);
+    return union2([string6(params), number10(), boolean3(), _null4(), array4(jsonSchema), record2(string6(), jsonSchema)]);
   });
   return jsonSchema;
 }
@@ -314261,21 +314353,21 @@ function convertBaseSchema(schema2, ctx) {
       break;
     }
     case "object": {
-      const shape = {};
+      const shape2 = {};
       const properties = schema2.properties || {};
       const requiredSet = new Set(schema2.required || []);
       for (const [key, propSchema] of Object.entries(properties)) {
         const propZodSchema = convertSchema(propSchema, ctx);
-        shape[key] = requiredSet.has(key) ? propZodSchema : propZodSchema.optional();
+        shape2[key] = requiredSet.has(key) ? propZodSchema : propZodSchema.optional();
       }
       if (schema2.propertyNames) {
         const keySchema = convertSchema(schema2.propertyNames, ctx);
         const valueSchema = schema2.additionalProperties && typeof schema2.additionalProperties === "object" ? convertSchema(schema2.additionalProperties, ctx) : z3.any();
-        if (Object.keys(shape).length === 0) {
+        if (Object.keys(shape2).length === 0) {
           zodSchema = z3.record(keySchema, valueSchema);
           break;
         }
-        const objectSchema2 = z3.object(shape).passthrough();
+        const objectSchema2 = z3.object(shape2).passthrough();
         const recordSchema = z3.looseRecord(keySchema, valueSchema);
         zodSchema = z3.intersection(objectSchema2, recordSchema);
         break;
@@ -314290,8 +314382,8 @@ function convertBaseSchema(schema2, ctx) {
           looseRecords.push(z3.looseRecord(keySchema, patternValue));
         }
         const schemasToIntersect = [];
-        if (Object.keys(shape).length > 0) {
-          schemasToIntersect.push(z3.object(shape).passthrough());
+        if (Object.keys(shape2).length > 0) {
+          schemasToIntersect.push(z3.object(shape2).passthrough());
         }
         schemasToIntersect.push(...looseRecords);
         if (schemasToIntersect.length === 0) {
@@ -314307,7 +314399,7 @@ function convertBaseSchema(schema2, ctx) {
         }
         break;
       }
-      const objectSchema = z3.object(shape);
+      const objectSchema = z3.object(shape2);
       if (schema2.additionalProperties === false) {
         zodSchema = objectSchema.strict();
       } else if (typeof schema2.additionalProperties === "object") {
@@ -314454,13 +314546,13 @@ __export(coerce_exports, {
   bigint: () => bigint3,
   boolean: () => boolean4,
   date: () => date5,
-  number: () => number10,
+  number: () => number11,
   string: () => string7
 });
 function string7(params) {
   return _coercedString(ZodString, params);
 }
-function number10(params) {
+function number11(params) {
   return _coercedNumber(ZodNumber, params);
 }
 function boolean4(params) {
@@ -314478,8 +314570,10 @@ config3(en_default());
 
 // src/schema/index.ts
 init_gain();
+init_picture_mask();
 
 // src/utils/picture-style.ts
+init_picture_mask();
 var blendModes = ["normal", "multiply", "screen", "overlay", "darken", "lighten", "soft-light", "hard-light"];
 function validPictureFilter(value2) {
   if (typeof value2 !== "string") return false;
@@ -314571,7 +314665,8 @@ var visualFit = external_exports.enum(["contain", "cover", "fill"]);
 var pictureShape = {
   filter: external_exports.custom(validPictureFilter, "Invalid native picture filter").optional(),
   blendMode: external_exports.enum(blendModes).optional(),
-  opacity: external_exports.number().min(0).max(1).optional()
+  opacity: external_exports.number().min(0).max(1).optional(),
+  mask: external_exports.custom(validPictureMask, "Invalid native picture mask").optional()
 };
 var video = base.extend({
   type: external_exports.literal("video").default("video"),
@@ -314739,8 +314834,8 @@ init_utils2();
 init_context();
 init_utils2();
 init_keyframes();
-var import_jsx_runtime101 = __toESM(require_jsx_runtime(), 1);
-var DefaultContainer2 = ({ children: children2, style: style4, className: className2 }) => /* @__PURE__ */ (0, import_jsx_runtime101.jsx)("div", { className: className2, style: { position: "absolute", inset: 0, ...style4 }, children: children2 });
+var import_jsx_runtime102 = __toESM(require_jsx_runtime(), 1);
+var DefaultContainer2 = ({ children: children2, style: style4, className: className2 }) => /* @__PURE__ */ (0, import_jsx_runtime102.jsx)("div", { className: className2, style: { position: "absolute", inset: 0, ...style4 }, children: children2 });
 var BUILTIN_COMPONENTS = components_exports;
 function useComponentRegistry(imports) {
   const [registry2, setRegistry] = React56.useState(null);
@@ -314814,20 +314909,20 @@ function MarkCut({ root: root8, compose, background = "#000" }) {
     },
     [compose, registry2]
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(ComposeContext.Provider, { value: value2, children: /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(EventProvider, { children: /* @__PURE__ */ (0, import_jsx_runtime101.jsxs)(AbsoluteFill, { style: { background }, children: [
-    parsed.stylesheet && /* @__PURE__ */ (0, import_jsx_runtime101.jsx)("style", { children: parsed.stylesheet }),
-    /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(FolderLeaf, { stream: parsed }),
-    parsed.subtitle && /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(SubtitleOverlay, { subtitle: parsed.subtitle })
+  return /* @__PURE__ */ (0, import_jsx_runtime102.jsx)(ComposeContext.Provider, { value: value2, children: /* @__PURE__ */ (0, import_jsx_runtime102.jsx)(EventProvider, { children: /* @__PURE__ */ (0, import_jsx_runtime102.jsxs)(AbsoluteFill, { style: { background }, children: [
+    parsed.stylesheet && /* @__PURE__ */ (0, import_jsx_runtime102.jsx)("style", { children: parsed.stylesheet }),
+    /* @__PURE__ */ (0, import_jsx_runtime102.jsx)(FolderLeaf, { stream: parsed }),
+    parsed.subtitle && /* @__PURE__ */ (0, import_jsx_runtime102.jsx)(SubtitleOverlay, { subtitle: parsed.subtitle })
   ] }) }) });
 }
 
 // src/player/SharedPlayer.tsx
-var import_jsx_runtime102 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime103 = __toESM(require_jsx_runtime(), 1);
 function SharedPlayer({ root: root8, playerRef, ...props }) {
   const fps = root8?.fps || 30;
   const durationInFrames = Math.max(1, Math.ceil((getDurationInSeconds(root8, true) || 5) * fps));
   const inputProps = React57.useMemo(() => ({ root: root8, compose: {} }), [root8]);
-  return /* @__PURE__ */ (0, import_jsx_runtime102.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime103.jsx)(
     Player,
     {
       ref: playerRef,
@@ -314837,7 +314932,7 @@ function SharedPlayer({ root: root8, playerRef, ...props }) {
       fps,
       compositionWidth: root8?.width || 1080,
       compositionHeight: root8?.height || 1920,
-      errorFallback: ({ error: error51 }) => /* @__PURE__ */ (0, import_jsx_runtime102.jsx)("div", { "data-testid": "markcut-player-error", role: "alert", style: {
+      errorFallback: ({ error: error51 }) => /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("div", { "data-testid": "markcut-player-error", role: "alert", style: {
         color: "#fff",
         background: "#471818",
         fontSize: 16,
@@ -314864,7 +314959,7 @@ function SharedPlayer({ root: root8, playerRef, ...props }) {
 
 // src/player/components/PreviewDocument.tsx
 var React58 = __toESM(require_react(), 1);
-var import_jsx_runtime103 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime104 = __toESM(require_jsx_runtime(), 1);
 function PreviewDocument({ document: document4 }) {
   const vision = document4.kind === "vision";
   const visionEntries = React58.useMemo(() => {
@@ -314877,27 +314972,27 @@ function PreviewDocument({ document: document4 }) {
   }, [vision, document4.markdown]);
   const frontmatter = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---(?:[ \t]*\r?\n|[ \t]*$)/.exec(document4.markdown);
   const markdown = frontmatter ? document4.markdown.slice(frontmatter[0].length) : document4.markdown;
-  return /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("article", { id: "markcut-preview-document", "aria-label": document4.title, style: { width: "100%", maxWidth: 920, margin: "0 auto", padding: "18px 24px", boxSizing: "border-box", overflow: "auto", lineHeight: 1.65, overflowWrap: "anywhere", fontSize: 14, flex: "1 1 auto", minHeight: 0 }, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("style", { children: "#markcut-preview-document h1,#markcut-preview-document h2,#markcut-preview-document h3{margin:1em 0 .4em;line-height:1.35}#markcut-preview-document p,#markcut-preview-document ul,#markcut-preview-document ol,#markcut-preview-document pre,#markcut-preview-document table{margin:.65em 0}#markcut-preview-document ul,#markcut-preview-document ol{padding-left:1.6em}#markcut-preview-document pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:rgba(128,128,128,.1);border-radius:6px}#markcut-preview-document td,#markcut-preview-document th{padding:5px 8px;border:1px solid #8886}#markcut-preview-document table{border-collapse:collapse}" }),
-    /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("div", { style: { fontWeight: 650, fontSize: 16 }, children: document4.title }),
-    /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("div", { style: { opacity: 0.65, fontSize: 12 }, children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime104.jsxs)("article", { id: "markcut-preview-document", "aria-label": document4.title, style: { width: "100%", maxWidth: 920, margin: "0 auto", padding: "18px 24px", boxSizing: "border-box", overflow: "auto", lineHeight: 1.65, overflowWrap: "anywhere", fontSize: 14, flex: "1 1 auto", minHeight: 0 }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime104.jsx)("style", { children: "#markcut-preview-document h1,#markcut-preview-document h2,#markcut-preview-document h3{margin:1em 0 .4em;line-height:1.35}#markcut-preview-document p,#markcut-preview-document ul,#markcut-preview-document ol,#markcut-preview-document pre,#markcut-preview-document table{margin:.65em 0}#markcut-preview-document ul,#markcut-preview-document ol{padding-left:1.6em}#markcut-preview-document pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:rgba(128,128,128,.1);border-radius:6px}#markcut-preview-document td,#markcut-preview-document th{padding:5px 8px;border:1px solid #8886}#markcut-preview-document table{border-collapse:collapse}" }),
+    /* @__PURE__ */ (0, import_jsx_runtime104.jsx)("div", { style: { fontWeight: 650, fontSize: 16 }, children: document4.title }),
+    /* @__PURE__ */ (0, import_jsx_runtime104.jsxs)("div", { style: { opacity: 0.65, fontSize: 12 }, children: [
       document4.path,
       " \xB7 Read-only"
     ] }),
-    vision ? /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("section", { "aria-label": "Vision metadata", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("p", { children: [
+    vision ? /* @__PURE__ */ (0, import_jsx_runtime104.jsxs)("section", { "aria-label": "Vision metadata", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime104.jsxs)("p", { children: [
         visionEntries.length,
         " media entries"
       ] }),
-      visionEntries.map(([name2, data7]) => /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("details", { style: { borderBottom: "1px solid #8885", padding: "8px 0" }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("summary", { style: { cursor: "pointer", fontWeight: 600 }, children: name2 }),
-        /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("pre", { children: JSON.stringify(data7, null, 2) })
+      visionEntries.map(([name2, data7]) => /* @__PURE__ */ (0, import_jsx_runtime104.jsxs)("details", { style: { borderBottom: "1px solid #8885", padding: "8px 0" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime104.jsx)("summary", { style: { cursor: "pointer", fontWeight: 600 }, children: name2 }),
+        /* @__PURE__ */ (0, import_jsx_runtime104.jsx)("pre", { children: JSON.stringify(data7, null, 2) })
       ] }, name2))
-    ] }) : /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)(import_jsx_runtime103.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime103.jsx)(Markdown, { remarkPlugins: [remarkGfm], skipHtml: true, components: { a: ({ children: children2 }) => /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("span", { children: children2 }), img: ({ alt }) => /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("span", { children: alt || "[image]" }) }, children: markdown }),
-      frontmatter && /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("details", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("summary", { children: "Frontmatter" }),
-        /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("pre", { children: frontmatter[1] })
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime104.jsxs)(import_jsx_runtime104.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime104.jsx)(Markdown, { remarkPlugins: [remarkGfm], skipHtml: true, components: { a: ({ children: children2 }) => /* @__PURE__ */ (0, import_jsx_runtime104.jsx)("span", { children: children2 }), img: ({ alt }) => /* @__PURE__ */ (0, import_jsx_runtime104.jsx)("span", { children: alt || "[image]" }) }, children: markdown }),
+      frontmatter && /* @__PURE__ */ (0, import_jsx_runtime104.jsxs)("details", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime104.jsx)("summary", { children: "Frontmatter" }),
+        /* @__PURE__ */ (0, import_jsx_runtime104.jsx)("pre", { children: frontmatter[1] })
       ] })
     ] })
   ] });
@@ -314905,17 +315000,17 @@ function PreviewDocument({ document: document4 }) {
 
 // src/player/components/HeaderBar.tsx
 var React59 = __toESM(require_react(), 1);
-var import_jsx_runtime104 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime105 = __toESM(require_jsx_runtime(), 1);
 function HeaderBar({ mode, sceneInfo, sseConnected, locale: locale3 = "en", selector }) {
   const isZh = locale3 === "zh";
   const handleClose = React59.useCallback(() => {
     navigator.sendBeacon("/api/shutdown", "{}");
     document.body.innerHTML = `<div style='display:flex;align-items:center;justify-content:center;height:100vh;background:#0a0a0a;color:#555;font-family:sans-serif;font-size:16px'>\u2B61 ${isZh ? "\u64AD\u653E\u5668\u5DF2\u5173\u95ED\uFF0C\u8FD4\u56DE\u7EC8\u7AEF" : "player closed \u2014 return to terminal"}</div>`;
   }, [isZh]);
-  return /* @__PURE__ */ (0, import_jsx_runtime104.jsxs)("div", { id: "header", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime104.jsxs)("span", { style: { flex: 1, display: "flex", alignItems: "center", gap: 8 }, children: [
-      mode === "label" && sceneInfo && /* @__PURE__ */ (0, import_jsx_runtime104.jsx)("span", { id: "scene-info", children: sceneInfo }),
-      /* @__PURE__ */ (0, import_jsx_runtime104.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime105.jsxs)("div", { id: "header", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime105.jsxs)("span", { style: { flex: 1, display: "flex", alignItems: "center", gap: 8 }, children: [
+      mode === "label" && sceneInfo && /* @__PURE__ */ (0, import_jsx_runtime105.jsx)("span", { id: "scene-info", children: sceneInfo }),
+      /* @__PURE__ */ (0, import_jsx_runtime105.jsx)(
         "span",
         {
           id: "sse-indicator",
@@ -314931,16 +315026,16 @@ function HeaderBar({ mode, sceneInfo, sseConnected, locale: locale3 = "en", sele
         }
       )
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime104.jsxs)("div", { id: "header-actions", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime105.jsxs)("div", { id: "header-actions", children: [
       selector,
-      /* @__PURE__ */ (0, import_jsx_runtime104.jsx)("button", { id: "close-btn", title: isZh ? "\u5173\u95ED\u64AD\u653E\u5668\u5E76\u8FD4\u56DE\u7EC8\u7AEF" : "Close player and return to terminal", onClick: handleClose, children: "\u2715" })
+      /* @__PURE__ */ (0, import_jsx_runtime105.jsx)("button", { id: "close-btn", title: isZh ? "\u5173\u95ED\u64AD\u653E\u5668\u5E76\u8FD4\u56DE\u7EC8\u7AEF" : "Close player and return to terminal", onClick: handleClose, children: "\u2715" })
     ] })
   ] });
 }
 
 // src/player/components/EditControls.tsx
 var React60 = __toESM(require_react(), 1);
-var import_jsx_runtime105 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime106 = __toESM(require_jsx_runtime(), 1);
 function EditControls({ onStatusChange, suppressReloadRef, currentTime, activeScene, locale: locale3 = "en" }) {
   const [busy, setBusy] = React60.useState(false);
   const inputRef = React60.useRef(null);
@@ -314987,8 +315082,8 @@ function EditControls({ onStatusChange, suppressReloadRef, currentTime, activeSc
     },
     [handleApplyEdit]
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime105.jsxs)("div", { id: "bottom-bar", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime105.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)("div", { id: "bottom-bar", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime106.jsx)(
       "input",
       {
         ref: inputRef,
@@ -314997,7 +315092,7 @@ function EditControls({ onStatusChange, suppressReloadRef, currentTime, activeSc
         onKeyDown: handleKeyDown
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime105.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime106.jsx)(
       "button",
       {
         id: "edit-btn",
@@ -315012,7 +315107,7 @@ function EditControls({ onStatusChange, suppressReloadRef, currentTime, activeSc
 
 // src/player/components/EditMessagePanel.tsx
 var React61 = __toESM(require_react(), 1);
-var import_jsx_runtime106 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime107 = __toESM(require_jsx_runtime(), 1);
 function EditMessagePanel({ entries: entries2, minimized, locale: locale3 = "en", onToggleMinimize }) {
   const listRef = React61.useRef(null);
   const isZh = locale3 === "zh";
@@ -315024,12 +315119,12 @@ function EditMessagePanel({ entries: entries2, minimized, locale: locale3 = "en"
   if (minimized) {
     const latest = entries2[entries2.length - 1];
     const label3 = entries2.length === 0 ? isZh ? "\u2728 \u7F16\u8F91" : "\u2728 Edit" : isZh ? `\u2728 ${entries2.length} \u6761\u7F16\u8F91${latest?.status === "thinking" ? " \u23F3" : ""}` : `\u2728 ${entries2.length} edit${entries2.length > 1 ? "s" : ""}${latest?.status === "thinking" ? " \u23F3" : ""}`;
-    return /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("button", { id: "edit-message-bar", onClick: onToggleMinimize, title: isZh ? "\u663E\u793A\u7F16\u8F91\u5386\u53F2" : "Show edit history", children: label3 });
+    return /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("button", { id: "edit-message-bar", onClick: onToggleMinimize, title: isZh ? "\u663E\u793A\u7F16\u8F91\u5386\u53F2" : "Show edit history", children: label3 });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)("div", { id: "edit-message-panel", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)("div", { id: "edit-message-header", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("span", { children: isZh ? "\u2728 \u7F16\u8F91\u5386\u53F2" : "\u2728 Edit History" }),
-      /* @__PURE__ */ (0, import_jsx_runtime106.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime107.jsxs)("div", { id: "edit-message-panel", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime107.jsxs)("div", { id: "edit-message-header", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("span", { children: isZh ? "\u2728 \u7F16\u8F91\u5386\u53F2" : "\u2728 Edit History" }),
+      /* @__PURE__ */ (0, import_jsx_runtime107.jsx)(
         "button",
         {
           id: "edit-message-minimize",
@@ -315040,31 +315135,31 @@ function EditMessagePanel({ entries: entries2, minimized, locale: locale3 = "en"
         }
       )
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)("div", { id: "edit-message-list", ref: listRef, children: [
-      entries2.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("div", { className: "edit-message-empty", children: isZh ? "\u6682\u65E0\u7F16\u8F91\u8BB0\u5F55\u3002\u8BF7\u5728\u4E0B\u65B9\u8F93\u5165\u4FEE\u6539\u8BF7\u6C42\u3002" : "No edits yet. Type a request below." }),
-      entries2.map((entry) => /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)("div", { className: `edit-message-entry ${entry.status}`, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)("div", { className: "edit-message-request", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("span", { className: "edit-role", children: isZh ? "\u4F60:" : "You:" }),
+    /* @__PURE__ */ (0, import_jsx_runtime107.jsxs)("div", { id: "edit-message-list", ref: listRef, children: [
+      entries2.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("div", { className: "edit-message-empty", children: isZh ? "\u6682\u65E0\u7F16\u8F91\u8BB0\u5F55\u3002\u8BF7\u5728\u4E0B\u65B9\u8F93\u5165\u4FEE\u6539\u8BF7\u6C42\u3002" : "No edits yet. Type a request below." }),
+      entries2.map((entry) => /* @__PURE__ */ (0, import_jsx_runtime107.jsxs)("div", { className: `edit-message-entry ${entry.status}`, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime107.jsxs)("div", { className: "edit-message-request", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("span", { className: "edit-role", children: isZh ? "\u4F60:" : "You:" }),
           " ",
           entry.request
         ] }),
-        entry.status === "thinking" && /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)("div", { className: "edit-message-thinking", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("span", { className: "edit-role", children: isZh ? "\u52A9\u624B:" : "Assistant:" }),
+        entry.status === "thinking" && /* @__PURE__ */ (0, import_jsx_runtime107.jsxs)("div", { className: "edit-message-thinking", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("span", { className: "edit-role", children: isZh ? "\u52A9\u624B:" : "Assistant:" }),
           " ",
           isZh ? "\u601D\u8003\u4E2D" : "Thinking",
-          /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)("span", { className: "edit-dots", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("span", { children: "." }),
-            /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("span", { children: "." }),
-            /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("span", { children: "." })
+          /* @__PURE__ */ (0, import_jsx_runtime107.jsxs)("span", { className: "edit-dots", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("span", { children: "." }),
+            /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("span", { children: "." }),
+            /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("span", { children: "." })
           ] })
         ] }),
-        entry.status === "done" && entry.progress && /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)("div", { className: "edit-message-response", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("span", { className: "edit-role", children: isZh ? "\u52A9\u624B:" : "Assistant:" }),
+        entry.status === "done" && entry.progress && /* @__PURE__ */ (0, import_jsx_runtime107.jsxs)("div", { className: "edit-message-response", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("span", { className: "edit-role", children: isZh ? "\u52A9\u624B:" : "Assistant:" }),
           " ",
           entry.progress
         ] }),
-        entry.status === "error" && /* @__PURE__ */ (0, import_jsx_runtime106.jsxs)("div", { className: "edit-message-error", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime106.jsx)("span", { className: "edit-role", children: isZh ? "\u9519\u8BEF:" : "Error:" }),
+        entry.status === "error" && /* @__PURE__ */ (0, import_jsx_runtime107.jsxs)("div", { className: "edit-message-error", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("span", { className: "edit-role", children: isZh ? "\u9519\u8BEF:" : "Error:" }),
           " ",
           entry.error || entry.progress || (isZh ? "\u7F16\u8F91\u5931\u8D25" : "Edit failed")
         ] })
@@ -315075,7 +315170,7 @@ function EditMessagePanel({ entries: entries2, minimized, locale: locale3 = "en"
 
 // src/player/components/LabelControls.tsx
 var React62 = __toESM(require_react(), 1);
-var import_jsx_runtime107 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime108 = __toESM(require_jsx_runtime(), 1);
 var VIDEO_EXT = {
   ".mov": 1,
   ".mp4": 1,
@@ -315242,7 +315337,7 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
     [effectiveIdx]
   );
   const renderThumbnails = () => {
-    return /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("div", { id: "thumbnails", children: scenes.map((scene2, i6) => {
+    return /* @__PURE__ */ (0, import_jsx_runtime108.jsx)("div", { id: "thumbnails", children: scenes.map((scene2, i6) => {
       const isActive = i6 === effectiveIdx;
       const entry = labelData[i6];
       const hasLabel = entry && (entry.overall || Object.keys(entry.timed).length > 0);
@@ -315250,9 +315345,9 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
       const ext = scene2.src.substring(scene2.src.lastIndexOf(".")).toLowerCase();
       const isVideo = !!VIDEO_EXT[ext];
       if (scene2.src && !isVideo) {
-        thumbContent = /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("img", { src: scene2.src, alt: "", loading: "lazy" });
+        thumbContent = /* @__PURE__ */ (0, import_jsx_runtime108.jsx)("img", { src: scene2.src, alt: "", loading: "lazy" });
       } else if (scene2.src && isVideo) {
-        thumbContent = /* @__PURE__ */ (0, import_jsx_runtime107.jsx)(
+        thumbContent = /* @__PURE__ */ (0, import_jsx_runtime108.jsx)(
           "video",
           {
             src: scene2.src,
@@ -315262,7 +315357,7 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
           }
         );
       } else {
-        thumbContent = /* @__PURE__ */ (0, import_jsx_runtime107.jsx)(
+        thumbContent = /* @__PURE__ */ (0, import_jsx_runtime108.jsx)(
           "div",
           {
             style: {
@@ -315280,7 +315375,7 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
           }
         );
       }
-      return /* @__PURE__ */ (0, import_jsx_runtime107.jsxs)(
+      return /* @__PURE__ */ (0, import_jsx_runtime108.jsxs)(
         "div",
         {
           className: "thumb-item" + (isActive ? " active" : ""),
@@ -315288,7 +315383,7 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
           onClick: () => seekToScene(i6),
           children: [
             thumbContent,
-            /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("div", { className: "thumb-badge" + (hasLabel ? " has-label" : "") })
+            /* @__PURE__ */ (0, import_jsx_runtime108.jsx)("div", { className: "thumb-badge" + (hasLabel ? " has-label" : "") })
           ]
         },
         i6
@@ -315299,12 +315394,12 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
     const entry = labelData[effectiveIdx];
     const timed = entry && entry.timed || {};
     const keys4 = Object.keys(timed).sort();
-    return /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("div", { id: "timed-labels", children: keys4.map((k5) => {
+    return /* @__PURE__ */ (0, import_jsx_runtime108.jsx)("div", { id: "timed-labels", children: keys4.map((k5) => {
       const sec = parseInt(k5.replace("at_", "")) / 1e3;
-      return /* @__PURE__ */ (0, import_jsx_runtime107.jsxs)("div", { className: "timed-label", "data-key": k5, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("span", { className: "tl-time", children: formatTime2(sec) }),
-        /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("span", { className: "tl-text", dangerouslySetInnerHTML: { __html: escHtml(timed[k5]) } }),
-        /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("button", { className: "tl-del", title: "Remove", onClick: () => deleteTimed(k5), children: "\xD7" })
+      return /* @__PURE__ */ (0, import_jsx_runtime108.jsxs)("div", { className: "timed-label", "data-key": k5, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime108.jsx)("span", { className: "tl-time", children: formatTime2(sec) }),
+        /* @__PURE__ */ (0, import_jsx_runtime108.jsx)("span", { className: "tl-text", dangerouslySetInnerHTML: { __html: escHtml(timed[k5]) } }),
+        /* @__PURE__ */ (0, import_jsx_runtime108.jsx)("button", { className: "tl-del", title: "Remove", onClick: () => deleteTimed(k5), children: "\xD7" })
       ] }, k5);
     }) });
   };
@@ -315316,12 +315411,12 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
       sceneInfoText = currentScene.name + " (" + currentTime.toFixed(1) + "s)";
     }
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime107.jsxs)(import_jsx_runtime107.Fragment, { children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime108.jsxs)(import_jsx_runtime108.Fragment, { children: [
     renderThumbnails(),
     renderTimedLabels(),
-    /* @__PURE__ */ (0, import_jsx_runtime107.jsx)("div", { id: "saved-toast", children: "\u2713 Label saved" }),
-    /* @__PURE__ */ (0, import_jsx_runtime107.jsxs)("div", { id: "bottom-bar", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime107.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime108.jsx)("div", { id: "saved-toast", children: "\u2713 Label saved" }),
+    /* @__PURE__ */ (0, import_jsx_runtime108.jsxs)("div", { id: "bottom-bar", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime108.jsx)(
         "input",
         {
           ref: inputRef,
@@ -315337,7 +315432,7 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
           }
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime107.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime108.jsx)(
         "button",
         {
           id: "label-btn",
@@ -315353,7 +315448,7 @@ function LabelControls({ playerRef, currentTime, onSceneChange }) {
 
 // src/player/components/SceneThumbnails.tsx
 var React63 = __toESM(require_react(), 1);
-var import_jsx_runtime108 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime109 = __toESM(require_jsx_runtime(), 1);
 function SceneThumbnails({ currentTime, onSeek, sceneData, commentedScenes = [] }) {
   const [scenes, setScenes] = React63.useState([]);
   React63.useEffect(() => {
@@ -315374,9 +315469,9 @@ function SceneThumbnails({ currentTime, onSeek, sceneData, commentedScenes = [] 
       break;
     }
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime108.jsx)("div", { id: "scene-thumbnails", children: displayScenes.map((scene2, i6) => {
+  return /* @__PURE__ */ (0, import_jsx_runtime109.jsx)("div", { id: "scene-thumbnails", children: displayScenes.map((scene2, i6) => {
     const isActive = i6 === activeIdx;
-    return /* @__PURE__ */ (0, import_jsx_runtime108.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(
       "span",
       {
         className: "scene-pill" + (isActive ? " active" : "") + (commentedScenes.includes(scene2.name) ? " commented" : ""),
@@ -315391,7 +315486,7 @@ function SceneThumbnails({ currentTime, onSeek, sceneData, commentedScenes = [] 
 
 // src/player/components/VariantBar.tsx
 var React64 = __toESM(require_react(), 1);
-var import_jsx_runtime109 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime110 = __toESM(require_jsx_runtime(), 1);
 function VariantBar({ documents = [], selectedDocument = null, onDocumentChange } = {}) {
   const [variants, setVariants] = React64.useState([]);
   const currentVariant = (typeof window !== "undefined" ? window.VARIANT : null) || "default";
@@ -315405,7 +315500,7 @@ function VariantBar({ documents = [], selectedDocument = null, onDocumentChange 
     return () => window.removeEventListener("refresh-player", refresh);
   }, []);
   if (!variants.length || variants.length + documents.length <= 1) return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime109.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime110.jsxs)(
     "select",
     {
       id: "video-selector",
@@ -315438,16 +315533,16 @@ function VariantBar({ documents = [], selectedDocument = null, onDocumentChange 
       },
       children: [
         variants.map(
-          (variant) => /* @__PURE__ */ (0, import_jsx_runtime109.jsx)("option", { value: variant, children: variant === "default" ? "Original" : variant === "editor-decisions" ? "Editor Decisions" : variant }, variant)
+          (variant) => /* @__PURE__ */ (0, import_jsx_runtime110.jsx)("option", { value: variant, children: variant === "default" ? "Original" : variant === "editor-decisions" ? "Editor Decisions" : variant }, variant)
         ),
-        documents.map((doc) => /* @__PURE__ */ (0, import_jsx_runtime109.jsx)("option", { value: doc.id, children: doc.title }, doc.id))
+        documents.map((doc) => /* @__PURE__ */ (0, import_jsx_runtime110.jsx)("option", { value: doc.id, children: doc.title }, doc.id))
       ]
     }
   );
 }
 
 // src/player/browser.tsx
-var import_jsx_runtime110 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime111 = __toESM(require_jsx_runtime(), 1);
 if (typeof window !== "undefined") {
   globalThis.__remotionShared = {
     "react": React65,
@@ -315658,10 +315753,10 @@ function PlayerApp() {
       p6.seekTo(frame3);
       setCurrentTime(frame3 / fps);
     }
-    function seekPercent(pct) {
+    function seekPercent(pct2) {
       const p6 = playerRef.current;
       if (!p6) return;
-      const frame3 = Math.round(pct * durationInFrames);
+      const frame3 = Math.round(pct2 * durationInFrames);
       p6.seekTo(frame3);
       setCurrentTime(frame3 / fps);
     }
@@ -315848,17 +315943,17 @@ function PlayerApp() {
     };
   }, [clearHideOverlayTimer, scheduleHideEditOverlay]);
   if (error51) {
-    return /* @__PURE__ */ (0, import_jsx_runtime110.jsxs)("div", { style: { color: "red", padding: 40, fontFamily: "sans-serif" }, children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime111.jsxs)("div", { style: { color: "red", padding: 40, fontFamily: "sans-serif" }, children: [
       "Error: ",
       error51
     ] });
   }
   if (!ready4) {
-    return /* @__PURE__ */ (0, import_jsx_runtime110.jsx)("div", { style: { color: "#888", padding: 40, fontFamily: "sans-serif" }, children: "Loading..." });
+    return /* @__PURE__ */ (0, import_jsx_runtime111.jsx)("div", { style: { color: "#888", padding: 40, fontFamily: "sans-serif" }, children: "Loading..." });
   }
   const width3 = data7.width || 1080;
   const height2 = data7.height || 1920;
-  return /* @__PURE__ */ (0, import_jsx_runtime110.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime111.jsxs)(
     "div",
     {
       style: {
@@ -315870,14 +315965,14 @@ function PlayerApp() {
         alignItems: "center"
       },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime110.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime111.jsx)(
           HeaderBar,
           {
             mode,
             sseConnected,
             sceneInfo: mode === "label" ? labelSceneInfo : void 0,
             locale: locale3,
-            selector: /* @__PURE__ */ (0, import_jsx_runtime110.jsx)(VariantBar, { documents, selectedDocument, onDocumentChange: (id39) => {
+            selector: /* @__PURE__ */ (0, import_jsx_runtime111.jsx)(VariantBar, { documents, selectedDocument, onDocumentChange: (id39) => {
               if (playerRef.current) {
                 pendingSeekRef.current = playerRef.current.getCurrentFrame();
                 playerRef.current.pause();
@@ -315886,11 +315981,11 @@ function PlayerApp() {
             } })
           }
         ),
-        documentError && /* @__PURE__ */ (0, import_jsx_runtime110.jsx)("div", { role: "alert", style: { padding: 8, color: "#fca5a5" }, children: documentError }),
-        selectedDocument ? activeDocument ? /* @__PURE__ */ (0, import_jsx_runtime110.jsx)("div", { style: { display: "flex", flex: "1 1 auto", minHeight: 0, width: "100%", color: "#eee" }, children: /* @__PURE__ */ (0, import_jsx_runtime110.jsx)(PreviewDocument, { document: activeDocument }) }) : /* @__PURE__ */ (0, import_jsx_runtime110.jsx)("div", { children: "Loading preview document\u2026" }) : /* @__PURE__ */ (0, import_jsx_runtime110.jsxs)(import_jsx_runtime110.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime110.jsxs)("div", { id: "player-frame", style: { flex: 1, width: "100%", maxWidth: 480, minHeight: 0 }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime110.jsx)(SharedPlayer, { root: data7, playerRef, style: { width: "100%", height: "100%" }, autoPlay }),
-            mode === "edit" && showEditOverlay && /* @__PURE__ */ (0, import_jsx_runtime110.jsx)("div", { id: "edit-message-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime110.jsx)(
+        documentError && /* @__PURE__ */ (0, import_jsx_runtime111.jsx)("div", { role: "alert", style: { padding: 8, color: "#fca5a5" }, children: documentError }),
+        selectedDocument ? activeDocument ? /* @__PURE__ */ (0, import_jsx_runtime111.jsx)("div", { style: { display: "flex", flex: "1 1 auto", minHeight: 0, width: "100%", color: "#eee" }, children: /* @__PURE__ */ (0, import_jsx_runtime111.jsx)(PreviewDocument, { document: activeDocument }) }) : /* @__PURE__ */ (0, import_jsx_runtime111.jsx)("div", { children: "Loading preview document\u2026" }) : /* @__PURE__ */ (0, import_jsx_runtime111.jsxs)(import_jsx_runtime111.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime111.jsxs)("div", { id: "player-frame", style: { flex: 1, width: "100%", maxWidth: 480, minHeight: 0 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime111.jsx)(SharedPlayer, { root: data7, playerRef, style: { width: "100%", height: "100%" }, autoPlay }),
+            mode === "edit" && showEditOverlay && /* @__PURE__ */ (0, import_jsx_runtime111.jsx)("div", { id: "edit-message-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime111.jsx)(
               EditMessagePanel,
               {
                 entries: editEntries,
@@ -315900,7 +315995,7 @@ function PlayerApp() {
               }
             ) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime110.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime111.jsx)(
             SceneThumbnails,
             {
               currentTime,
@@ -315913,7 +316008,7 @@ function PlayerApp() {
               }
             }
           ),
-          mode === "edit" && /* @__PURE__ */ (0, import_jsx_runtime110.jsx)(
+          mode === "edit" && /* @__PURE__ */ (0, import_jsx_runtime111.jsx)(
             EditControls,
             {
               suppressReloadRef,
@@ -315922,7 +316017,7 @@ function PlayerApp() {
               locale: locale3
             }
           ),
-          mode === "label" && /* @__PURE__ */ (0, import_jsx_runtime110.jsx)(
+          mode === "label" && /* @__PURE__ */ (0, import_jsx_runtime111.jsx)(
             LabelControls,
             {
               playerRef,

@@ -21,8 +21,8 @@ export function timelineOccurrences(root,diagnostics=[],mode="audio") {
       if(clips.length>=10000)throw Error('inspection exceeds 10000 visual occurrences');
       clips.push({id:n.id??null,path,scene,kind:n.type,src:n.src??null,startFrame,endFrame,
         sourceStart:timing?timing.startFrom/fps:0,rate:timing?.playbackRate??0,
-        fit:n.fit??(n.type==='image'?'contain':'fill'),objectPosition:n.objectPosition??[.5,.5],
-        geometry:complex||(n.opacity!==undefined&&n.opacity!==1)||(n.blendMode&&n.blendMode!=='normal')||!['image','video'].includes(n.type)?'opaque':'simple'});
+        fit:n.fit??(n.type==='image'?'contain':'fill'),objectPosition:n.objectPosition??[.5,.5],mask:n.mask??null,
+        geometry:complex||!!n.mask||(n.opacity!==undefined&&n.opacity!==1)||(n.blendMode&&n.blendMode!=='normal')||!['image','video'].includes(n.type)?'opaque':'simple'});
       return;
     }
     if(n.type==='audio'||n.type==='video'){

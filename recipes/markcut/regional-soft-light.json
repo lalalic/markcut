@@ -1,0 +1,23 @@
+{
+  "name": "regional-soft-light",
+  "title": "Regional Soft Light",
+  "category": "picture",
+  "description": "Shape a local dark soft-light layer with an authored feathered ellipse, inspired by a brush-region adjustment.",
+  "use": "Add selective depth to a chosen region while leaving the rest of the image unchanged.",
+  "durationSeconds": 3,
+  "parameters": [
+    "src",
+    "fit",
+    "objectPosition",
+    "filter",
+    "blendMode",
+    "opacity",
+    "mask"
+  ],
+  "snippet": "## Regional-Soft-Light\nlayout:parallel\n- image src:assets/source.jpg duration:3 fit:contain\n- image src:assets/source.jpg duration:3 fit:contain filter:\"brightness(0)\" blendMode:soft-light opacity:0.25 mask:{\"type\":\"ellipse\",\"space\":\"layer\",\"center\":[0.5,0.5],\"size\":[0.6,0.6],\"feather\":0.35}",
+  "notes": [
+    "Choose the center and size from the actual rendered composition; these are not subject detection defaults.",
+    "Apply matching source and fit to both layers; mute duplicate video layers if adapting to video.",
+    "Check the affected frames and feather edge; this is a geometric approximation of a local brush, not an exact XHS preset."
+  ]
+}

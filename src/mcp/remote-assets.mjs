@@ -135,7 +135,7 @@ export function versionPreviewMedia(compiled, origin=publicOrigin(), mountedRoot
       return versioned(value);
     }
     if(Array.isArray(value))return value.map(walk);
-    if(value&&typeof value==="object")return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,walk(v)]));
+    if(value&&typeof value==="object")return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,value.type==="alpha"&&k==="src"?v:walk(v)]));
     return value;
   };
   return walk(compiled);
@@ -159,23 +159,24 @@ export function externalizePreviewMedia(compiled,revisionId,origin=publicOrigin(
   const assets=[];
   let bytes=0;
   const frozenPaths=new Map();
-  function snapshotSource(src){
+  function snapshotSource(src,alphaMask=false){
     if(src.startsWith("http://")||src.startsWith("blob:"))
       throw new Error("Preview media must use HTTPS or local source files");
     if(!sourceDir||src.startsWith("https://")||src.startsWith("data:"))return src;
     const full=src.startsWith("file://")?fileURLToPath(src):isAbsolute(src)?src:resolve(sourceDir,src);
     const root=realpathSync(sourceDir);
     let real;
-    try {real=realpathSync(full);} catch {return resolvePreviewSource(src,sourceDir,origin);}
-    if(!real.startsWith(root+sep))return resolvePreviewSource(src,sourceDir,origin);
-    if(frozenPaths.has(real))return frozenPaths.get(real);
+    try {real=realpathSync(full);} catch {if(alphaMask)throw Error("Missing alpha mask: "+src);return resolvePreviewSource(src,sourceDir,origin);}
+    if(!real.startsWith(root+sep)){if(alphaMask)throw Error("Alpha mask escapes preview source folder");return resolvePreviewSource(src,sourceDir,origin);}
+    const cacheKey=alphaMask?"alpha:"+real:real;
+    if(frozenPaths.has(cacheKey))return frozenPaths.get(cacheKey);
     // Dedicated preview route lets NeoY reuse Visioner proxies without changing video.md.
     // If no proxy exists, NeoY serves the original media at the same preview URL.
-    if(/\.(mov|mp4|m4v|webm|png|jpe?g|heic|webp)$/i.test(real)) {
+    if(!alphaMask && /\.(mov|mp4|m4v|webm|png|jpe?g|heic|webp)$/i.test(real)) {
       const mounted=resolveMountedFile(real,origin);
       if(mounted) {
         const previewUrl=mounted.replace(origin+"/files/",origin+"/preview-files/");
-        frozenPaths.set(real,previewUrl);
+        frozenPaths.set(cacheKey,previewUrl);
         return previewUrl;
       }
     }
@@ -189,10 +190,10 @@ export function externalizePreviewMedia(compiled,revisionId,origin=publicOrigin(
     const target=join(directory,filename);
     if(existsSync(target)){
       const existing=statSync(target);
-      if(existing.size!==stats.size)throw new Error("Immutable preview media collision");
+      if(existing.size!==stats.size||(alphaMask&&!readFileSync(target).equals(readFileSync(real))))throw new Error("Immutable preview media collision");
     }else copyFileSync(real,target);
     const url=origin+"/files/_neoy/markcut/generated/"+revisionId+"/"+filename;
-    frozenPaths.set(real,url);
+    frozenPaths.set(cacheKey,url);
     assets.push(filename);
     return url;
   }
@@ -225,7 +226,7 @@ export function externalizePreviewMedia(compiled,revisionId,origin=publicOrigin(
     if(Array.isArray(value))return value.map(replace);
     if(value&&typeof value==="object")return Object.fromEntries(Object.entries(value).map(([key,v])=>
       [key,key==="src" && typeof v==="string" && !v.startsWith("data:")
-        ? snapshotSource(v) : replace(v)]));
+        ? snapshotSource(v,value.type==="alpha") : replace(v)]));
     return value;
   }
   return {compiled:replace(compiled),assets};

@@ -10,6 +10,7 @@ function resolveVideoSrc(src: string): string {
 import { ComposeContext, AudioContext, useFrameEvents } from "../context/index";
 import { cssJS } from "../utils/index";
 import type { Video } from "../schema/index";
+import { PictureMask } from "./PictureMask";
 import { FrameSyncStyle } from "./FrameSyncStyle";
 
 export function VideoLeaf({ stream }: { stream: Video }) {
@@ -42,6 +43,7 @@ export function VideoLeaf({ stream }: { stream: Video }) {
       layout="none"
       showInTimeline={false}
     >
+      <PictureMask mask={stream.mask}>
       {hasAnimation ? (
         <FrameSyncStyle style={streamStyle}>
           <Media
@@ -71,6 +73,7 @@ export function VideoLeaf({ stream }: { stream: Video }) {
           style={{ width: "100%", height: "100%", ...framing, ...streamStyle }}
         />
       )}
+      </PictureMask>
     </Sequence>
   );
 }

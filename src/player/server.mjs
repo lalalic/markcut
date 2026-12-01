@@ -363,6 +363,7 @@ function resolveAssetPaths(root) {
     if (Array.isArray(node)) { node.forEach(walkNode); return; }
 
     if (typeof node.src === "string") node.src = toServerUrl(node.src);
+    if (node.mask?.type === "alpha") node.mask.src = toServerUrl(node.mask.src);
     if (node.subtitle && typeof node.subtitle.src === "string") {
       node.subtitle.src = toServerUrl(node.subtitle.src);
     }

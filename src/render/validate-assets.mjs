@@ -16,7 +16,7 @@
  *   - `markcut render`  — guards the compiled tree right before rendering
  */
 import { isAbsolute, relative, resolve } from "node:path";
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync, statSync } from "node:fs";
 
 const REMOTE_RE = /^(https?:|data:|blob:|file:)/i;
 /** Subtitle `src` is only a file when it points at a .vtt — otherwise it is inline caption text. */
@@ -59,6 +59,9 @@ function collectNodeAssets(node, path, out, skipIncludeSrc) {
     const isSubtitle = node.type === "subtitle";
     if (typeof node.src === "string" && node.src) {
       out.push({ node, field: "src", value: node.src, path, subtitle: isSubtitle });
+    }
+    if (node.mask?.type === "alpha" && typeof node.mask.src === "string") {
+      out.push({node,field:"mask.src",value:node.mask.src,path,subtitle:false});
     }
     if (Array.isArray(node.waypoints)) {
       node.waypoints.forEach((wp, i) => {
@@ -123,7 +126,18 @@ export function validateAssetsRelative(tree, baseDir, opts = {}) {
   for (const ref of collectTreeAssets(tree, opts)) {
     const kind = classifyAssetPath(ref.value, { subtitle: ref.subtitle });
     let problem = null;
-    if (kind === "root-absolute") {
+    if (ref.field === "mask.src" && kind !== "relative") {
+      problem = "Alpha mask must be a relative local PNG";
+    } else if (ref.field === "mask.src") {
+      const path=resolve(baseDir,ref.value);
+      try {
+        const rel=relative(realpathSync(baseDir),realpathSync(path));
+        if(!statSync(path).isFile()||rel===".."||rel.startsWith("../")||isAbsolute(rel))
+          problem="Alpha mask is not a confined local file";
+      } catch {
+        problem="Missing local alpha mask";
+      }
+    } else if (kind === "root-absolute") {
       problem = `It starts with "/" — that is rooted at the serve root, not the source folder`;
     } else if (kind === "absolute") {
       problem = "It is an absolute filesystem path";
@@ -151,6 +165,13 @@ export function validateLocalAssetsExist(tree, baseDir, opts = {}) {
     if (kind !== "relative" || ref.value.includes("${")) continue;
     const path = resolve(baseDir, ref.value);
     if (relative(baseDir, path).startsWith("..")) continue;
+    if (ref.field === "mask.src" && existsSync(path)) {
+      const rel = relative(realpathSync(baseDir),realpathSync(path));
+      if (!statSync(path).isFile() || rel === ".." || rel.startsWith("../") || isAbsolute(rel)) {
+        errors.push("Alpha mask is not a confined local file: "+ref.value);
+        continue;
+      }
+    }
     if (!existsSync(path)) {
       errors.push(`Missing local asset: ${ref.path}.${ref.field} = "${ref.value}" (expected at ${path})`);
     }

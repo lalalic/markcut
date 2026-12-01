@@ -615,7 +615,8 @@ function compileLeaf(node: Exclude<DescriptiveNode, DescriptiveContainer | Descr
       (node.blendMode !== undefined && /(?:^|;)\s*mix-blend-mode\s*:/i.test(node.style)) ||
       (node.opacity !== undefined && /(?:^|;)\s*opacity\s*:/i.test(node.style)) ||
       (node.fit !== undefined && /(?:^|;)\s*object-fit\s*:/i.test(node.style)) ||
-      (node.objectPosition !== undefined && /(?:^|;)\s*object-position\s*:/i.test(node.style)))) throw Error("Do not combine native picture controls with conflicting CSS");
+      (node.objectPosition !== undefined && /(?:^|;)\s*object-position\s*:/i.test(node.style)) ||
+      (node.mask !== undefined && /(?:^|;)\s*(?:-webkit-)?mask(?:-[a-z-]+)?\s*:/i.test(node.style)))) throw Error("Do not combine native picture controls with conflicting CSS");
 
     const p = node.objectPosition;
     if (p !== undefined && (!Array.isArray(p) || p.length !== 2 || p.some(v => typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 1))) throw new Error("objectPosition requires [x,y] in [0,1]");
@@ -635,6 +636,7 @@ function compileLeaf(node: Exclude<DescriptiveNode, DescriptiveContainer | Descr
         filter: node.filter,
         blendMode: node.blendMode,
         opacity: node.opacity,
+        mask: node.mask,
         width: node.width ?? 1080,
         height: node.height ?? 1920,
       };
@@ -664,6 +666,7 @@ function compileLeaf(node: Exclude<DescriptiveNode, DescriptiveContainer | Descr
         filter: node.filter,
         blendMode: node.blendMode,
         opacity: node.opacity,
+        mask: node.mask,
       };
       return { stream, duration: end ?? 0 };
     }

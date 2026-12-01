@@ -59,6 +59,45 @@ var init_gain = __esm({
   }
 });
 
+// src/utils/picture-mask.ts
+function validPictureMask(v) {
+  if (!record(v) || v.space !== "layer") return false;
+  if (v.type === "alpha") return only(v, ["type", "space", "src"]) && typeof v.src === "string" && v.src.length > 0;
+  const isShape = v.type === "ellipse" || v.type === "rectangle";
+  if (!isShape && v.type !== "gradient") return false;
+  const fields = isShape ? shapeKeys : rampKeys, valid = isShape ? shape : ramp;
+  if (!only(v, ["type", "space", "keyframes", ...fields]) || !valid(v)) return false;
+  if (v.keyframes === void 0) return true;
+  if (!Array.isArray(v.keyframes) || v.keyframes.length > 256) return false;
+  let previous2 = -1;
+  for (const k of v.keyframes) {
+    if (!record(k) || !only(k, ["time", ...fields]) || !number(k.time, 0, Number.MAX_VALUE) || k.time <= previous2 || !valid(k)) return false;
+    previous2 = k.time;
+  }
+  return true;
+}
+function validateAuthoredMask(value2) {
+  if (!validPictureMask(value2)) throw Error("Invalid picture mask: use layer space, bounded geometry/feather and strictly increasing complete keyframes");
+  if (value2.type === "alpha" && (!/^(?:\.\/)?[A-Za-z0-9_./-]+\.png$/i.test(value2.src) || value2.src.startsWith("/") || value2.src.split("/").includes("..")))
+    throw Error("Alpha mask src requires a local relative PNG path without spaces or traversal");
+  return value2;
+}
+var record, number, unit, pair, only, shapeKeys, rampKeys, shape, ramp;
+var init_picture_mask = __esm({
+  "src/utils/picture-mask.ts"() {
+    "use strict";
+    record = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+    number = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+    unit = (v) => number(v, 0, 1);
+    pair = (v, positive = false) => Array.isArray(v) && v.length === 2 && v.every((x) => unit(x) && (!positive || x > 0));
+    only = (v, keys) => Object.keys(v).every((k) => keys.includes(k));
+    shapeKeys = ["center", "size", "feather"];
+    rampKeys = ["angle", "start", "end"];
+    shape = (v) => pair(v.center) && pair(v.size, true) && unit(v.feather);
+    ramp = (v) => number(v.angle, -360, 360) && unit(v.start) && unit(v.end) && Number(v.start) < Number(v.end);
+  }
+});
+
 // src/utils/picture-style.ts
 function validPictureFilter(value2) {
   if (typeof value2 !== "string") return false;
@@ -79,6 +118,7 @@ function validPictureFilter(value2) {
   return i > 0;
 }
 function validatePictureStyle(p) {
+  if (p.mask !== void 0) validateAuthoredMask(p.mask);
   if (p.filter !== void 0 && !validPictureFilter(p.filter)) throw Error("Invalid picture filter: use bounded brightness/contrast/saturate/grayscale/sepia/invert CSS functions");
   if (p.blendMode !== void 0 && !blendModes.includes(p.blendMode)) throw Error("Invalid picture blendMode");
   if (p.opacity !== void 0 && (typeof p.opacity !== "number" || !Number.isFinite(p.opacity) || p.opacity < 0 || p.opacity > 1)) throw Error("Invalid picture opacity: expected 0\u20131");
@@ -87,6 +127,7 @@ var blendModes;
 var init_picture_style = __esm({
   "src/utils/picture-style.ts"() {
     "use strict";
+    init_picture_mask();
     blendModes = ["normal", "multiply", "screen", "overlay", "darken", "lighten", "soft-light", "hard-light"];
   }
 });
@@ -411,7 +452,7 @@ function compileLeaf(node2, ctx, parentKind) {
   if (node2.type === "video" || node2.type === "image") {
     if (node2.fit !== void 0 && !["contain", "cover", "fill"].includes(node2.fit)) throw new Error("Invalid media fit");
     validatePictureStyle(node2);
-    if (node2.style && (node2.filter !== void 0 && /(?:^|;)\s*filter\s*:/i.test(node2.style) || node2.blendMode !== void 0 && /(?:^|;)\s*mix-blend-mode\s*:/i.test(node2.style) || node2.opacity !== void 0 && /(?:^|;)\s*opacity\s*:/i.test(node2.style) || node2.fit !== void 0 && /(?:^|;)\s*object-fit\s*:/i.test(node2.style) || node2.objectPosition !== void 0 && /(?:^|;)\s*object-position\s*:/i.test(node2.style))) throw Error("Do not combine native picture controls with conflicting CSS");
+    if (node2.style && (node2.filter !== void 0 && /(?:^|;)\s*filter\s*:/i.test(node2.style) || node2.blendMode !== void 0 && /(?:^|;)\s*mix-blend-mode\s*:/i.test(node2.style) || node2.opacity !== void 0 && /(?:^|;)\s*opacity\s*:/i.test(node2.style) || node2.fit !== void 0 && /(?:^|;)\s*object-fit\s*:/i.test(node2.style) || node2.objectPosition !== void 0 && /(?:^|;)\s*object-position\s*:/i.test(node2.style) || node2.mask !== void 0 && /(?:^|;)\s*(?:-webkit-)?mask(?:-[a-z-]+)?\s*:/i.test(node2.style))) throw Error("Do not combine native picture controls with conflicting CSS");
     const p = node2.objectPosition;
     if (p !== void 0 && (!Array.isArray(p) || p.length !== 2 || p.some((v) => typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 1))) throw new Error("objectPosition requires [x,y] in [0,1]");
   }
@@ -430,6 +471,7 @@ function compileLeaf(node2, ctx, parentKind) {
         filter: node2.filter,
         blendMode: node2.blendMode,
         opacity: node2.opacity,
+        mask: node2.mask,
         width: node2.width ?? 1080,
         height: node2.height ?? 1920
       };
@@ -458,7 +500,8 @@ function compileLeaf(node2, ctx, parentKind) {
         objectPosition: node2.objectPosition,
         filter: node2.filter,
         blendMode: node2.blendMode,
-        opacity: node2.opacity
+        opacity: node2.opacity,
+        mask: node2.mask
       };
       return { stream, duration: end ?? 0 };
     }
@@ -10628,7 +10671,13 @@ function parseKeyValueTokens(tokens, ctx) {
         if (!TRANSITION_VALUES.has(s))
           fail(`invalid transition value: ${s}`, { ...ctx, token });
       }
-      if (key === "waypoints") val = parseWaypoints(String(val));
+      if (key === "mask" || key.endsWith("-mask")) {
+        try {
+          val = JSON.parse(String(val));
+        } catch {
+          fail("mask requires a JSON object with quoted keys and string values", { ...ctx, token });
+        }
+      } else if (key === "waypoints") val = parseWaypoints(String(val));
       else if (OBJECT_KEYS.has(key)) val = parseProps(String(val));
       else if (key === "on") val = parseOnSpec(String(val));
       else if (key === "effects") val = parseEffects(String(val));
@@ -10726,6 +10775,7 @@ function preserveVariantAttrs(node2, attrs) {
     "filter",
     "blendMode",
     "opacity",
+    "mask",
     "foreground",
     "visible",
     "isBackground",
@@ -10793,6 +10843,7 @@ function parseNodeLine(content3, lineNum) {
   }
   if (type === "series" || type === "parallel" || type === "transitionSeries") {
     const attrs2 = parseKeyValueTokens(tokens, ctx);
+    if (attrs2.mask !== void 0) throw new DslError("mask is supported on image/video streams only", ctx);
     const node2 = {
       type,
       id: attrs2.id,
@@ -10806,6 +10857,7 @@ function parseNodeLine(content3, lineNum) {
     return node2;
   }
   const attrs = parseKeyValueTokens(tokens, ctx);
+  if (attrs.mask !== void 0 && type !== "image" && type !== "video") throw new DslError("mask is supported on image/video streams only", ctx);
   switch (type) {
     case "image": {
       const src = firstPositional ?? attrs.src;
@@ -10820,6 +10872,7 @@ function parseNodeLine(content3, lineNum) {
         filter: attrs.filter,
         blendMode: attrs.blendMode,
         opacity: attrs.opacity,
+        mask: attrs.mask,
         duration: attrs.duration,
         start: attrs.start,
         instruction: attrs.instruction,
@@ -10879,6 +10932,7 @@ function parseNodeLine(content3, lineNum) {
         filter: attrs.filter,
         blendMode: attrs.blendMode,
         opacity: attrs.opacity,
+        mask: attrs.mask,
         width: attrs.width,
         height: attrs.height,
         instruction: attrs.instruction,

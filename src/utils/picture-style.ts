@@ -1,3 +1,4 @@
+import {validateAuthoredMask,type PictureMask} from "./picture-mask";
 /** Explicit visual-leaf controls. Creative values come from the author only. */
 export const blendModes = ["normal","multiply","screen","overlay","darken","lighten","soft-light","hard-light"] as const;
 export type BlendMode = typeof blendModes[number];
@@ -5,6 +6,7 @@ export interface PictureStyle {
   filter?: string;
   blendMode?: BlendMode;
   opacity?: number;
+  mask?: PictureMask;
 }
 export function validPictureFilter(value: unknown): value is string {
   if (typeof value !== "string") return false;
@@ -24,6 +26,7 @@ export function validPictureFilter(value: unknown): value is string {
   return i>0;
 }
 export function validatePictureStyle(p:PictureStyle) {
+  if(p.mask!==undefined)validateAuthoredMask(p.mask);
   if(p.filter!==undefined&&!validPictureFilter(p.filter))throw Error("Invalid picture filter: use bounded brightness/contrast/saturate/grayscale/sepia/invert CSS functions");
   if(p.blendMode!==undefined&&!blendModes.includes(p.blendMode))throw Error("Invalid picture blendMode");
   if(p.opacity!==undefined&&(typeof p.opacity!=="number"||!Number.isFinite(p.opacity)||p.opacity<0||p.opacity>1))throw Error("Invalid picture opacity: expected 0–1");

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { validGain, type Gain } from "../utils/gain";
+import {validPictureMask,type PictureMask} from "../utils/picture-mask";
 import {blendModes,validPictureFilter} from "../utils/picture-style";
 import { uid } from "../utils/index";
 
@@ -109,6 +110,7 @@ const pictureShape = {
   filter: z.custom<string>(validPictureFilter, "Invalid native picture filter").optional(),
   blendMode: z.enum(blendModes).optional(),
   opacity: z.number().min(0).max(1).optional(),
+  mask: z.custom<PictureMask>(validPictureMask,"Invalid native picture mask").optional(),
 };
 
 export const video = base.extend({

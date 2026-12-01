@@ -487,7 +487,14 @@ export function parseKeyValueTokens(
           fail(`invalid transition value: ${s}`, { ...ctx, token });
       }
 
-      if (key === "waypoints") val = parseWaypoints(String(val));
+      if (key === "mask" || key.endsWith("-mask")) {
+        try {
+          val = JSON.parse(String(val));
+        } catch {
+          fail("mask requires a JSON object with quoted keys and string values", { ...ctx, token });
+        }
+      }
+      else if (key === "waypoints") val = parseWaypoints(String(val));
       else if (OBJECT_KEYS.has(key)) val = parseProps(String(val));
       else if (key === "on") val = parseOnSpec(String(val));
       else if (key === "effects") val = parseEffects(String(val));

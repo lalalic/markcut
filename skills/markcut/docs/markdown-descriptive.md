@@ -11,7 +11,7 @@ default center is [0.5,0.5]. Existing image contain and video fill defaults
 remain unchanged. The Editor explicitly authors alignment; it is not
 automatic subject tracking. Example:
 `- video src:assets/clip.mp4 duration:3 fit:cover objectPosition:[0.9,0.5]`.
-Native image/video picture properties also include `filter:"brightness(1.1) contrast(1.2)"`, `blendMode:soft-light`, and `opacity:0.25` (0–1). Native filter accepts brightness, contrast, saturate (0–4), grayscale, sepia, invert (0–1); blending accepts normal, multiply, screen, overlay, darken, lighten, soft-light, hard-light. Do not duplicate native properties in CSS. See the Picture Craft reference for sampled real-frame inspection and layer recipes.
+Native image/video picture properties also include `filter:"brightness(1.1) contrast(1.2)"`, `blendMode:soft-light`, and `opacity:0.25` (0–1). Native filter accepts brightness, contrast, saturate (0–4), grayscale, sepia, invert (0–1); blending accepts normal, multiply, screen, overlay, darken, lighten, soft-light, hard-light. Do not duplicate native properties in CSS. Native image/video `mask` accepts a strict JSON object: ellipse/rectangle with normalized layer-space center, size and feather; linear gradient with angle/start/end; or alpha with a confined local PNG src. Geometric keyframes use complete values at increasing clip-local presentation seconds. For example `mask:{"type":"ellipse","space":"layer","center":[0.5,0.5],"size":[0.6,0.6],"feather":0.3}`. See the [Picture Craft reference](../references/picture-craft.md) for full syntax, coordinate semantics, layer recipes and actual-frame inspection.
 
 ## DSL — Complete Grammar Reference
 

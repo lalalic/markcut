@@ -99,7 +99,7 @@ function preserveVariantAttrs(node: Record<string, unknown>, attrs: Record<strin
   // Standard keys consumed by leaf node types — anything else is a variant override
   const STANDARD = new Set([
     "type", "id", "src", "script", "jsx", "volume", "gain", "playbackRate",
-    "start", "duration", "startFrom", "endAt", "loop", "width", "height", "fit", "objectPosition", "filter", "blendMode", "opacity",
+    "start", "duration", "startFrom", "endAt", "loop", "width", "height", "fit", "objectPosition", "filter", "blendMode", "opacity", "mask",
     "foreground", "visible", "isBackground", "instruction", "style", "effects", "on",
     "spots", "waypoints", "routeColor", "routeWeight", "routeMarker",
     "travelMode", "zoom", "center", "mapType", "data", "prompt",
@@ -147,6 +147,7 @@ function parseNodeLine(content: string, lineNum?: number): DescriptiveNode {
   // Container bullets
   if (type === "series" || type === "parallel" || type === "transitionSeries") {
     const attrs = parseKeyValueTokens(tokens, ctx);
+    if (attrs.mask !== undefined) throw new DslError("mask is supported on image/video streams only",ctx);
     const node: DescriptiveContainer = {
       type: type as any,
       id: attrs.id as any,
@@ -161,6 +162,7 @@ function parseNodeLine(content: string, lineNum?: number): DescriptiveNode {
   }
 
   const attrs = parseKeyValueTokens(tokens, ctx);
+  if (attrs.mask !== undefined && type !== "image" && type !== "video") throw new DslError("mask is supported on image/video streams only",ctx);
 
   switch (type) {
     case "image": {
@@ -177,6 +179,7 @@ function parseNodeLine(content: string, lineNum?: number): DescriptiveNode {
         filter: attrs.filter as any,
         blendMode: attrs.blendMode as any,
         opacity: attrs.opacity as any,
+        mask: attrs.mask as any,
         duration: attrs.duration as any,
         start: attrs.start as any,
         instruction: attrs.instruction as any,
@@ -237,6 +240,7 @@ function parseNodeLine(content: string, lineNum?: number): DescriptiveNode {
         filter: attrs.filter as any,
         blendMode: attrs.blendMode as any,
         opacity: attrs.opacity as any,
+        mask: attrs.mask as any,
         width: attrs.width as any,
         height: attrs.height as any,
         instruction: attrs.instruction as any,

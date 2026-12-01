@@ -3,6 +3,7 @@ import { Sequence, Img, useVideoConfig, staticFile } from "remotion";
 import { cssJS } from "../utils/index";
 import { useFrameEvents } from "../context/index";
 import type { Image } from "../schema/index";
+import { PictureMask } from "./PictureMask";
 import { FrameSyncStyle } from "./FrameSyncStyle";
 
 function resolveImageSrc(src: string): string {
@@ -25,6 +26,7 @@ export function ImageLeaf({ stream }: { stream: Image }) {
       from={Math.floor(fps * start)}
       layout="none"
     >
+      <PictureMask mask={stream.mask}>
       <FrameSyncStyle style={cssJS(stream.style)}>
         <Img
           src={resolvedSrc}
@@ -41,6 +43,7 @@ export function ImageLeaf({ stream }: { stream: Image }) {
           }}
         />
       </FrameSyncStyle>
+      </PictureMask>
     </Sequence>
   );
 }
