@@ -22,7 +22,7 @@ function queueJobs() {
   const code='const {DatabaseSync}=require("node:sqlite");const db=new DatabaseSync(process.argv[1],{readOnly:true});console.log(JSON.stringify(db.prepare("SELECT command,timeout,status FROM jobs").all()));db.close()';
   return JSON.parse(execFileSync(process.execPath,['-e',code,join(queueHome,'queue.sqlite')],{encoding:'utf8'}));
 }
-it('generic --vtt/--itt plus --agent uses the existing STT→semantic segment workflow, no backend flag',()=>{
+it('generic --vtt/--itt plus --agent uses the existing STT→semantic segment workflow, no backend flag',async()=>{
   mkdirSync(media,{recursive:true});
   execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','lavfi',
     '-i','testsrc=size=320x240:rate=8:duration=4','-f','lavfi','-i',
@@ -51,11 +51,23 @@ it('generic --vtt/--itt plus --agent uses the existing STT→semantic segment wo
   const itm='node '+escaped(visual)+' --input {input} --prompt {prompt_quoted}';
   const vtt=itm+' --sample-interval {sample_interval}';
   const agent='node '+escaped(semantic)+' --prompt {prompt}';
+  const eventsPath=join(dir,'progress.jsonl');
+  const callback=join(dir,'progress.mjs');
+  writeFileSync(callback,'import {appendFileSync} from "node:fs";const [path,phase,message,completed,total]=process.argv.slice(2);appendFileSync(path,JSON.stringify({phase,message,completed,total})+"\\n");');
   const args=[join(base,'src/render/cli.mjs'),'vision',media,
+    '--log',JSON.stringify([process.execPath,callback,eventsPath,'{phase}','{message}','{completed}','{total}']),
     '--vtt',vtt,'--itt',itm,'--agent',agent,
     '--instruct','请按嘿 Neo 规则理解语义，并保留原视频时点。',
     '--vtt-sample-interval','2'];
   execFileSync(process.execPath,args,{cwd:base,timeout:200000,encoding:'utf8',env:queueEnv});
+  let events:any[]=[];
+  for(let i=0;i<100;i++){
+    if(existsSync(eventsPath))events=readFileSync(eventsPath,'utf8').trim().split('\n').map(line=>JSON.parse(line));
+    if(events.length>=5)break;
+    await new Promise(r=>setTimeout(r,25));
+  }
+  expect(events.map(e=>e.message).sort()).toEqual(['Extracting source metadata','Discovered 2 media files','Processing photo.png (1/2)','Processing clip.mp4 (2/2)','Vision completed (2/2 media files processed)'].sort());
+  expect(events.find(e=>e.message.startsWith('Vision completed'))).toMatchObject({completed:'2',total:'2'});
   const inference=queueJobs().filter((job:any)=>job.command.includes('mock-visual.mjs')||job.command.includes('mock-segment-agent.mjs'));
   expect(inference.length).toBeGreaterThanOrEqual(3);
   expect(inference.every((job:any)=>job.timeout===0&&job.status==='completed')).toBe(true);

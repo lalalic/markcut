@@ -29,3 +29,24 @@ export function progressReporter(template) {
     } catch {} // Reporting must never fail the media command.
   };
 }
+
+// Default rendering progress is bounded independent of video length. Emit only
+// the highest newly crossed quarter when Remotion skips frame numbers. The
+// actual render completion is reported by the caller after successful encoding.
+export function renderMilestones(report, verbose = false) {
+  let lastFrame = -1;
+  let lastQuarter = 0;
+  return (completed, total) => {
+    if (!Number.isSafeInteger(completed) || !Number.isSafeInteger(total) ||
+        total <= 0 || completed < 0 || completed > total || completed <= lastFrame) return;
+    lastFrame = completed;
+    if (verbose) {
+      report("render", `Rendered ${completed}/${total} frames`, {completed,total});
+      return;
+    }
+    const quarter = Math.min(3, Math.floor(completed / total * 4));
+    if (quarter <= lastQuarter || completed === total) return;
+    lastQuarter = quarter;
+    report("render", `Rendering ${Math.floor(completed / total * 100)}%`, {completed,total});
+  };
+}

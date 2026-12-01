@@ -11,7 +11,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync, rmSyn
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { templateArguments } from "../cli-profile.mjs";
-import { logMode, progressReporter } from "../cli-progress.mjs";
+import { logMode, progressReporter, renderMilestones } from "../cli-progress.mjs";
 import { googleMapErrorLine, nativeMapMissingKey } from "./google-map-health.mjs";
 import {
   DEFAULT_TTS_CLI, DEFAULT_STT_CLI, DEFAULT_TTI_CLI, DEFAULT_TTV_CLI,
@@ -22,11 +22,6 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const ROOT = resolve(__dirname, "../..");
-
-/**
- * Report frame milestones at this interval unless --verbose is supplied.
- */
-const PROGRESS_INTERVAL = 50;
 
 /** Print an error message to stderr. */
 function emitError(msg) { console.error(`❌ ${msg}`); }
@@ -121,8 +116,7 @@ Commands:
 
 
 /** Render a stream tree and deliver frame progress only through the callback. */
-function renderOne(streamTree, outputPath, verbose, publicDir, mode) {
-  const progress = progressReporter(mode);
+function renderOne(streamTree, outputPath, verbose, publicDir, progress) {
   const tmpProps = join(ROOT, ".tmp", "render-stream.json");
   mkdirSync(dirname(tmpProps), { recursive: true });
   writeFileSync(tmpProps, JSON.stringify({ root: streamTree }));
@@ -148,8 +142,7 @@ console.log(`\n▶ Rendering → ${outputPath}`);
 
     const proc = spawn("npx", renderArgs, spawnOpts);
 
-    let lastProgressFrame = -1;
-    let lastBundlePercent = -1;
+    const reportFrames = renderMilestones(progress, verbose);
     const lineBuffers = ["", ""];
     let googleMapFailure = "";
     let renderFailure = "";
@@ -172,24 +165,10 @@ console.log(`\n▶ Rendering → ${outputPath}`);
           const currentFrame = parseInt(match[1], 10);
           const totalFrames = parseInt(match[2], 10);
 
-          if (currentFrame > lastProgressFrame &&
-              (verbose || lastProgressFrame < 0 || currentFrame >= totalFrames || currentFrame-lastProgressFrame >= PROGRESS_INTERVAL)) {
-            progress("render", `Rendered ${currentFrame}/${totalFrames} frames`,
-              {completed: currentFrame, total: totalFrames});
-            lastProgressFrame = currentFrame;
-          }
+          reportFrames(currentFrame, totalFrames);
           continue;
         }
-        const bundle = clean.match(/^Bundling\s+(\d+)%/i);
-        if (bundle) {
-          const percent = Number(bundle[1]);
-          if (percent <= 100 && percent > lastBundlePercent &&
-              (lastBundlePercent < 0 || percent === 100 || percent-lastBundlePercent >= 10)) {
-            progress("bundle", `Bundling ${percent}%`, {completed:percent,total:100});
-            lastBundlePercent = percent;
-          }
-          continue;
-        }
+        if (/^Bundling\s+\d+%/i.test(clean)) continue;
         // Remotion's informational progress is not a diagnostic stream.
         // Keep actual warning/error messages, including provider failures.
         if (googleMapErrorLine(line) || /(?:^|\s)(?:error|warning|warn|failed)[:\s]/i.test(clean))
@@ -330,7 +309,7 @@ edit=${DEFAULT_EDIT_CLI}`);
   }
 
   if (args.command === "render") {
-    progress("parse", "Reading render inputs");
+    progress("render", "Preparing render");
     let streamTree;
     let rawInput = "";
     let renderPublicDir;  // .markcut base dir → Remotion publicDir for local media
@@ -376,8 +355,7 @@ edit=${DEFAULT_EDIT_CLI}`);
           resolved = resolveVariantOverrides(resolved, args.variant);
         }
 
-        const final = await resolveAll(resolved, {...options, onProgress:progress});
-        progress("compile", "Compiling resolved stream tree");
+        const final = await resolveAll(resolved, options);
         return compileDescriptiveRoot(final, {googleMapsApiKey:process.env.GOOGLE_MAPS_API_KEY});
       }
 
@@ -404,7 +382,6 @@ edit=${DEFAULT_EDIT_CLI}`);
         if (isDescriptiveRoot(root)) {
           const fileDir = dirname(filePath);
           streamTree = await resolveAndCompile(root, {
-            onProgress:progress,
             sourcePath: filePath,
             baseDir: fileDir,
             scriptOutputDir: generatedDir(filePath, "tts"),
@@ -422,7 +399,6 @@ edit=${DEFAULT_EDIT_CLI}`);
       process.exit(1);
     }
 
-    progress("compile", "Stream tree ready");
     // Bundle the ```js imports``` component block (the preview server does this
     // post-compile; the render CLI must do it too, otherwise jsx components are
     // unregistered and slides render as unstyled raw text).
@@ -436,7 +412,6 @@ edit=${DEFAULT_EDIT_CLI}`);
         const extraSpecs = extractDependencySpecs(rawSource);
         const bundleDir = join(ROOT, ".tmp", "component-bundle");
         mkdirSync(bundleDir, { recursive: true });
-        progress("bundle", "Bundling component imports");
         const bundle = await bundleFromEntries(entries, extraSpecs, rawSource, bundleDir);
         if (bundle.url) {
           // Remotion fetches modules from its publicDir, not absolute host paths.
@@ -453,7 +428,6 @@ edit=${DEFAULT_EDIT_CLI}`);
       }
     }
 
-    progress("verify", "Validating render assets");
     // Guard: every local asset must be relative to the source folder (the
     // render publicDir). Absolute paths or ".." escapes would 404 in Remotion
     // (staticFile serves --public-dir), so fail fast with actionable errors.
@@ -475,7 +449,7 @@ edit=${DEFAULT_EDIT_CLI}`);
     if (nativeMapMissingKey(streamTree,process.env.GOOGLE_MAPS_API_KEY)) throw new Error("Google Maps view requires GOOGLE_MAPS_API_KEY; refusing an invalid map render");
     const output = args.output ? resolve(args.output) : join(ROOT, "out", "video.mp4");
     progress("render", "Starting video render");
-    await renderOne(streamTree, output, args.verbose, renderPublicDir, mode);
+    await renderOne(streamTree, output, args.verbose, renderPublicDir, progress);
     progress("render", "Video render completed");
 
     console.log("\n✅ Render complete.");

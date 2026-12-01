@@ -553,7 +553,7 @@ A Markcut-native map recipe supplies an editable `- map` snippet; replace its ex
 
 ### Structured CLI progress
 
-Use `--log '<JSON argv template>'` with vision, resolve, compile, render, verify or inspect. Each milestone invokes the supplied command directly (no shell, output ignored, best effort, no progress log or duplicate progress on stderr). Placeholders are `{phase}`, `{message}`, `{completed}`, and `{total}` (empty when counts are absent). Omit the flag for no callback. Stdout and exit codes are unchanged.
+Use `--log '<JSON argv template>'` with vision, resolve, compile, render, verify or inspect. Vision reports metadata extraction, one update per media file and completion; render reports preparation, start, crossed 25%/50%/75% milestones and successful completion (use render `--verbose` for detailed frame updates). Each milestone invokes the supplied command directly (no shell, output ignored, best effort, no progress log or duplicate progress on stderr). Placeholders are `{phase}`, `{message}`, `{completed}`, and `{total}` (empty when counts are absent). Omit the flag for no callback. Stdout and exit codes are unchanged.
 
 ```sh
 markcut render video.md --output output.mp4 --log '["/path/to/progress","{phase}","{message}","{completed}","{total}"]'

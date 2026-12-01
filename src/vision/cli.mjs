@@ -627,6 +627,7 @@ async function runMetadataMode(folder, pickSet, dryRun, progress) {
   }
 
   const { results } = loadMetadata(folder);
+  if (!dryRun) progress("metadata", "Extracting source metadata");
 
   for (const filePath of [...images, ...videos]) {
     if (pickSet.size > 0 && !pickSet.has(basename(filePath))) continue;
@@ -636,7 +637,6 @@ async function runMetadataMode(folder, pickSet, dryRun, progress) {
 
     if (dryRun) { if (!results[base]) results[base] = { _dryRun: true }; continue; }
 
-    progress("metadata", `Extracting metadata for ${base}`);
     const meta = extractMetadata(filePath);
     const existing = results[base] || {};
     results[base] = {
@@ -846,7 +846,7 @@ function extractOriginalSegment(original, output, startSec, durationSec) {
   return output;
 }
 
-function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "", userHint = "", sampleInterval = DEFAULT_VTT_SAMPLE_INTERVAL, userHints = null, skipSTT = false, progress = () => {}) {
+function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "", userHint = "", sampleInterval = DEFAULT_VTT_SAMPLE_INTERVAL, userHints = null, skipSTT = false) {
   let ctxParts = [];
   if (context) ctxParts.push(`Context: ${context}`);
   if (userHint && typeof userHint === "string") ctxParts.push(`User hint: ${userHint}`);
@@ -854,7 +854,6 @@ function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "", userH
   const perception = {};
 
   // 1. VTT → overall video description
-  progress("perception", `Understanding ${basename(videoPath)}`);
   const descPrompt = ctx + getPrompt(prompts, "video-perception");
   const descRaw = runVTT(normInfo.path, descPrompt, DEFAULT_VTT_CLI, DEFAULT_ITT_CLI, sampleInterval);
   if (!descRaw.trim()) throw new Error("Video-to-text returned no verified visual response");
@@ -867,12 +866,10 @@ function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "", userH
     perception.subtitle = null;
     perception.speechStatus = "skipped";
   } else {
-    progress("stt", `Transcribing ${basename(videoPath)}`);
     Object.assign(perception, runSTT(videoPath, normDir, DEFAULT_STT_CLI));
   }
 
   // 3. Build merged cue timeline from VTT + user hints + ffprobe
-  progress("segmentation", `Building segment boundaries for ${basename(videoPath)}`);
   const cues = perception.subtitle ? parseVTT(join(dirname(videoPath), perception.subtitle)) : [];
   const totalDurMs = Math.round((normInfo.trimmedDuration || getVideoDuration(videoPath)) * 1000);
 
@@ -971,7 +968,6 @@ function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "", userH
       const startSec = startMs / 1000;
       const durSec = (endMs - startMs) / 1000;
 
-      progress("segment-perception", `Analyzing ${basename(videoPath)} segment ${key}`);
       const clipName = `${basename(normInfo.path, extname(normInfo.path))}_seg_${key}.mp4`;
       const clipOut = join(segDir, clipName);
       // Segment keys are ORIGINAL source timestamps. Long recordings have a
@@ -1125,9 +1121,8 @@ async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pi
 
     emitInfo(`\n📷 Image: ${base}${userHint ? ` (hint: "${userHint}")` : ""}`);
     const imgPath = join(folder, fileName);
-    progress("normalize", `Normalizing ${base}`);
+    progress("vision", `Processing ${base} (${completed+1}/${selected.length})`, {completed,total:selected.length});
     const normPath = normalizeImage(imgPath, normDir);
-    progress("perception", `Analyzing ${base}`);
 
     let perception = {};
     let cacheKey = "";
@@ -1156,7 +1151,7 @@ async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pi
       results[base] = { ...results[base], location };
       writeFileSync(metadataPath, JSON.stringify(results, null, 2), "utf-8");
     }
-    progress("vision", `Processed ${base}`, {completed:++completed,total:selected.length});
+    completed++;
   }
 
   // Process videos
@@ -1177,7 +1172,7 @@ async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pi
     if (!Number.isFinite(originalDuration) || originalDuration <= 0)
       throw new Error(`Video has no usable original duration: ${fileName}`);
     meta.duration = originalDuration;
-    progress("normalize", `Normalizing ${base}`);
+    progress("vision", `Processing ${base} (${completed+1}/${selected.length})`, {completed,total:selected.length});
     const normInfo = normalizeVideo(vidPath, normDir, originalDuration);
     let perception = {};
     let cacheKey = "";
@@ -1201,7 +1196,7 @@ async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pi
       perception = cache[cacheKey];
       emitInfo(`  (cached)`);
     } else {
-      perception = analyzeVideo(vidPath, normInfo, normDir, prompts, context, userHint, vttSampleInterval, userHints, skipSTT, progress);
+      perception = analyzeVideo(vidPath, normInfo, normDir, prompts, context, userHint, vttSampleInterval, userHints, skipSTT);
       if (perception.desc && perception.speechStatus !== "failed") cache[cacheKey] = perception;
     }
 
@@ -1209,11 +1204,11 @@ async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pi
     if (location) location = await enrichLocation(location);
 
     results[base] = { ...meta, location, normalized: normInfo.path !== vidPath ? ".normalized/" + basename(normInfo.path) : null, perception, _cache: cacheKey, _visionProfile: visionProfile };
-    progress("orientation", `Checking orientation for ${base}`);
     await finishOrientation(base, vidPath, "video", originalDuration, cacheCommand, !!cacheMap[cacheKey]);
-    progress("vision", `Processed ${base}`, {completed:++completed,total:selected.length});
+    completed++;
   }
 
+  progress("vision", `Vision completed (${completed}/${selected.length} media files processed)`, {completed,total:selected.length});
   emitInfo(`\n✅ Pipeline complete: ${Object.keys(results).length} files → metadata.json`);
 }
 
@@ -1386,7 +1381,6 @@ export async function main(rawArgs) {
     // Default: full pipeline without labeling (extract → normalize → percept → segments)
     const metadataPath = join(folder, "metadata.json");
     if (!existsSync(metadataPath)) {
-      progress("metadata", "Extracting source metadata");
       await runMetadataMode(folder, pickSet, false, progress);
     }
     if (!existsSync(metadataPath) || Object.keys(JSON.parse(readFileSync(metadataPath, "utf-8"))).length === 0) {

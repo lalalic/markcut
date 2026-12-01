@@ -62,3 +62,41 @@ it('streams actual normalization progress without changing Vision stdout JSON',a
   ]));
  }finally{rmSync(dir,{recursive:true,force:true})}
 });
+
+
+it('reports only crossed render quarters, independent of frame count',async()=>{
+ const {renderMilestones}=await import('../src/cli-progress.mjs');
+ const events:any[]=[];
+ const report=renderMilestones((phase:string,message:string,counts:unknown)=>events.push({phase,message,counts}));
+ for(let frame=0;frame<=1743;frame++) {report(frame,1743);report(frame,1743);}
+ expect(events.map(x=>x.message)).toEqual(['Rendering 25%','Rendering 50%','Rendering 75%']);
+ expect(events.map(x=>x.counts.completed)).toEqual([436,872,1308]);
+ const sparse:any[]=[];
+ const skip=renderMilestones((phase:string,message:string,counts:unknown)=>sparse.push(message));
+ for(const frame of [0,5,80,70,80,100])skip(frame,100);
+ expect(sparse).toEqual(['Rendering 80%']);
+ const verbose:any[]=[];
+ const detail=renderMilestones((phase:string,message:string)=>verbose.push(message),true);
+ for(const frame of [0,1,1,2])detail(frame,2);
+ expect(verbose).toEqual(['Rendered 0/2 frames','Rendered 1/2 frames','Rendered 2/2 frames']);
+});
+
+it('render CLI emits only high-level progress and never reports success on failure',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'markcut-render-progress-'));
+ try{
+  const md=join(dir,'video.md');
+  writeFileSync(md,'# video\nseed:42 width:640 height:480 fps:30 layout:series\n\n## scene\nduration:1\n');
+  const fake=join(dir,'npx');
+  writeFileSync(fake,'#!/bin/sh\nprintf "Bundling 6%%\\nBundling 100%%\\n"\nfor frame in 0 50 100 436 500 872 1308 1743; do echo "Rendered $frame/1743"; done\nif [ "$FAIL_RENDER" = "1" ]; then echo "Error: test failure" >&2; exit 1; fi\n',{mode:0o755});
+  for(const fail of [false,true]){
+   const callbacks=join(dir,fail?'failure':'success');
+   const result=spawnSync(process.execPath,[cli,'render',md,'--output',join(dir,'out.mp4'),'--log',callback(callbacks)],{encoding:'utf8',timeout:30000,env:{...process.env,PATH:dir+':'+process.env.PATH,FAIL_RENDER:fail?'1':'0'}});
+   expect(result.status,result.stderr).toBe(fail?1:0);
+   const expected=['Preparing render','Starting video render','Rendering 25%','Rendering 50%','Rendering 75%',...(!fail?['Video render completed']:[])];
+   const events=await records(callbacks,events=>events.length>=expected.length);
+   expect(events.map(x=>x.message).sort()).toEqual(expected.sort());
+   expect(events.every(x=>x.phase==='render')).toBe(true);
+   if(fail)expect(result.stderr).toContain('test failure');
+  }
+ }finally{rmSync(dir,{recursive:true,force:true})}
+});
