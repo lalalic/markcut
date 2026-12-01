@@ -886,6 +886,35 @@ Markcut does not implement native EQ/compressor properties: preserve the
 original, source timing and independently authored streams, verify the
 processed file and re-inspect. Never add undocumented DSL properties.
 
+For continuous, audio-driven balance, inspect `sourceActivity` and
+`effectiveActivity` (50 ms decoded RMS, peak, approximate 180–4000 Hz energy)
+and `audioContinuity.boundaries` (100 ms foreground RMS before/after sound
+boundaries and mixed sample-step amplitude). Large changes are review cues, not
+automatic defects; intentional silence and sound bridges may be valid.
+
+Generate an offline sidechain gain proposal with the same inspector:
+
+```sh
+markcut inspect video.md --audio --mix-plan '{"bedId":"music","controlIds":["walk","voice"],"start":5,"end":40,"baseGain":0.38,"minGain":0.08,"targetDb":-8,"thresholdDb":-42,"attack":0.25,"release":0.9,"hold":0.35,"lookahead":0.15}'
+```
+
+Choose the exact decoded, non-muted, 1x foreground controls and the single
+continuous 1x root music bed by authored ID. `start/end` are global timeline
+seconds within the bed; choose the actual body window, preserve the opening and
+ending. The proposed `signalMix.gain` is a **replacement** clip-local gain
+curve for that bed, not a second gain factor. Actual foreground energy and
+background-versus-foreground balance drive it; subtitles never drive the
+detector. Attack/release/hold/lookahead are seconds, targetDb is relative
+background level, thresholdDb is a detector threshold, not an acceptance
+threshold. Select parameters from measured signals, not a universal preset.
+Activity is an energy proxy, not a trained speech classifier; ambient sound
+may trigger it and quiet speech may be missed. Inspect the proposed evidence,
+apply the reviewed curve to the existing gain, then re-inspect the entire mix
+and revise as needed. Never blindly accept an estimate or double-duck.
+For source seams, use motivated short fades or independent source-backed audio
+J/L bridges when justified, preserve source timing, and re-inspect; the command
+does not automatically alter tracks or create crossfades.
+
 Write edits directly on existing streams, preferably with a unique authored ID:
 
 ```md

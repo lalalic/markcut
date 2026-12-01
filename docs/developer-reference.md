@@ -390,6 +390,12 @@ The same report now includes sampled FFT band energy, EBU R128 loudness/LRA
 on decoded 16 kHz samples, and aligned background-versus-cue-linked audio
 comparisons. These are diagnostic proxies, not speech separation, a perceptual
 masking model or native EQ/dynamics processing.
+The inspector additionally emits 50 ms signal activity and boundary diagnostics.
+An explicit `--mix-plan` JSON option returns a deterministic audio-energy-driven
+sidechain envelope for a single root bed, selected foreground control IDs and a
+bounded timeline interval. The proposal is read-only, independent of captions,
+and uses the existing native gain contract. Existing source/renderer timing and
+authorial regions outside the interval remain unchanged.
 `src/utils/gain.ts` owns scalar/clip-local linear gain, shared by inspection and
 Remotion video/audio leaves. Legacy volume remains unchanged when gain is absent.
 The authored-gain preview keeps sound in the Remotion composition. See the

@@ -152,14 +152,14 @@ function bins(samples,rate=RATE) {
   }
   return out;
 }
-function weightedPower(signal,start,end,key,offset=0){
+function weightedPower(signal,start,end,key,offset=0,step=STEP){
   let power=0,weight=0;
-  const first=Math.max(0,Math.floor((start-offset)/STEP)-1);
+  const first=Math.max(0,Math.floor((start-offset)/step)-1);
   for(let i=first;i<signal.length;i++){
     const p=signal[i];if(offset+p.t>=end)break;
-    const a=Math.max(start,offset+p.t),b=Math.min(end,offset+p.t+STEP);
+    const a=Math.max(start,offset+p.t),b=Math.min(end,offset+p.t+step);
     if(b<=a)continue;
-    const val=key==='rmsDb'?p.rmsDb:p.bandDb?.[key];
+    const val=p[key]??p.bandDb?.[key];
     if(Number.isFinite(val)){power+=fromDb(val)*(b-a);weight+=b-a;}
   }
   return weight?power/weight:0;
@@ -202,6 +202,83 @@ export function compareTracks(clips,duration){
   }
   return out;
 }
+// Continuous detector: stereo RMS and approximate 180–4000 Hz energy, no captions.
+const ACTIVITY_STEP=.05;
+function activityBins(samples){
+  const size=Math.round(RATE*ACTIVITY_STEP)*CHANNELS,out=[];
+  const hp=1-Math.exp(-2*Math.PI*180/RATE),lp=1-Math.exp(-2*Math.PI*4000/RATE);
+  const low=[0,0],band=[0,0];
+  for(let i=0;i<samples.length;i+=size){
+    const end=Math.min(samples.length,i+size);let sum=0,voice=0,peak=0;
+    for(let j=i;j<end;j++){
+      const ch=j%CHANNELS,x=samples[j];
+      low[ch]+=hp*(x-low[ch]);band[ch]+=lp*(x-low[ch]-band[ch]);
+      sum+=x*x;voice+=band[ch]*band[ch];peak=Math.max(peak,Math.abs(x));
+    }
+    out.push({t:round(i/(RATE*CHANNELS)),rmsDb:powerDb(sum/(end-i)),voiceBandDb:powerDb(voice/(end-i)),peakDb:db(peak)});
+  }
+  return out;
+}
+function alignedPower(tracks,start,end,key,field='effectiveActivity'){
+  if(end<=start)return 0;
+  return tracks.reduce((sum,c)=>{
+    const a=Math.max(start,c.timelineRange[0]),b=Math.min(end,c.timelineRange[1]);
+    return b>a?sum+weightedPower(c[field]??[],a,b,key,c.timelineRange[0],ACTIVITY_STEP)*(b-a)/(end-start):sum;
+  },0);
+}
+function continuity(clips,duration,mix){
+  const tracks=clips.filter(c=>!c.background&&c.hasAudio&&c.effectiveActivity?.length);
+  const times=[...new Set(tracks.flatMap(c=>c.timelineRange))].filter(t=>t>=.1&&t<=duration-.1).sort((a,b)=>a-b);
+  return times.map(t=>{
+    const before=powerDb(alignedPower(tracks,t-.1,t,'rmsDb')),after=powerDb(alignedPower(tracks,t,t+.1,'rmsDb'));
+    const frame=Math.round(t*RATE)*CHANNELS;
+    const jump=Math.max(...Array.from({length:CHANNELS},(_,ch)=>Math.abs((mix[frame+ch]??0)-(mix[frame-CHANNELS+ch]??0))));
+    return {time:t,beforeRmsDb:before,afterRmsDb:after,changeDb:round(after-before),mixedSampleStepDb:db(jump),
+      beforeIds:tracks.filter(c=>c.timelineRange[0]<t&&c.timelineRange[1]>=t).map(c=>c.id??c.path),
+      afterIds:tracks.filter(c=>c.timelineRange[0]<=t&&c.timelineRange[1]>t).map(c=>c.id??c.path)};
+  });
+}
+export function proposeSignalMix(clips,duration,options){
+  const {bedId,controlIds,start=0,end=duration,baseGain=.38,minGain=.08,targetDb=-8,thresholdDb=-42,
+    attack=.25,release=.9,hold=.35,lookahead=.15}=options??{};
+  const numeric=[start,end,baseGain,minGain,targetDb,thresholdDb,attack,release,hold,lookahead];
+  if(!numeric.every(Number.isFinite)||!bedId||!Array.isArray(controlIds)||!controlIds.length||controlIds.some(id=>typeof id!=='string'||!id||id===bedId)||start<0||end>duration+1e-6||end-start<.5||baseGain<=0||baseGain>4||minGain<=0||minGain>baseGain||targetDb>0||targetDb< -40||thresholdDb< -90||thresholdDb> -5||attack<.05||release<.1||hold<0||lookahead<0||Math.max(attack,release,hold,lookahead)>10)throw Error('invalid signal mix options');
+  const beds=clips.filter(c=>c.id===bedId);
+  const bed=beds[0];
+  if(beds.length!==1||!bed?.background||!/^root\.\d+$/.test(bed.path)||bed.kind!=='audio'||bed.timelineRange[0]!==0||Math.abs(bed.timelineRange[1]-duration)>1e-5||!bed.sourceActivity?.length||!(bed.volume>0)||bed.mutedByAncestor||bed.rate!==1)throw Error('signal mix requires one decoded, unmuted, continuous root audio bed covering the timeline');
+  const controls=clips.filter(c=>controlIds.includes(c.id));
+  if(controlIds.some(id=>!controls.some(c=>c.id===id))||controls.some(c=>c.background||!c.hasAudio||!c.effectiveActivity?.length||c.rate!==1||c.mutedByAncestor||c.volume===0))throw Error('signal mix controls must be explicitly named, decoded, audible non-background 1x tracks');
+  const original=Array.isArray(bed.gain)?bed.gain:[[0,bed.gain??1]];
+  const curve=original.filter(p=>p[0]<start).map(p=>[...p]);
+  curve.push([start,round(gainAt(bed.gain,start))]);
+  let smoothed=20*Math.log10(Math.max(1e-6,gainAt(bed.gain,start))),heldUntil=-1,active=false;
+  const evidence=[];
+  for(let i=1;start+i*ACTIVITY_STEP<end-1e-8;i++){
+    const t=start+i*ACTIVITY_STEP,a=Math.max(start,t+lookahead-.15),b=Math.min(end,t+lookahead+.05);
+    const voice=powerDb(alignedPower(controls,a,b,'voiceBandDb')),fg=powerDb(alignedPower(controls,a,b,'rmsDb'));
+    const music=powerDb(alignedPower([bed],Math.max(start,t-.1),Math.min(end,t+.1),'rmsDb','sourceActivity'))+20*Math.log10(bed.volume);
+    const musicBand=powerDb(alignedPower([bed],Math.max(start,t-.1),Math.min(end,t+.1),'voiceBandDb','sourceActivity'))+20*Math.log10(bed.volume);
+    // Hysteresis, hold and lookahead avoid riding each word or short pause.
+    const detected=voice>=(active?thresholdDb-4:thresholdDb);
+    if(detected)heldUntil=t+hold;
+    active=detected||t<heldUntil;
+    let target=baseGain;
+    if(active&&detected)target=Math.max(minGain,Math.min(baseGain,10**(Math.min(fg+targetDb-music,voice+targetDb-musicBand)/20)));
+    else if(active)target=Math.max(minGain,Math.min(baseGain,10**(smoothed/20)));
+    const targetLog=20*Math.log10(target),tau=targetLog<smoothed?attack:release;
+    smoothed+=(targetLog-smoothed)*(1-Math.exp(-ACTIVITY_STEP/tau));
+    // Smoothly join preserved authorial gain at the range's trailing edge.
+    const edge=Math.min(1,(end-t)/Math.max(.5,release));
+    const value=edge*10**(smoothed/20)+(1-edge)*gainAt(bed.gain,end);
+    curve.push([round(t),round(Math.min(4,value))]);
+    evidence.push({t:round(t),controlRmsDb:fg,controlVoiceBandDb:voice,bedSourceRmsDb:music,detected,active,targetGain:round(target),gain:round(value)});
+  }
+  curve.push([round(end),round(gainAt(bed.gain,end))],...original.filter(p=>p[0]>end).map(p=>[...p]));
+  // Keep strictly increasing times even when caller provides sub-microsecond bounds.
+  const gain=curve.filter((p,i)=>i===0||p[0]>curve[i-1][0]);
+  return {bedId,controlIds,start,end,parameters:{baseGain,minGain,targetDb,thresholdDb,attack,release,hold,lookahead},gain,evidence,
+    method:'offline RMS sidechain with approximate voice-band activity, 50ms steps, lookahead/hysteresis/hold/exponential attack and release; captions not used; activity is not speech recognition; replace bed gain, do not multiply'};
+}
 function quietRanges(signal,duration,threshold=-50){
   const out=[];
   for(const p of signal){
@@ -215,7 +292,7 @@ function quietRanges(signal,duration,threshold=-50){
 function makeSvg(report) {
   const w=1260,left=245,right=20,width=w-left-right,duration=report.durationSeconds;
   const x=t=>left+t/duration*width;
-  const rows=report.clips.length+2,h=60+rows*64;
+  const rows=report.clips.length+2+(report.signalMix?1:0),h=60+rows*64;
   let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="100%" height="100%" fill="#fff"/><g font-family="Arial,sans-serif" fill="#152a39"><text x="14" y="24" font-size="16">Audio inspection · ${esc(report.document)} · ${duration.toFixed(2)}s</text><text x="14" y="42" font-size="11">Gray = source RMS; green = applied gain; blue = estimated combined signal. ${report.diagnostics.length} diagnostics.</text>`;
   for(let t=0;t<=duration;t+=Math.max(1,Math.ceil(duration/10))){
     svg+=`<line x1="${x(t)}" x2="${x(t)}" y1="55" y2="${h-8}" stroke="#e3e7ea"/><text x="${x(t)}" y="54" font-size="10">${t}s</text>`;
@@ -230,10 +307,20 @@ function makeSvg(report) {
   let y=85+report.clips.length*64;
   svg+=`<text x="12" y="${y}" font-size="12">Caption cues</text>`;
   for(const c of report.captions)svg+=`<rect x="${x(c.start)}" y="${y-11}" width="${Math.max(1,x(c.end)-x(c.start))}" height="22" rx="3" fill="#d2a14c"><title>${esc(c.text)}</title></rect>`;
-  y+=64;svg+=`<text x="12" y="${y}" font-size="12">Estimated mix</text>${wave(report.estimatedMix.signal,0,y,'#3278a3')}</g></svg>`;
+  y+=64;svg+=`<text x="12" y="${y}" font-size="12">Estimated mix</text>${wave(report.estimatedMix.signal,0,y,'#3278a3')}`;
+  for(const b of report.audioContinuity?.boundaries??[]){
+    svg+=`<line x1="${x(b.time)}" x2="${x(b.time)}" y1="${y-27}" y2="${y+27}" stroke="#d2a14c" stroke-opacity=".7"><title>${b.time}s: foreground change ${b.changeDb} dB</title></line>`;
+  }
+  if(report.signalMix){
+    y+=64;
+    const points=report.signalMix.gain.filter(p=>p[0]<=duration).map(p=>`${x(p[0])},${y+20-Math.min(4,p[1])*10}`).join(' ');
+    svg+=`<text x="12" y="${y}" font-size="12">Proposed signal gain</text><polyline points="${points}" fill="none" stroke="#22835e" stroke-width="2"/>`;
+    for(const e of report.signalMix.evidence.filter(e=>e.active))svg+=`<rect x="${x(e.t)}" y="${y+23}" width="${Math.max(.5,x(e.t+.05)-x(e.t))}" height="4" fill="#d2a14c"/>`;
+  }
+  svg+='</g></svg>';
   return svg;
 }
-export async function inspectAudio(file,output) {
+export async function inspectAudio(file,output,mixOptions) {
   if(!file.endsWith('.md'))throw Error('audio inspection currently accepts Markdown only');
   const base=dirname(file), dir=output??join(base,'.markcut','inspect','audio');
   const cache=join(base,'.markcut','inspect','pcm-v1');mkdirSync(dir,{recursive:true});mkdirSync(cache,{recursive:true});
@@ -264,7 +351,7 @@ export async function inspectAudio(file,output) {
   const seconds=total/fps;
   if(seconds>MAX_SECONDS||clips.length>10000)throw Error('inspection exceeds 30-minute or 10000 occurrence limit');
   const mix=new Float32Array(Math.ceil(seconds*RATE)*CHANNELS), sources=new Map();
-  const report={version:1,document:basename(file),fps,durationSeconds:seconds,analysis:{sampleRate:RATE,channels:CHANNELS,bucketSeconds:STEP,method:'decoded local PCM; linear frame gain and source-time sampling; combined signal estimate, not rendered playback',gainRange:[0,4],spectralBandsHz:BAND_EDGES,spectrumMethod:'centered Hann FFT sample per 250ms bucket; stereo mean band power; 16 kHz decode limits bandwidth to 8 kHz',loudnessMethod:'FFmpeg EBU R128 on 16 kHz decoded timeline samples; null for silence or insufficient duration',comparisonMethod:'time-aligned power sum across active tracks; cue-linked mixed source or declared narration is a speech proxy, not isolated speech; no perceptual masking or audibility verdict'},diagnostics,clips:[],captions:[],estimatedMix:null};
+  const report={version:1,document:basename(file),fps,durationSeconds:seconds,analysis:{sampleRate:RATE,channels:CHANNELS,bucketSeconds:STEP,method:'decoded local PCM; linear frame gain and source-time sampling; combined signal estimate, not rendered playback',gainRange:[0,4],activityBucketSeconds:ACTIVITY_STEP,activityMethod:'actual decoded stereo RMS, peak and approximate 180–4000 Hz band energy; not VAD or transcript',spectralBandsHz:BAND_EDGES,spectrumMethod:'centered Hann FFT sample per 250ms bucket; stereo mean band power; 16 kHz decode limits bandwidth to 8 kHz',loudnessMethod:'FFmpeg EBU R128 on 16 kHz decoded timeline samples; null for silence or insufficient duration',comparisonMethod:'time-aligned power sum across active tracks; cue-linked mixed source or declared narration is a speech proxy, not isolated speech; no perceptual masking or audibility verdict'},diagnostics,clips:[],captions:[],estimatedMix:null};
   for(const clip of clips){
     const {startFrame,endFrame,sourceStart,rate,volume,gain,src}=clip, t0=startFrame/fps,t1=endFrame/fps;
     const item={...clip,timelineRange:[round(t0),round(t1)],sourceRange:[round(sourceStart),round(sourceStart+(t1-t0)*rate)],hasAudio:null,sourceSignal:[],effectiveSignal:[],sourceCues:[]};
@@ -288,6 +375,7 @@ export async function inspectAudio(file,output) {
         }
       }
       item.sourceSignal=bins(raw);item.effectiveSignal=bins(effective);
+      item.sourceActivity=activityBins(raw);item.effectiveActivity=activityBins(effective);
       item.sourceMetrics=loudness(raw,item.sourceSignal);item.effectiveMetrics=loudness(effective,item.effectiveSignal);
       item.quietSourceRanges=quietRanges(item.sourceSignal,t1-t0);item.quietEffectiveRanges=quietRanges(item.effectiveSignal,t1-t0);
       item.sourceCues=sourceCues(base,src).flatMap(c=>{
@@ -303,6 +391,8 @@ export async function inspectAudio(file,output) {
   let peak=0,clipped=0;for(const v of mix){peak=Math.max(peak,Math.abs(v));if(Math.abs(v)>1)clipped++;}
   const signal=bins(mix);
   report.trackComparison=compareTracks(report.clips,seconds);
+  report.audioContinuity={method:"100ms adjacent non-background RMS at track boundaries; plus mixed sample step at boundaries; review suggested seams, not proof of clicks or speech",boundaries:continuity(report.clips,seconds,mix)};
+  if(mixOptions!==undefined)report.signalMix=proposeSignalMix(report.clips,seconds,mixOptions);
   report.estimatedMix={signal,metrics:loudness(mix,signal),quietRanges:quietRanges(signal,seconds),quietThresholdDb:-50,peakDb:db(peak),samplesAboveFullScale:clipped};
   // Report cache paths only, never change video.md or generated subtitle/media assets.
   const json=join(dir,'audio-report.json'),svg=join(dir,'audio-timeline.svg');

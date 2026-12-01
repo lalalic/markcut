@@ -71,7 +71,7 @@ Commands:
   vision-preview <metadata.json> --output <review.md>
                                       Convert Vision metadata to a source-playback review with built-in metadata view
 
-  inspect <video.md> --audio [--output <directory>]
+  inspect <video.md> --audio [--output <directory>] [--mix-plan <json>]
                                       Read-only audio timeline report (local prepared media)
 
   preview <file.json|.md>               Open player with live preview
@@ -229,10 +229,10 @@ edit=${DEFAULT_EDIT_CLI}`);
   }
 
   if (args.command === "inspect") {
-    if (!args.file || !args.audio) { emitError("Usage: markcut inspect <video.md> --audio [--output <directory>]"); process.exit(1); }
+    if (!args.file || !args.audio) { emitError("Usage: markcut inspect <video.md> --audio [--output <directory>] [--mix-plan <json>]"); process.exit(1); }
     progress("inspect", "Inspecting audio timeline");
     const {inspectAudio} = await import("../inspect/audio.mjs");
-    try { console.log(JSON.stringify(await inspectAudio(resolve(args.file), args.output ? resolve(args.output) : undefined))); }
+    try { console.log(JSON.stringify(await inspectAudio(resolve(args.file), args.output ? resolve(args.output) : undefined, args.mixPlan===undefined?undefined:JSON.parse(args.mixPlan)))); }
     catch (err) { emitError(err.message); process.exit(1); }
     return;
   }
