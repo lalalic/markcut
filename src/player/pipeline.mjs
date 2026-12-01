@@ -625,21 +625,24 @@ function compileInclude(node2, ctx, parentKind) {
 function compileRhythm(node2, ctx, parentKind) {
   const id = node2.id ?? uid();
   const spots = node2.spots ?? [];
-  const children = node2.children ?? [];
-  const avgGap = spots.length > 1 ? (spots[spots.length - 1] - spots[0]) / (spots.length - 1) : 0;
-  const rhythmDuration = spots.length ? spots[spots.length - 1] + avgGap : 0;
-  const compiledChildren = [];
-  if (children.length && spots.length) {
-    const avgGap2 = spots.length > 1 ? (spots[spots.length - 1] - spots[0]) / (spots.length - 1) : 1;
-    for (let i = 0; i < children.length; i++) {
-      const beatStart = spots[Math.min(i, spots.length - 1)] ?? 0;
-      const beatEnd = i < spots.length - 1 ? spots[i + 1] : beatStart + avgGap2;
-      const beatDur = Math.max(0.1, beatEnd - beatStart);
-      const childWithTiming = { ...children[i], start: beatStart, duration: beatDur };
-      const compiled = isContainer(childWithTiming) ? compileContainer(childWithTiming, ctx, "parallel") : isScene(childWithTiming) ? compileScene(childWithTiming, ctx, "parallel") : isInclude(childWithTiming) ? compileInclude(childWithTiming, ctx, "parallel") : isRhythm(childWithTiming) ? compileRhythm(childWithTiming, ctx, "parallel") : compileLeaf(childWithTiming, ctx, "parallel");
-      compiledChildren.push(compiled.stream);
-    }
+  const children = (node2.children ?? []).filter((c) => c.visible !== false);
+  if (spots.some((t, i) => !Number.isFinite(t) || t < 0 || i > 0 && t <= spots[i - 1])) {
+    throw Error("Rhythm spots must be finite, nonnegative and strictly increasing");
   }
+  if (children.length && spots.length !== children.length) throw Error("Rhythm requires one spot per visible child");
+  if (!node2.src && !children.length) throw Error("Rhythm requires audio or visual children");
+  const avgGap = spots.length > 1 ? (spots.at(-1) - spots[0]) / (spots.length - 1) : 0;
+  const rhythmDuration = node2.duration ?? (spots.length ? spots.at(-1) + avgGap : ctx.defaults.rhythm);
+  if (!Number.isFinite(rhythmDuration) || rhythmDuration <= 0 || spots.length && rhythmDuration <= spots.at(-1)) {
+    throw Error("Rhythm duration must extend beyond the final spot");
+  }
+  const boundaries = [...spots, rhythmDuration].map((t) => Math.round(t * ctx.fps));
+  if (children.length && boundaries.some((f, i) => i > 0 && f <= boundaries[i - 1])) throw Error("Rhythm slots must span at least one output frame");
+  const compiledChildren = children.map((child, i) => {
+    const beatStart = spots[i], beatEnd = spots[i + 1] ?? rhythmDuration;
+    const result = compileChildren([{ ...child, start: 0, duration: beatEnd - beatStart }], ctx, "parallel")[0];
+    return { ...result.stream, start: beatStart, end: beatEnd, durationInSeconds: beatEnd };
+  });
   const start = parentKind === "parallel" ? Math.max(0, node2.start ?? 0) : 0;
   const end = start + rhythmDuration;
   const stream = {
@@ -959,7 +962,8 @@ function compileDescriptiveRoot(input, options = {}) {
       ...DEFAULTS,
       ...options.defaults ?? {}
     },
-    googleMapsApiKey
+    googleMapsApiKey,
+    fps: input.fps ?? 30
   };
   const registry = resolveComponentSources(input);
   for (const name of BUILTIN_COMPONENT_NAMES) {
@@ -1471,7 +1475,12 @@ var args = (function parseArgs(argv) {
     else if (flag === "--cli") args2.cli = true;
     else if (flag === "--show-clis") args2.showClis = true;
     else if (flag === "--audio") args2.audio = true;
-    else if (flag === "--compile") args2.compile = true;
+    else if (flag === "--music") args2.music = true;
+    else if (flag === "--refresh") args2.refresh = true;
+    else if (flag === "--mix-plan") {
+      if (!argv[i] || argv[i].startsWith("--")) throw Error("--mix-plan requires a JSON object");
+      args2.mixPlan = argv[i++];
+    } else if (flag === "--compile") args2.compile = true;
     else if (flag === "--force-new") args2.forceNew = true;
     else if (flag === "--verbose") args2.verbose = true;
     else if (flag === "--dev") args2.dev = true;
@@ -10878,7 +10887,6 @@ function parseNodeLine(content3, lineNum) {
     }
     case "rhythm": {
       const src = firstPositional ?? attrs.src;
-      if (!src) throw new DslError("rhythm requires src", ctx);
       const node2 = {
         type: "rhythm",
         id: attrs.id,

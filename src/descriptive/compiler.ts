@@ -127,7 +127,7 @@ export interface ImportEntry {
 
 export interface DescriptiveRhythm extends DescriptiveBaseNode {
   type: "rhythm";
-  src: string;
+  src?: string;
   volume?: number;
   spots?: number[];
   children?: DescriptiveNode[];
@@ -333,6 +333,7 @@ export function resolveAllTemplateVars(
 interface CompileContext {
   defaults: Record<"image" | "video" | "audio" | "component" | "rhythm" | "include" | "map" | "model3d" | "effect", number>;
   googleMapsApiKey: string;
+  fps: number;
 }
 
 interface CompileResult {
@@ -895,41 +896,25 @@ function compileRhythm(
 ): CompileResult {
   const id = node.id ?? uid();
   const spots = node.spots ?? [];
-  const children = node.children ?? [];
-
-  // Duration is derived from spots: last beat + average gap covers last child
-  const avgGap = spots.length > 1
-    ? (spots[spots.length - 1]! - spots[0]!) / (spots.length - 1)
-    : 0;
-  const rhythmDuration = spots.length ? spots[spots.length - 1]! + avgGap : 0;
-
-  // Distribute children across beats: child[i] starts at spots[i], ends at spots[i+1] (or last beat + avg gap)
-  const compiledChildren: Stream[] = [];
-  if (children.length && spots.length) {
-    const avgGap = spots.length > 1
-      ? (spots[spots.length - 1]! - spots[0]!) / (spots.length - 1)
-      : 1;
-    for (let i = 0; i < children.length; i++) {
-      const beatStart = spots[Math.min(i, spots.length - 1)] ?? 0;
-      const beatEnd = i < spots.length - 1
-        ? spots[i + 1]!
-        : beatStart + avgGap;
-      const beatDur = Math.max(0.1, beatEnd - beatStart);
-
-      // Inject beat timing into child via duration override
-      const childWithTiming = { ...children[i]!, start: beatStart, duration: beatDur } as DescriptiveNode;
-      const compiled = isContainer(childWithTiming)
-        ? compileContainer(childWithTiming, ctx, "parallel")
-        : isScene(childWithTiming)
-          ? compileScene(childWithTiming, ctx, "parallel")
-          : isInclude(childWithTiming)
-            ? compileInclude(childWithTiming, ctx, "parallel")
-            : isRhythm(childWithTiming)
-                ? compileRhythm(childWithTiming, ctx, "parallel")
-                : compileLeaf(childWithTiming, ctx, "parallel");
-      compiledChildren.push(compiled.stream);
-    }
+  const children = (node.children ?? []).filter(c => c.visible !== false);
+  if (spots.some((t,i) => !Number.isFinite(t) || t < 0 || (i > 0 && t <= spots[i-1]!))) {
+    throw Error("Rhythm spots must be finite, nonnegative and strictly increasing");
   }
+  if (children.length && spots.length !== children.length) throw Error("Rhythm requires one spot per visible child");
+  if (!node.src && !children.length) throw Error("Rhythm requires audio or visual children");
+  const avgGap = spots.length > 1 ? (spots.at(-1)! - spots[0]!) / (spots.length-1) : 0;
+  const rhythmDuration = node.duration ?? (spots.length ? spots.at(-1)! + avgGap : ctx.defaults.rhythm);
+  if (!Number.isFinite(rhythmDuration) || rhythmDuration <= 0 || (spots.length && rhythmDuration <= spots.at(-1)!)) {
+    throw Error("Rhythm duration must extend beyond the final spot");
+  }
+  const boundaries = [...spots, rhythmDuration].map(t => Math.round(t*ctx.fps));
+  if (children.length && boundaries.some((f,i) => i>0 && f<=boundaries[i-1]!)) throw Error("Rhythm slots must span at least one output frame");
+  const compiledChildren = children.map((child,i) => {
+    const beatStart = spots[i]!, beatEnd = spots[i+1] ?? rhythmDuration;
+    // Compile inside the slot, then preserve the public beat coordinates.
+    const result = compileChildren([{...child, start:0, duration:beatEnd-beatStart} as DescriptiveNode],ctx,"parallel")[0]!;
+    return {...result.stream,start:beatStart,end:beatEnd,durationInSeconds:beatEnd} as Stream;
+  });
 
   const start = parentKind === "parallel" ? Math.max(0, node.start ?? 0) : 0;
   const end = start + rhythmDuration;
@@ -1418,6 +1403,7 @@ export function compileDescriptiveRoot(input: DescriptiveRoot, options: CompileO
       ...(options.defaults ?? {}),
     },
     googleMapsApiKey,
+    fps: input.fps ?? 30,
   };
 
   // Resolve frontmatter imports / inline component defs onto each component node.

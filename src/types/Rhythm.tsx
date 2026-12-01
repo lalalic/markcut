@@ -1,22 +1,9 @@
-/**
- * Rhythm stream type — audio playback with loop + beat-synced children.
- *
- * The rhythm stream plays audio in a loop. Children are expected to have
- * their timing pre-computed (by a build step or CLI tool) to align with
- * detected beat positions stored in `spots[]`.
- *
- * Usage in stream tree:
- *   { type: "rhythm", src: "beat.mp3", spots: [0.5, 1.2, 1.9], children: [...] }
- */
+/** Beat slots are authored in source-relative presentation seconds, not inferred during render. */
 import * as React from "react";
 import { Sequence, Audio as RemotionAudio, useRemotionEnvironment, useVideoConfig, staticFile } from "remotion";
 import { useFrameEvents } from "../context/index";
-import type { Rhythm } from "../schema/index";
-
-function resolveAudioSrc(src: string): string {
-  if (/^(https?:|data:|blob:|file:|\/)/.test(src)) return src;
-  return staticFile(src);
-}
+import type { Rhythm, Stream } from "../schema/index";
+import { FolderLeaf } from "./Folder";
 
 export function RhythmLeaf({ stream }: { stream: Rhythm }) {
   const { fps } = useVideoConfig();
@@ -25,26 +12,25 @@ export function RhythmLeaf({ stream }: { stream: Rhythm }) {
   const end = stream.end ?? start + (stream.duration ?? 1);
   const totalDur = stream.durationInSeconds ?? end;
   useFrameEvents(stream.on, Math.max(1, Math.floor(totalDur * fps)));
-
-  if (!stream.src || environment.isStudio) return null;
-
-  const resolvedSrc = resolveAudioSrc(stream.src);
+  const frames = Math.max(1, Math.round((end-start)*fps));
   const volume = stream.volume ?? 1;
+  const src = stream.src && (/^(https?:|data:|blob:|file:|\/)/.test(stream.src) ? stream.src : staticFile(stream.src));
   return (
-    <Sequence
-      name={stream.src ?? "rhythm"}
-      durationInFrames={Math.max(1, Math.floor(fps * (end - start)))}
-      from={Math.floor(fps * start)}
-      layout="none"
-      showInTimeline={false}
-    >
-      <RemotionAudio
-        src={resolvedSrc}
-        muted={volume === 0}
-        volume={volume}
-        loop
-        showInTimeline={false}
-      />
+    <Sequence name={stream.id ?? "rhythm"} durationInFrames={frames} from={Math.round(start*fps)} layout="none">
+      {src && !environment.isStudio && volume > 0 && <RemotionAudio src={src} volume={volume} loop showInTimeline={false}/>}
+      {(stream.children as Stream[]).map((child,i) => {
+        const from=Math.round((child.start ?? 0)*fps);
+        const to=Math.min(frames,Math.round((child.end ?? end-start)*fps));
+        if(to<=from || child.visible===false)return null;
+        const length=to-from;
+        // One outer frame-exact slot; local child starts at zero. A tiny
+        // epsilon prevents float floor from dropping the last frame.
+        const duration=(length+1e-7)/fps;
+        const local={...child,start:0,end:duration,durationInSeconds:duration,isBackground:false};
+        return <Sequence key={child.id ?? i} from={from} durationInFrames={length} layout="none">
+          <FolderLeaf stream={{type:"folder",id:undefined,visible:true,isSeries:false,durationInSeconds:duration,children:[local]} as any}/>
+        </Sequence>;
+      })}
     </Sequence>
   );
 }

@@ -1135,3 +1135,27 @@ export { PieChart } from "npm:recharts"`,
     expect(compiled.children).toHaveLength(1);
   });
 });
+
+describe("visual rhythm", () => {
+  it("accepts independent music and exact final beat boundary", () => {
+    const root = compileDescriptiveRoot({fps:30, layout:"series", children:[
+      {type:"rhythm", id:"hook", spots:[0,.8333333333333334,1.7], duration:2.566666666666667,
+       children:[{type:"image",src:"a.png"},{type:"image",src:"b.png"},{type:"image",src:"c.png"}]},
+      {type:"image",src:"body.png",duration:1}
+    ]});
+    const hook=root.children[0] as any;
+    expect(hook.src).toBeUndefined();
+    expect(hook.children.map((c:any)=>[Math.round(c.start*30),Math.round(c.end*30)])).toEqual([[0,25],[25,51],[51,77]]);
+    expect(hook.durationInSeconds).toBeCloseTo(77/30);
+    expect(root.durationInSeconds).toBeCloseTo(107/30);
+  });
+  it("rejects overlapping, missing and subframe slots", () => {
+    const make=(spots:number[],duration:number)=>compileDescriptiveRoot({fps:30,children:[
+      {type:"rhythm",spots,duration,children:[{type:"image",src:"a.png"},{type:"image",src:"b.png"}]}
+    ]});
+    expect(()=>make([0,0],1)).toThrow(/spots/);
+    expect(()=>make([0],1)).toThrow(/one spot/);
+    expect(()=>make([0,.001],1)).toThrow(/output frame/);
+    expect(()=>make([0,.5],.5)).toThrow(/duration/);
+  });
+});

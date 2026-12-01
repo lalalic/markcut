@@ -82,7 +82,16 @@ export function audioOccurrences(root,diagnostics=[]) {
         volume:n.volume??1,gain:n.gain??1,foreground:n.foreground??false,isNarration:n.isNarration===true});
       return;
     }
-    if(['component','include','rhythm','map'].includes(n.type)){
+    if(n.type==='rhythm'){
+      const pos=from+Math.round((n.start??0)*fps),stop=Math.min(limit,pos+Math.round(((n.end??n.durationInSeconds??0)-(n.start??0))*fps));
+      if(n.src&&n.volume!==0)diagnostics.push({id:n.id,scene,reason:'rhythm-owned looping audio is opaque; prefer independent root music bed'});
+      for(const [i,c] of (n.children??[]).entries()){
+        const a=pos+Math.round((c.start??0)*fps),b=Math.min(stop,pos+Math.round((c.end??0)*fps));
+        if(b>a)walk({...c,start:0,end:(b-a+1e-7)/fps,durationInSeconds:(b-a+1e-7)/fps,isBackground:false},a,b,scene,path+'.'+i,background,muted);
+      }
+      return;
+    }
+    if(['component','include','map'].includes(n.type)){
       diagnostics.push({id:n.id,scene,reason:`${n.type} may contain opaque audio; not inspected`});
       return;
     }

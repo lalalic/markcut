@@ -188,9 +188,9 @@ export type Effect = z.infer<typeof effect>;
 // ---------------------------------------------------------------------------
 export const rhythm = base.extend({
   type: z.literal("rhythm").default("rhythm"),
-  src: z.string().optional().describe("audio file for beat playback"),
+  src: z.string().optional().describe("optional standalone looping audio; omit for independent root BGM"),
   volume: z.number().min(0).max(1).default(1),
-  spots: z.array(z.number()).optional().describe("pre-computed beat timestamps in seconds"),
+  spots: z.array(z.number()).optional().describe("pre-computed local slot start timestamps in seconds"),
   children: z.array(z.lazy((): z.ZodTypeAny => stream)).default(() => []),
 });
 export type Rhythm = z.infer<typeof rhythm>;

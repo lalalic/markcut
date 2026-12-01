@@ -15,11 +15,11 @@ function wav(path, seconds, clicks=false){
 }
 const run=(...args)=>spawnSync(process.execPath,[cli,'inspect',args[0],'--music',...args.slice(1)],{encoding:'utf8',timeout:120000});
 function ok(...args){const r=run(...args);assert.equal(r.status,0,r.stderr);return JSON.parse(r.stdout);}
-test('music profile measures local beats, reuses exact hash, and rejects stale sidecar',()=>{
+test('music profile measures local beats, reuses exact hash, and regenerates stale sidecar',()=>{
  const dir=mkdtempSync(join(tmpdir(),'neo-music-profile-'));try{
   const source=join(dir,'clicks.wav'),out=join(dir,'clicks.profile.json');wav(source,12,true);const digest=hash(source);
   assert.equal(ok(source).status,'CREATED');const p=JSON.parse(readFileSync(out));assert.equal(p.sha256,digest);assert.equal(p.duration_seconds,12);assert.ok(Math.abs(p.estimated_bpm-120)<5,p.estimated_bpm);assert.ok(p.beat_times_seconds.length>=20);assert.equal(p.beat_strengths.length,p.beat_times_seconds.length);assert.ok(p.beat_strengths.every(Number.isFinite));assert.equal(p.analysis.downbeats,'unverified');assert.equal(hash(source),digest);
-  const before=hash(out);assert.equal(ok(source).status,'CACHED');assert.equal(hash(out),before);wav(source,11,true);assert.notEqual(run(source).status,0);assert.equal(hash(out),before);
+  const before=hash(out);assert.equal(ok(source).status,'CACHED');assert.equal(hash(out),before);wav(source,11,true);assert.equal(ok(source).status,'CREATED');assert.notEqual(hash(out),before);assert.equal(JSON.parse(readFileSync(out)).sha256,hash(source));
  }finally{rmSync(dir,{recursive:true,force:true});}
 },120000);
 test('short silence has no invented beats and bounded finite features',()=>{
@@ -28,18 +28,19 @@ test('short silence has no invented beats and bounded finite features',()=>{
  }finally{rmSync(dir,{recursive:true,force:true});}
 },120000);
 
-test('cached legacy profiles remain readable and refresh is explicit',()=>{
+test('outdated profiles regenerate instead of being reused',()=>{
  const dir=mkdtempSync(join(tmpdir(),'markcut-legacy-music-'));try{
   const source=join(dir,'source.wav'),out=join(dir,'legacy.json');
   wav(source,4,true);
   const receipt=ok(source,'--output',out);
-  const p=JSON.parse(readFileSync(out));delete p.beat_strengths;writeFileSync(out,JSON.stringify(p));
+  const p=JSON.parse(readFileSync(out));p.schema_version=1;delete p.beat_strengths;writeFileSync(out,JSON.stringify(p));
   const before=hash(out);
-  assert.equal(ok(source,'--output',out).status,'CACHED');
-  assert.equal(hash(out),before);
+  assert.equal(ok(source,'--output',out).status,'CREATED');
+  assert.notEqual(hash(out),before);assert.equal(JSON.parse(readFileSync(out)).schema_version,2);
   assert.equal(ok(source,'--output',out,'--refresh').status,'CREATED');
   assert.ok(Array.isArray(JSON.parse(readFileSync(out)).beat_strengths));
   assert.equal(hash(source),receipt.sha256);
   assert.notEqual(run(source,'--audio').status,0);
+  writeFileSync(out,JSON.stringify({unrelated:true}));assert.notEqual(run(source,'--output',out).status,0);assert.deepEqual(JSON.parse(readFileSync(out)),{unrelated:true});
  }finally{rmSync(dir,{recursive:true,force:true});}
 },120000);

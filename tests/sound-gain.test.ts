@@ -45,3 +45,13 @@ describe('sound gain authoring',()=>{
   expect(clips.find((c:any)=>c.id==='sfx')).toMatchObject({startFrame:60,endFrame:105});
  });
 });
+
+it('inspects a visual rhythm without duplicating the root music or losing child audio',()=>{
+ const root=compileDescriptiveRoot(parseMarkdownDescriptive('# video\nfps:30 layout:series\n- audio id:bed src:bed.wav isBackground:true duration:3\n## Hook\nlayout:parallel\n- rhythm id:hook spots:[0,0.5] duration:1.3\n  - image src:a.png\n  - audio id:accent src:fx.wav\n## Body\nlayout:parallel\n- image src:b.png duration:1\n'));
+ const diagnostics:any[]=[];
+ const {total,clips}=audioOccurrences(root,diagnostics);
+ expect(total).toBe(69);
+ expect(clips.filter((c:any)=>c.id==='bed')).toHaveLength(1);
+ expect(clips.find((c:any)=>c.id==='accent')).toMatchObject({startFrame:15,endFrame:39});
+ expect(diagnostics).toEqual([]);
+});

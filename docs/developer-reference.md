@@ -158,7 +158,7 @@ All types share base fields from `BaseShape`: `id`, `name`, `title`, `descriptio
 | `component` | Built-in `<Mermaid>` | Renders Mermaid diagrams as inline SVG. Props: `source`/`children`, `theme` |
 | `component` | React component | `componentName`, `props`, `src` (remote ESM) |
 | `effect` | CSS animation wrapper | `animation`, `customKeyframes`, `children[]` |
-| `rhythm` | Beat-synced loop | `src`, `spots[]`, `children[]` |
+| `rhythm` | Beat-synced slots, optional looping audio | `spots[]`, `duration`, `children[]`, optional `src` |
 | `map` | Route visualization | `waypoints[{lat,lng,label}]`, `routeColor` |
 | `include` | Embed sub-tree | `src` (path/URL/data URI), `children[]` |
 
@@ -384,9 +384,8 @@ delivery channels.
 `markcut inspect <audio> --music` is the source-level analysis entry point.
 `src/inspect/music.mjs` handles safe local source/output paths and exact
 SHA-256 cache identity; fresh/refresh analysis delegates to the bundled
-`src/inspect/music-profile.py` (pinned Librosa via uv). The v1 profile contract
-is compatible with existing Librosa profiles. New profiles add relative onset
-strength for each estimated beat. No Python invocation is required for cache
+`src/inspect/music-profile.py` (pinned Librosa via uv). Only complete v2 profiles are cache hits. Outdated profiles are regenerated
+with relative onset strength for every estimated beat. No Python invocation is required for cache
 hits; rendering and timeline Audio Inspect remain independent of Python.
 
 ### Agent-native audio inspection

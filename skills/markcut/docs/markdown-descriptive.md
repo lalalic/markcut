@@ -70,7 +70,7 @@ Where:
 | `script "..."` | `audio` | Narration/TTS (shorthand for audio with script) | `script` text (the `"..."` is the primary content) |
 | `component` | `component` | JSX React component | `jsx` (inline or code fence) + `duration` (unless `isBackground`) |
 | `event` | `component` (stub) | **Event-only** — renders nothing, fires JS on registered components at a specific frame | `on:(when, state)` + `start` + `duration` |
-| `rhythm` | `rhythm` | Beat-synced audio with timed children | `src`, `spots`, `children` |
+| `rhythm` | `rhythm` | Beat-synced visual slots, optional independent audio | `spots`, `duration`, `children`, optional `src` |
 | `map` | `map` | Animated route visualization | `duration`, `waypoints` |
 | `include` | `include` | Embed external `.md` sub-video | `src` (path to another `.md` file) |
 | `parallel` | *container* | Parallel layout container | `children` (indented bullets below) |
@@ -471,16 +471,32 @@ The final TTS command for a speaker: `<root tts cli> <speaker voice flags>`.
 
 ### `rhythm`
 
-When: beat-synced audio (music drops, music-reactive reveals). Required: `src`, `spots`, `children`.
+Use a rhythm node for hard-cut, beat-synced picture slots, for example an
+image-first Highlight Montage. Choose beat times using
+`markcut inspect <audio> --music`, subtract the selected BGM source offset,
+and supply one increasing `spots` time per visible child. The times are local
+to the rhythm node. Use `duration` to define the last slot boundary explicitly.
+If omitted, the last slot uses the average interval between spots. Each slot
+is rounded to output frame boundaries; collapsed or overlapping slots are invalid.
 
-Each child is assigned to a beat slot: child[i] starts at `spots[i]`, ends at `spots[i+1]` (last child ends at the final beat). No `duration` field — it is derived from `spots` and children count.
+For a continuous program music bed, omit `src` from the rhythm node:
+the existing root audio owns music from frame one through the ending.
 
 ```md
-- rhythm src:beat.mp3 spots:[0.5,1.2,1.9]
-    - image src:flash1.jpg
-    - image src:flash2.jpg
-    - image src:flash3.jpg
+- rhythm id:highlight spots:[0,0.8,1.7,2.5,3.4,4.2] duration:5.1
+  - image src:flash1.jpg
+  - image src:flash2.jpg
+  - image src:flash3.jpg
+  - image src:flash4.jpg
+  - image src:flash5.jpg
+  - image src:flash6.jpg
 ```
+
+A standalone rhythm may still provide `src` and `volume` for its own looping
+audio; do not duplicate a continuous root music stream. For signal analysis
+prefer the independent root bed: rhythm-owned looping audio is explicitly
+diagnosed as opaque by Audio Inspect, while visual-only rhythm and its timed
+children are traversed. Rhythm does not detect beats during rendering.
 
 ### `map`
 
@@ -866,16 +882,14 @@ markcut inspect music.mp3 --music --refresh
 
 The Node CLI calls the bundled, offline Librosa analyzer through `uv run --script`
 when analysis is needed (Python 3.11/3.12 and pinned dependencies; uv can install
-dependencies on first use). Matching v1 Librosa profiles are reused by SHA-256
+dependencies on first use). Matching v2 Librosa profiles are reused by SHA-256
 without launching Python. Default output is the source sibling
 `<stem>.profile.json`; an explicit `--output` is a separate JSON file, not a
-directory. A stale or unrelated sidecar is rejected, not silently overwritten;
-choose a new output or explicitly remove stale data. `--refresh` recomputes a
-matching profile. The source audio is not modified or uploaded.
+directory. Outdated music profiles or changed source hashes trigger fresh analysis and atomic replacement; unrelated JSON is rejected. `--refresh` explicitly recomputes a current profile. The source audio is not modified or uploaded.
 
 The receipt points to the profile containing estimated BPM, source-relative
 `beat_times_seconds`, `onset_times_seconds`, relative `beat_strengths`
-(normalized local onset energy; optional in legacy caches), four-second
+(normalized local onset energy, required in v2), four-second
 energy windows and candidate structural sections. These are not confirmed
 downbeats, semantic song sections, vocal detection or musical rights evidence.
 Silence/insufficient rhythmic evidence may have null BPM and no beat grid.

@@ -305,7 +305,6 @@ function parseNodeLine(content: string, lineNum?: number): DescriptiveNode {
     }
     case "rhythm": {
       const src = firstPositional ?? (attrs.src as string | undefined);
-      if (!src) throw new DslError("rhythm requires src", ctx);
       const node: DescriptiveRhythm = {
         type: "rhythm",
         id: attrs.id as any,

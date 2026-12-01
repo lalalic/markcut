@@ -276754,10 +276754,6 @@ var init_Component = __esm({
 });
 
 // src/types/Rhythm.tsx
-function resolveAudioSrc2(src) {
-  if (/^(https?:|data:|blob:|file:|\/)/.test(src)) return src;
-  return staticFile(src);
-}
 function RhythmLeaf({ stream: stream3 }) {
   const { fps } = useVideoConfig();
   const environment = useRemotionEnvironment();
@@ -276765,29 +276761,21 @@ function RhythmLeaf({ stream: stream3 }) {
   const end2 = stream3.end ?? start4 + (stream3.duration ?? 1);
   const totalDur = stream3.durationInSeconds ?? end2;
   useFrameEvents(stream3.on, Math.max(1, Math.floor(totalDur * fps)));
-  if (!stream3.src || environment.isStudio) return null;
-  const resolvedSrc = resolveAudioSrc2(stream3.src);
+  const frames = Math.max(1, Math.round((end2 - start4) * fps));
   const volume = stream3.volume ?? 1;
-  return /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
-    Sequence,
-    {
-      name: stream3.src ?? "rhythm",
-      durationInFrames: Math.max(1, Math.floor(fps * (end2 - start4))),
-      from: Math.floor(fps * start4),
-      layout: "none",
-      showInTimeline: false,
-      children: /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
-        Audio,
-        {
-          src: resolvedSrc,
-          muted: volume === 0,
-          volume,
-          loop: true,
-          showInTimeline: false
-        }
-      )
-    }
-  );
+  const src = stream3.src && (/^(https?:|data:|blob:|file:|\/)/.test(stream3.src) ? stream3.src : staticFile(stream3.src));
+  return /* @__PURE__ */ (0, import_jsx_runtime93.jsxs)(Sequence, { name: stream3.id ?? "rhythm", durationInFrames: frames, from: Math.round(start4 * fps), layout: "none", children: [
+    src && !environment.isStudio && volume > 0 && /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(Audio, { src, volume, loop: true, showInTimeline: false }),
+    stream3.children.map((child, i6) => {
+      const from2 = Math.round((child.start ?? 0) * fps);
+      const to = Math.min(frames, Math.round((child.end ?? end2 - start4) * fps));
+      if (to <= from2 || child.visible === false) return null;
+      const length3 = to - from2;
+      const duration3 = (length3 + 1e-7) / fps;
+      const local = { ...child, start: 0, end: duration3, durationInSeconds: duration3, isBackground: false };
+      return /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(Sequence, { from: from2, durationInFrames: length3, layout: "none", children: /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(FolderLeaf, { stream: { type: "folder", id: void 0, visible: true, isSeries: false, durationInSeconds: duration3, children: [local] } }) }, child.id ?? i6);
+    })
+  ] });
 }
 var import_jsx_runtime93;
 var init_Rhythm = __esm({
@@ -276795,6 +276783,7 @@ var init_Rhythm = __esm({
     "use strict";
     init_esm();
     init_context();
+    init_Folder();
     import_jsx_runtime93 = __toESM(require_jsx_runtime(), 1);
   }
 });
@@ -287027,11 +287016,11 @@ function addChildren(props, children2) {
     }
   }
 }
-function productionCreate(_3, jsx91, jsxs30) {
+function productionCreate(_3, jsx91, jsxs31) {
   return create5;
   function create5(_4, type3, props, key) {
     const isStaticChildren = Array.isArray(props.children);
-    const fn3 = isStaticChildren ? jsxs30 : jsx91;
+    const fn3 = isStaticChildren ? jsxs31 : jsx91;
     return key ? fn3(type3, props, key) : fn3(type3, props);
   }
 }
@@ -314591,9 +314580,9 @@ var effect = base.extend({
 });
 var rhythm = base.extend({
   type: external_exports.literal("rhythm").default("rhythm"),
-  src: external_exports.string().optional().describe("audio file for beat playback"),
+  src: external_exports.string().optional().describe("optional standalone looping audio; omit for independent root BGM"),
   volume: external_exports.number().min(0).max(1).default(1),
-  spots: external_exports.array(external_exports.number()).optional().describe("pre-computed beat timestamps in seconds"),
+  spots: external_exports.array(external_exports.number()).optional().describe("pre-computed local slot start timestamps in seconds"),
   children: external_exports.array(external_exports.lazy(() => stream2)).default(() => [])
 });
 var include = base.extend({

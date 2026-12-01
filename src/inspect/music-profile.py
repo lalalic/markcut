@@ -16,7 +16,7 @@ import librosa
 import numpy as np
 from scipy.signal import find_peaks
 
-VERSION = 1
+VERSION = 2
 SR, HOP = 22050, 256
 
 
@@ -90,7 +90,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('audio', type=Path)
     parser.add_argument('--output', type=Path, help='Defaults to <audio-stem>.profile.json beside source')
-    parser.add_argument('--refresh', action='store_true', help='Recompute a matching existing profile')
     args = parser.parse_args()
     path = args.audio.resolve(strict=True)
     out = (args.output or path.with_suffix('.profile.json')).absolute()
@@ -99,11 +98,8 @@ def main():
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     if out.exists():
         existing = json.loads(out.read_text())
-        if existing.get('schema_version') != VERSION or existing.get('sha256') != digest:
-            parser.error('Existing output is not a matching v1 profile; choose a new output or remove stale profile explicitly')
-        if not args.refresh:
-            print(json.dumps({'status': 'CACHED', 'path': str(out), 'sha256': digest}))
-            return
+        if existing.get('analysis', {}).get('method') != 'librosa beat/onset; RMS/chroma/MFCC novelty' or not isinstance(existing.get('beat_times_seconds'), list) or not isinstance(existing.get('sha256'), str):
+            parser.error('Existing output is not a music profile; choose a separate output')
     profile = analyze(path, digest)
     if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
         raise RuntimeError('Source changed during analysis')
