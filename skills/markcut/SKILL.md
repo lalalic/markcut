@@ -13,8 +13,8 @@ Markcut turns a Markdown video definition into a compiled stream tree and a play
 |---|---|
 | Understand a folder of photos or clips | Use `markcut vision <folder>` on authorized independent working copies when visual/media understanding is needed; full Vision also corrects confirmed accidental source orientation in place. Candidate inspection and `--normalize-only` do not modify sources. |
 | Make or revise a video | Load the project-selected template, author/edit its Markdown scenes, run `markcut verify <file>`, and **inspect real playback before claiming a finished video**. |
-| Analyze music | Run `markcut inspect music.mp3 --music` for cached source-relative BPM, beats, onsets, relative beat strengths and energy/structure candidates. See [music inspection](docs/markdown-descriptive.md#music-inspection). |
-| Refine sound | Run `markcut inspect video.md --audio`, read its JSON and SVG report, use signal activity/boundary diagnostics and optional `--mix-plan` to propose audio-driven gain (not caption-driven), review and apply `gain` directly on video/audio streams, re-inspect and sample actual playback. See [sound inspection and gain](docs/markdown-descriptive.md#sound-inspection-and-gain). No independent editable timeline. |
+| Analyze music | Run `markcut inspect music.mp3 --music` for cached source-relative BPM, beats, onsets, relative beat strengths and energy/structure candidates. Load [Audio Craft](references/audio-craft.md). |
+| Refine sound | Run `markcut inspect video.md --audio`, read its JSON and SVG report, use signal activity/boundary diagnostics and optional `--mix-plan` to propose audio-driven gain (not caption-driven), review and apply `gain` directly on video/audio streams, re-inspect and sample actual playback. Load [Audio Craft](references/audio-craft.md). No independent editable timeline. |
 | Browse reusable motion/map recipes | Use `markcut recipes list --json` to see both Markcut-owned native scenes and installed Shotcraft reference cards; `markcut recipes show <qualified-id>` to inspect the selected card. Only `executable:true` cards provide ready-to-customize Markcut snippets. Read [Recipe catalog](docs/recipes.md) for source ownership, parameters and selection rules. |
 | Quickly assess story structure | `markcut preview <file> --storyboard` (placeholder media, not a final-video quality check). |
 | Inspect a film editor's creative decisions | Link a companion via YAML frontmatter edl: ./video.edl.json (or use automatic same-basename sidecar discovery). The Previewer's top-right video selector lists Original, each named Markdown variant, and Editor Decisions (when available). Use markcut edl video.md to generate playable video.edl.md; no separate EDL/video version check. |
@@ -24,7 +24,7 @@ Markcut turns a Markdown video definition into a compiled stream tree and a play
 | Ask a person to review in ChatGPT | Call the available `markcut.preview({path})` tool; handle revision-specific feedback and approval. |
 | Ask for human review from Codex/terminal via iPhone | Use `markcut preview <video.md> --delivery event --event-template <relay-event.json>` on Neo Master. Neo Master stores the Preview and APNs notifies iPhone; the phone publishes the Event when the person submits. |
 | Deliver a finished MP4 | `markcut render <file> --output <path>`; inspect the resulting video and sound. |
-| Visualize a route or trip | Use a Markdown `map` stream; load [route/map reference](docs/map-dynamic-camera.md). |
+| Visualize a route or trip | Use a Markdown `map` stream; load [Route Craft](references/route-craft.md). |
 | Preview or animate a 3D model | Use a `model3d` stream for a GLB/GLTF asset; frame-controlled turntable or orbit can render to MP4. See [3D models](docs/markdown-descriptive.md#native-3d-models-model3d). USDZ needs GLB conversion first. |
 
 `markcut` means the `npx @lalalic/markcut` CLI in the examples below. For supported flags and generation adapters, consult `npx @lalalic/markcut --help`, `npx @lalalic/markcut vision --help`, and `npx @lalalic/markcut --show-clis` rather than guessing. For live progress from long-running CLI commands, supply `--log '["/path/to/progress","{phase}","{message}","{completed}","{total}"]'` as a caller-owned argv template; Markcut invokes it best-effort without capturing its output. Media generation is handled by the configured Markcut pipeline. If the caller supplies a CLI profile, use `--profile <name|file.json>` consistently for vision, preview, resolve and render. Do not explore or replace configured providers, machines or commands; report a reproducible provider failure to the caller. See the [profile format](../../README.md#caller-selected-cli-profiles).
@@ -75,7 +75,7 @@ If the user asks only for a script or structure, stop at the requested stage. Do
 - Treat `verify` errors, missing media, failed compilation, inaccessible preview, broken audio, and failed rendering as different failures. Preserve the previous successful artifact; report the failed gate and evidence, not success.
 - Some media jobs run for a long time. Monitor observable progress and use the host's managed-job/timeout/recovery facilities. Do not assume a job succeeded because it launched, and do not leave unresponsive work running indefinitely.
 - Native preview, MCP compilation/publication and the actual hosted ChatGPT player are **separate verification gates**. Never infer one passes because another passes.
-- Keep manual assets, private coordinates, credentials and third-party rights protected. For route media, distinguish measured GPS tracks from inferred roads between stops.
+- Keep manual assets, credentials and third-party rights protected. For route media, distinguish measured GPS tracks from inferred roads between stops.
 - Stop only preview servers and browser sessions created for this task; do not disturb unrelated processes.
 
 ## References — load by need
@@ -83,9 +83,10 @@ If the user asks only for a script or structure, stop at the requested stage. Do
 | Need | Reference |
 |---|---|
 | Markdown grammar, nodes, variants and asset syntax | [docs/markdown-descriptive.md](docs/markdown-descriptive.md) |
-| Map/GPS videos and camera movement | [docs/map-dynamic-camera.md](docs/map-dynamic-camera.md) |
+| Map/GPS videos, route framing and camera movement | [references/route-craft.md](references/route-craft.md) |
 | Reusable recipes (Markcut native + installed Shotcraft) | [docs/recipes.md](docs/recipes.md) |
 | JSX components and package examples | [docs/components.md](docs/components.md) |
+| Music, Rhythm, sound design, mixing and continuity | [references/audio-craft.md](references/audio-craft.md) |
 | Sound effects | [docs/sound-effects.md](docs/sound-effects.md) |
 | Review criteria, evidence and feedback contract | [review.md](review.md) |
 | Real player/audio/map/iframe troubleshooting | [references/preview-troubleshooting.md](references/preview-troubleshooting.md) |
