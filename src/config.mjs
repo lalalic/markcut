@@ -30,6 +30,8 @@ export const args=(function parseArgs(argv) {
     else if (flag === "--cli") args.cli = true;
     else if (flag === "--show-clis") args.showClis = true;
     else if (flag === "--audio") args.audio = true;
+    else if (flag === "--music") args.music = true;
+    else if (flag === "--refresh") args.refresh = true;
     else if (flag === "--mix-plan") { if (!argv[i] || argv[i].startsWith("--")) throw Error("--mix-plan requires a JSON object"); args.mixPlan = argv[i++]; }
     else if (flag === "--compile") args.compile = true;
     else if (flag === "--force-new") args.forceNew = true;

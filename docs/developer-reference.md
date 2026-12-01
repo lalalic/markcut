@@ -379,6 +379,16 @@ comments/idempotency and report the transport failure; do not silently change
 delivery channels.
 
 
+### Music inspection
+
+`markcut inspect <audio> --music` is the source-level analysis entry point.
+`src/inspect/music.mjs` handles safe local source/output paths and exact
+SHA-256 cache identity; fresh/refresh analysis delegates to the bundled
+`src/inspect/music-profile.py` (pinned Librosa via uv). The v1 profile contract
+is compatible with existing Librosa profiles. New profiles add relative onset
+strength for each estimated beat. No Python invocation is required for cache
+hits; rendering and timeline Audio Inspect remain independent of Python.
+
 ### Agent-native audio inspection
 
 `src/inspect/audio.mjs` reads a prepared Markdown document, compiles the existing

@@ -73,6 +73,8 @@ Commands:
 
   inspect <video.md> --audio [--output <directory>] [--mix-plan <json>]
                                       Read-only audio timeline report (local prepared media)
+  inspect <audio> --music [--output <file.json>] [--refresh]
+                                      Offline music beat/onset/energy profile
 
   preview <file.json|.md>               Open player with live preview
     --delivery event                 Headless human review via Neo Mobile (requires .md)
@@ -229,6 +231,14 @@ edit=${DEFAULT_EDIT_CLI}`);
   }
 
   if (args.command === "inspect") {
+    if(args.music){
+      if(!args.file||args.audio||args.mixPlan!==undefined){emitError("Usage: markcut inspect <audio> --music [--output <file.json>] [--refresh]");process.exit(1);}
+      try{
+        const {inspectMusic}=await import("../inspect/music.mjs");
+        console.log(JSON.stringify(inspectMusic(resolve(args.file),args.output?resolve(args.output):undefined,args.refresh)));
+      }catch(err){emitError(err.message);process.exit(1);}
+      return;
+    }
     if (!args.file || !args.audio) { emitError("Usage: markcut inspect <video.md> --audio [--output <directory>] [--mix-plan <json>]"); process.exit(1); }
     progress("inspect", "Inspecting audio timeline");
     const {inspectAudio} = await import("../inspect/audio.mjs");

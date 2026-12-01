@@ -856,6 +856,34 @@ headless GPU-less machine. Do not equate compilation with successful WebGL
 rendering; inspect actual frames and seek.
 
 
+### Music inspection
+
+```sh
+markcut inspect music.mp3 --music
+markcut inspect music.mp3 --music --output music.profile.json
+markcut inspect music.mp3 --music --refresh
+```
+
+The Node CLI calls the bundled, offline Librosa analyzer through `uv run --script`
+when analysis is needed (Python 3.11/3.12 and pinned dependencies; uv can install
+dependencies on first use). Matching v1 Librosa profiles are reused by SHA-256
+without launching Python. Default output is the source sibling
+`<stem>.profile.json`; an explicit `--output` is a separate JSON file, not a
+directory. A stale or unrelated sidecar is rejected, not silently overwritten;
+choose a new output or explicitly remove stale data. `--refresh` recomputes a
+matching profile. The source audio is not modified or uploaded.
+
+The receipt points to the profile containing estimated BPM, source-relative
+`beat_times_seconds`, `onset_times_seconds`, relative `beat_strengths`
+(normalized local onset energy; optional in legacy caches), four-second
+energy windows and candidate structural sections. These are not confirmed
+downbeats, semantic song sections, vocal detection or musical rights evidence.
+Silence/insufficient rhythmic evidence may have null BPM and no beat grid.
+For a 1x audio trim, subtract its source offset from selected beat times to
+obtain presentation-time cut candidates; do not cut every beat. Editor chooses
+musical accents and picture sequencing. The renderer remains deterministic;
+this command does not alter rhythm node behavior or render any media.
+
 ### Sound inspection and gain
 
 `markcut inspect video.md --audio` compiles the prepared local-media document without
