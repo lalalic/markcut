@@ -75,6 +75,8 @@ Commands:
                                       Read-only audio timeline report (local prepared media)
   inspect <video.md> --picture [--at <seconds,...>] [--output <directory>]
                                       Render selected real frames and inspect source framing and pixel statistics
+  inspect <source-media> --spatial --at <source-seconds,...> [--output <file.json>]
+                                      Infer sampled source subject boxes on demand (up to 24 timestamps)
   inspect <audio> --music [--output <file.json>] [--refresh]
                                       Offline music beat/onset/energy profile
 
@@ -230,6 +232,19 @@ agent=${DEFAULT_AGENT_CLI}
 
 edit=${DEFAULT_EDIT_CLI}`);
     process.exit(0);
+  }
+
+  if (args.command === "inspect" && args.spatial) {
+    if (!args.file || !args.pictureAt || args.picture || args.audio || args.music ||
+        args.mixPlan !== undefined || args.variant.length) {
+      emitError("Usage: markcut inspect <source-media> --spatial --at <source-seconds,...> [--output <file.json>]");
+      process.exit(1);
+    }
+    try {
+      const {inspectSpatial} = await import("../inspect/spatial.mjs");
+      console.log(JSON.stringify(await inspectSpatial(resolve(args.file),args.pictureAt,args.output ? resolve(args.output) : undefined,progress)));
+    } catch(error) { emitError(error.message); process.exit(1); }
+    return;
   }
 
   if (args.command === "inspect" && args.picture) {

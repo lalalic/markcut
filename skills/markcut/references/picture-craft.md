@@ -4,7 +4,16 @@ Picture Craft is the Editor's source-grounded composition and picture quality pa
 
 ## 1. Read spatial evidence
 
-Full Markcut Vision records `perception.spatial` on the exact source filename in existing metadata.json. `samples[].sourceSeconds` is original requested source seek time; the decoded frame may differ by a frame. `subjects[]` contains a label, normalized display-oriented [x,y,width,height] box, visibility and confidence. Boxes are sampled model observations, not exact detection or cross-frame identity. Read the actual source frame if missing, stale, low confidence, fast motion or derived assets. Never substitute guessed positions for observations. A missing observation is UNVERIFIED, not a clear frame. Old metadata can be reused for story evidence; it need not contain spatial data.
+Visioner does not automatically run spatial inference. After the Timeline identifies a clip whose composition needs attention, request only the source times needed:
+
+```sh
+markcut inspect input/media/003.mov --spatial --at 12,18.5,30
+# For an image, use --at 0. Use the authorized ITT profile for the source.
+```
+
+`--at` here means original **source** seconds (up to 24 distinct times, batched in groups of six); Picture Inspect below uses presentation seconds instead. The command returns validated `samples[].sourceSeconds` and `subjects[]` (label, normalized display-oriented [x,y,width,height], visibility, confidence). It merges observations into existing `metadata.json` for that exact filename and reuses matching verified times by source SHA-256 and ITT/profile. For standalone media with no metadata entry, pass `--output report.json` to retain/reuse its observations; no new Visioner metadata is fabricated.
+
+Boxes are approximate sampled observations, not exact detection or continuous tracking. Read actual source frames for missing, stale, low-confidence, fast-motion or derived-asset evidence. Missing or failed observations remain UNVERIFIED. Never substitute guessed positions for observations. Do not bulk-infer every source before the Timeline.
 
 ## 2. Inspect the current executable edit
 

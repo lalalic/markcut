@@ -9,9 +9,12 @@ const instructions='Start the response with exactly one line: ORIENTATION_CW=0|9
 export const orientationInstructions=instructions;
 const parse=text=>/^\s*ORIENTATION_CW=(0|90|180|270|uncertain);\s*CONFIDENCE=(high|low)(?:[\s;.]|$)/i.exec(String(text??''));
 export function orientationDecision(item,video){
- const observations=[item?.perception?.desc,...(video?Object.values(item?.perception?.segments??{}).map(s=>s.vision):[])];
+ const segments=video?Object.values(item?.perception?.segments??{}):[];
+ // Whole-video excerpts are not independent evidence for a destructive rotation.
+ const observations=[item?.perception?.desc,...segments.filter(s=>s.visionEvidence!=='whole-video').map(s=>s.vision)];
  const parsed=observations.map(parse);
- if(video&&observations.length<2 || parsed.some(p=>!p||p[1].toLowerCase()==='uncertain'||p[2].toLowerCase()!=='high') || new Set(parsed.map(p=>p?.[1])).size!==1)return {status:'uncertain',reason:'missing, ambiguous or conflicting displayed-frame evidence'};
+ const uprightOnly=segments.some(s=>s.visionEvidence==='whole-video')&&parsed.length===1&&parsed[0]?.[1]==='0'&&parsed[0]?.[2].toLowerCase()==='high';
+ if(video&&observations.length<2&&!uprightOnly || parsed.some(p=>!p||p[1].toLowerCase()==='uncertain'||p[2].toLowerCase()!=='high') || new Set(parsed.map(p=>p?.[1])).size!==1)return {status:'uncertain',reason:'missing, ambiguous or conflicting displayed-frame evidence'};
  const angle=Number(parsed[0][1]);return {status:angle?'correction-required':'upright',clockwise:angle};
 }
 const hash=async path=>{const h=createHash('sha256');for await(const chunk of createReadStream(path))h.update(chunk);return h.digest('hex')};

@@ -3,17 +3,6 @@ import {execFileSync} from 'node:child_process';
 import {mkdtempSync,rmSync,existsSync,statSync} from 'node:fs';
 import {join} from 'node:path';
 export const spatialVersion=1;
-export function sampleTimes(duration,segments={}){
-  if(!Number.isFinite(duration)||duration<=0)return [0];
-  const end=Math.max(0,duration-Math.min(.25,duration/4));
-  const candidates=[0,end,...Object.keys(segments).flatMap(k=>{
-    const m=/^(\d+)to(\d+)$/.exec(k);
-    return m?[Math.min(end,(Number(m[1])+Number(m[2]))/2000)]:[];
-  })];
-  if(candidates.length===2)candidates.push(end/2);
-  const sorted=[...new Set(candidates.filter(t=>t>=0&&t<=end).map(t=>Math.round(t*1000)/1000))].sort((a,b)=>a-b);
-  return sorted.length<=6?sorted:Array.from({length:6},(_,i)=>sorted[Math.round(i*(sorted.length-1)/5)]);
-}
 export function validateSpatial(value,times){
   const rows=Array.isArray(value?.samples)?value.samples:[];
   const samples=times.map((sourceSeconds,i)=>{
@@ -29,7 +18,7 @@ export function validateSpatial(value,times){
   });
   return {version:spatialVersion,coordinateSpace:'display-oriented normalized xywh',timeBasis:'requested original source seek; decoded frame may differ by one frame',method:'sampled image inference; approximate boxes, not tracking',status:samples.every(s=>s.status==='observed')?'observed':samples.some(s=>s.status!=='unverified')?'partial':'unverified',samples};
 }
-export function observeSpatial(file,workDir,times,infer,parse){
+export async function observeSpatial(file,workDir,times,infer,parse){
   const dir=mkdtempSync(join(workDir,'spatial-'));
   try{
     const frames=[],observedTimes=[];
@@ -44,7 +33,7 @@ export function observeSpatial(file,workDir,times,infer,parse){
     }
     if(!frames.length)return validateSpatial(null,times);
     const prompt='Observe the attached ordered still frames. Return ONLY JSON {"samples":[{"frame":1,"subjects":[{"label":"person or meaningful action/object","bbox":[0.1,0.2,0.3,0.4],"confidence":"high|medium|low","visibility":"visible|partial|occluded"}]}]}. Provide one row per attached frame (1-based). Boxes refer to visible pixels of that exact display-oriented frame: normalized x,y,width,height, top-left origin, within 0..1. Identify visible people, faces, hands and meaningful objects/actions, not suggested crops. Do not invent an offscreen object, infer identity, or claim continuous tracking. Empty subjects only if none visible. Frame labels correspond to original requested source seconds: '+JSON.stringify(observedTimes)+'.';
-    const observed=validateSpatial(parse(infer(frames,prompt)),observedTimes);
+    const observed=validateSpatial(parse(await infer(frames,prompt)),observedTimes);
     const samples=times.map(t=>observed.samples.find(s=>s.sourceSeconds===t)??{sourceSeconds:t,status:'unverified',subjects:[]});
     return {...observed,samples,status:samples.every(s=>s.status==='observed')?'observed':samples.some(s=>s.status!=='unverified')?'partial':'unverified'};
   }finally{rmSync(dir,{recursive:true,force:true});}

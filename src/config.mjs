@@ -31,7 +31,8 @@ export const args=(function parseArgs(argv) {
     else if (flag === "--show-clis") args.showClis = true;
     else if (flag === "--audio") args.audio = true;
     else if (flag === "--picture") args.picture = true;
-    else if (flag === "--at") { if (!argv[i] || argv[i].startsWith("--")) throw Error("--at requires comma-separated presentation seconds"); args.pictureAt = argv[i++]; }
+    else if (flag === "--spatial") args.spatial = true;
+    else if (flag === "--at") { if (!argv[i] || argv[i].startsWith("--")) throw Error("--at requires comma-separated seconds"); args.pictureAt = argv[i++]; }
     else if (flag === "--music") args.music = true;
     else if (flag === "--refresh") args.refresh = true;
     else if (flag === "--mix-plan") { if (!argv[i] || argv[i].startsWith("--")) throw Error("--mix-plan requires a JSON object"); args.mixPlan = argv[i++]; }

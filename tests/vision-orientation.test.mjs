@@ -22,6 +22,10 @@ test('orientation evidence is conservative, and mixed video is never globally ro
  const v=video(90);v.perception.segments['1000to2000']={vision:mark(270)};
  assert.equal(orientationDecision(v,true).status,'uncertain');
  assert.equal(orientationDecision(video(270),true).clockwise,270);
+ const derived=video(90);derived.perception.segments['0to1000'].visionEvidence='whole-video';
+ assert.equal(orientationDecision(derived,true).status,'uncertain');
+ const upright=video(0);upright.perception.segments['0to1000']={vision:'Observed passage',visionEvidence:'whole-video'};
+ assert.equal(orientationDecision(upright,true).status,'upright');
 });
 test('pending journal recovers staged transform without rotating twice; linked files refused',async ()=>{
  const folder=fixture(),src=join(folder,'a.jpg');ff(['-f','lavfi','-i','testsrc2=size=320x240','-frames:v','1',src]);

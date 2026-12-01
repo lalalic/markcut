@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {parseMarkdownDescriptive,compileDescriptiveRoot} from '../src/player/pipeline.mjs';
 import {projectBox,pixelStats,chooseFrames} from '../src/inspect/picture.mjs';
 import {timelineOccurrences} from '../src/inspect/timeline.mjs';
-import {sampleTimes,validateSpatial} from '../src/vision/spatial.mjs';
+import {validateSpatial} from '../src/vision/spatial.mjs';
 
 describe('native picture authoring and evidence',()=>{
   it('preserves independent editor-selected image and video framing through the installed compiler',()=>{
@@ -30,8 +30,7 @@ describe('native picture authoring and evidence',()=>{
     expect(p.darkFraction).toBe(.5);expect(p.brightFraction).toBe(.5);
     expect(p.contrastRange).toBe(255);expect(p.edgeGradient).toBe(255);
   });
-  it('validates source boxes, rejects fabricated rows and bounds sampling',()=>{
-    expect(sampleTimes(10,{'0to5000':{},'5000to10000':{}})).toEqual([0,2.5,7.5,9.75]);
+  it('validates source boxes, rejects fabricated rows and out-of-bounds boxes',()=>{
     const s=validateSpatial({samples:[{frame:1,subjects:[{label:'hands',bbox:[.1,.2,.3,.4],confidence:'high',visibility:'visible'}]},{frame:2,subjects:[{label:'bad',bbox:[.9,.9,.3,.4]}]}]},[0,1,2]);
     expect(s.status).toBe('partial');expect(s.samples.map(x=>x.status)).toEqual(['observed','partial','unverified']);
     expect(s.samples[0].subjects[0].label).toBe('hands');expect(s.samples[1].subjects).toEqual([]);

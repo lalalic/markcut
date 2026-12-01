@@ -12,6 +12,22 @@ npm test                                             # unit + integration tests
 npm run typecheck                                    # TypeScript type check
 ```
 
+## Vision performance
+
+Vision processes up to two distinct video stems concurrently, with ASR and
+whole-video VTT submitted independently (default queues: `media-stt` and
+`media-ai`, one active job each; local media preparation uses `media-local`).
+Custom queue templates may expose `{queue}`; a fixed queue intentionally
+serializes requests. Segment analysis reuses exact observed passages from
+whole-video evidence, falling back to direct segment VTT for missing evidence
+or independent orientation confirmation. Segment `visionEvidence` and
+`visionTimeBasis` distinguish reused evidence from direct source clips.
+Per-video progress reports wall durations including queue wait, not provider-only
+latency. Visioner no longer infers subject boxes. Use
+`markcut inspect <source> --spatial --at <source-seconds,...>` after selecting
+the Timeline; it caches verified observations in the source metadata (or an
+explicit standalone report).
+
 ## Video selector
 
 Native and hosted Previewers use a single top-right selector for the original film,

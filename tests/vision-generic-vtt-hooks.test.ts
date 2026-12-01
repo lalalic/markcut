@@ -1,6 +1,6 @@
 import { describe,it,expect,afterAll } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync, statSync, utimesSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 const base=resolve(import.meta.dirname,'..');
@@ -19,7 +19,7 @@ function stopQueue() {
 }
 afterAll(async()=>{stopQueue();await new Promise(r=>setTimeout(r,300));rmSync(dir,{force:true,recursive:true});});
 function queueJobs() {
-  const code='const {DatabaseSync}=require("node:sqlite");const db=new DatabaseSync(process.argv[1],{readOnly:true});console.log(JSON.stringify(db.prepare("SELECT command,timeout,status FROM jobs").all()));db.close()';
+  const code='const {DatabaseSync}=require("node:sqlite");const db=new DatabaseSync(process.argv[1],{readOnly:true});console.log(JSON.stringify(db.prepare("SELECT command,queue,timeout,status,started,ended FROM jobs").all()));db.close()';
   return JSON.parse(execFileSync(process.execPath,['-e',code,join(queueHome,'queue.sqlite')],{encoding:'utf8'}));
 }
 it('generic --vtt/--itt plus --agent uses the existing STT→semantic segment workflow, no backend flag',async()=>{
@@ -45,7 +45,7 @@ it('generic --vtt/--itt plus --agent uses the existing STT→semantic segment wo
     'const args=process.argv.slice(2);',
     'const prompt=args[args.indexOf("--prompt")+1];',
     'if(!prompt.includes("嘿 Neo"))process.exit(12);',
-    'console.log(JSON.stringify({"0to2000":{description:"intro"},',
+    'console.log(JSON.stringify({"0to2000":{description:"intro",vision:"Recognized landscape from WebHelm-style ITT/VTT hook.",visionStatus:"observed"},',
     '"2000to4000":{description:"important source moment",instructions:[{utterance:"嘿 Neo，这里是一个重要镜头",intent:"emphasize later",time_seconds:2.2,confidence:"high"}]}}));',
   ].join('\n'));
   const escaped=(path:string)=>JSON.stringify(path);
@@ -64,10 +64,10 @@ it('generic --vtt/--itt plus --agent uses the existing STT→semantic segment wo
   let events:any[]=[];
   for(let i=0;i<100;i++){
     if(existsSync(eventsPath))events=readFileSync(eventsPath,'utf8').trim().split('\n').map(line=>JSON.parse(line));
-    if(events.length>=5)break;
+    if(events.length>=6)break;
     await new Promise(r=>setTimeout(r,25));
   }
-  expect(events.map(e=>e.message).sort()).toEqual(['Extracting source metadata','Discovered 2 media files','Processing photo.png (1/2)','Processing clip.mp4 (2/2)','Vision completed (2/2 media files processed)'].sort());
+  expect(events.filter(e=>!e.message.startsWith("Completed clip.mp4:")).map(e=>e.message).sort()).toEqual(['Extracting source metadata','Discovered 2 media files','Processing photo.png (1/2)','Processing clip.mp4 (2/2)','Vision completed (2/2 media files processed)'].sort());
   expect(events.find(e=>e.message.startsWith('Vision completed'))).toMatchObject({completed:'2',total:'2'});
   const inference=queueJobs().filter((job:any)=>job.command.includes('mock-visual.mjs')||job.command.includes('mock-segment-agent.mjs'));
   expect(inference.length).toBeGreaterThanOrEqual(3);
@@ -75,19 +75,79 @@ it('generic --vtt/--itt plus --agent uses the existing STT→semantic segment wo
   expect(queueJobs().some((job:any)=>job.timeout>0)).toBe(true);
   const meta=JSON.parse(readFileSync(join(media,'metadata.json'),'utf8'));
   expect(meta['photo.png'].perception.desc).toContain('Recognized landscape');
-  expect(meta['photo.png'].perception.spatial).toMatchObject({status:'observed',samples:[{sourceSeconds:0,subjects:[{bbox:[0.6,0.2,0.2,0.4]}]}]});
-  expect(meta['clip.mp4'].perception.spatial.status).toBe('observed');
-  expect(meta['clip.mp4'].perception.spatial.samples.length).toBeGreaterThan(1);
+  expect(meta['photo.png'].perception.spatial).toBeUndefined();
+  expect(meta['clip.mp4'].perception.spatial).toBeUndefined();
+  expect(inference.filter((job:any)=>job.command.includes('_seg_')).length).toBe(1);
+  expect(inference.some((job:any)=>job.command.includes('Observe the attached ordered still frames.'))).toBe(false);
+  expect(events.some(e=>e.message.includes('1 reused/1 direct'))).toBe(true);
+  const spatial=(name:string,times:string)=>JSON.parse(execFileSync(process.execPath,[join(base,'src/render/cli.mjs'),'inspect',join(media,name),'--spatial','--at',times,'--itt',itm],{cwd:base,timeout:90000,encoding:'utf8',env:queueEnv}));
+  const first=spatial('photo.png','0');
+  expect(first).toMatchObject({status:'observed',cachedSamples:0,samples:[{sourceSeconds:0,subjects:[{bbox:[0.6,0.2,0.2,0.4]}]}]});
+  expect(spatial('clip.mp4','0,2').status).toBe('observed');
+  expect(spatial('clip.mp4','2,3')).toMatchObject({status:'observed',cachedSamples:1});
+  const before=queueJobs().length;
+  expect(spatial('clip.mp4','0,2,3').cachedSamples).toBe(3);
+  expect(queueJobs().length).toBe(before);
+  const updated=JSON.parse(readFileSync(join(media,'metadata.json'),'utf8'));
+  expect(updated['clip.mp4'].perception.spatial.samples.map((s:any)=>s.sourceSeconds)).toEqual([0,2,3]);
+  expect(updated['photo.png'].perception.spatial.status).toBe('observed');
+  expect(()=>spatial('clip.mp4','4')).toThrow(/Spatial timestamp outside source duration/);
   expect(meta['clip.mp4'].perception.subtitle).toBe('clip.vtt');
   expect(meta['clip.mp4'].perception.desc).toContain('Recognized landscape');
   expect(meta['clip.mp4'].perception.desc).toContain('END_EVIDENCE');
   expect(meta['clip.mp4'].perception.speechStatus).toBe('supplied');
   expect(Object.keys(meta['clip.mp4'].perception.segments)).toEqual(['0to2000','2000to4000']);
-  expect(meta['clip.mp4'].perception.segments['0to2000'].vision).toContain('END_EVIDENCE');
+  expect(meta['clip.mp4'].perception.segments['0to2000']).toMatchObject({visionEvidence:'whole-video',vision:'Recognized landscape from WebHelm-style ITT/VTT hook.'});
+  expect(meta['clip.mp4'].perception.segments['2000to4000']).toMatchObject({visionEvidence:'direct-segment'});
   expect(meta['clip.mp4'].perception.segments['0to2000'].subtitle).toContain('骑行刚开始');
   expect(meta['clip.mp4'].perception.segments['2000to4000'].instructions).toEqual([
     {utterance:'嘿 Neo，这里是一个重要镜头',intent:'emphasize later',time_seconds:2.2,confidence:'high'},
   ]);
+});
+
+it('invalidates spatial cache when source bytes change despite equal size and mtime',()=>{
+  const other=join(dir,'spatial-digest');
+  mkdirSync(other,{recursive:true});
+  const src=join(other,'source.bmp'), changed=join(other,'changed.bmp'),report=join(other,'spatial.json');
+  for(const [file,color] of [[src,'red'],[changed,'blue']])execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i','color=c='+color+':s=80x60','-frames:v','1',file]);
+  const fixed=new Date('2025-01-01T00:00:00Z');
+  utimesSync(src,fixed,fixed);
+  const initial=statSync(src);
+  const itm='node '+JSON.stringify(visual)+' --input {input} --prompt {prompt_quoted}';
+  const observe=()=>JSON.parse(execFileSync(process.execPath,[join(base,'src/render/cli.mjs'),'inspect',src,'--spatial','--at','0','--output',report,'--itt',itm],{cwd:base,timeout:90000,encoding:'utf8',env:queueEnv}));
+  const first=observe();
+  expect(first.sourceFingerprint).toMatch(/^sha256:[a-f0-9]{64}$/);
+  expect(observe().cachedSamples).toBe(1);
+  copyFileSync(changed,src);utimesSync(src,fixed,fixed);
+  expect(statSync(src).size).toBe(initial.size);
+  expect(statSync(src).mtimeMs).toBe(initial.mtimeMs);
+  const second=observe();
+  expect(second.cachedSamples).toBe(0);
+  expect(second.status).toBe('observed');
+  expect(second.sourceFingerprint).not.toBe(first.sourceFingerprint);
+});
+
+it('overlaps ASR and VTT for two videos, reuses exact evidence, and never invokes spatial by default',()=>{
+  const other=join(dir,'parallel');
+  mkdirSync(other,{recursive:true});
+  for(const name of ['a','b'])execFileSync('cp',[join(media,'clip.mp4'),join(other,name+'.mp4')]);
+  const vtt=join(other,'visual.mjs'),stt=join(other,'speech.mjs'),agent=join(other,'segment.mjs');
+  writeFileSync(vtt,'await new Promise(r=>setTimeout(r,1800));console.log("ORIENTATION_CW=0; CONFIDENCE=high\\n0–4s: A blue geometric test pattern remains visible.");');
+  writeFileSync(stt,'import {writeFileSync} from "node:fs";import {join,basename,extname} from "node:path";await new Promise(r=>setTimeout(r,1800));writeFileSync(join(process.argv[3],basename(process.argv[2],extname(process.argv[2]))+".vtt"),"WEBVTT\\n\\n00:00.000 --> 00:03.500\\nTest speech\\n");');
+  writeFileSync(agent,'console.log(JSON.stringify({"0to4000":{description:"test pattern",vision:"0–4s: A blue geometric test pattern remains visible.",visionStatus:"observed"}}))');
+  const args=[join(base,'src/render/cli.mjs'),'vision',other,'--vtt','node '+JSON.stringify(vtt)+' {input}','--stt','node '+JSON.stringify(stt)+' {input_quoted} {output_quoted}','--agent','node '+JSON.stringify(agent)+' {prompt}'];
+  const before=queueJobs().length;
+  execFileSync(process.execPath,args,{cwd:base,timeout:120000,encoding:'utf8',env:queueEnv});
+  const jobs=queueJobs().slice(before),vis=jobs.filter((j:any)=>j.command.includes(vtt)),speech=jobs.filter((j:any)=>j.command.includes(stt));
+  expect(vis).toHaveLength(2);expect(speech).toHaveLength(2);
+  expect(vis.every((v:any)=>v.queue==='media-ai')).toBe(true);
+  expect(speech.every((v:any)=>v.queue==='media-stt')).toBe(true);
+  expect(vis.some((v:any)=>speech.some((a:any)=>v.started<a.ended&&a.started<v.ended))).toBe(true);
+  const meta=JSON.parse(readFileSync(join(other,'metadata.json'),'utf8'));
+  for(const name of ['a.mp4','b.mp4']){
+    expect(meta[name].perception).toMatchObject({speechStatus:'transcribed',segments:{'0to4000':{visionEvidence:'whole-video',subtitle:'Test speech'}}});
+    expect(meta[name].perception.spatial).toBeUndefined();
+  }
 });
 
 it('accepts sparse and overlapping semantic intervals without requiring full coverage',()=>{

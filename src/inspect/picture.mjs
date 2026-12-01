@@ -10,6 +10,7 @@ import {parseMarkdownDescriptive,compileDescriptiveRoot,resolveMediaDurations,pa
 import {validateAssetsRelative,validateLocalAssetsExist,collectTreeAssets} from '../render/validate-assets.mjs';
 import {nativeMapMissingKey,googleMapErrorLine} from '../render/google-map-health.mjs';
 import {timelineOccurrences} from './timeline.mjs';
+import {spatialSourceFingerprint} from '../vision/source-fingerprint.mjs';
 
 const ROOT=fileURLToPath(new URL('../../',import.meta.url));
 const MAX_SAMPLES=24;
@@ -63,8 +64,7 @@ function loadEvidence(base,src){
   const m=JSON.parse(readFileSync(metaPath,'utf8'))[basename(media)];
   const samples=m?.perception?.spatial?.samples;
   if(!Array.isArray(samples)||m?.perception?.spatial?.coordinateSpace!=='display-oriented normalized xywh')return null;
-  const st=statSync(media);
-  if(m.perception.spatial.sourceFingerprint!==`${st.mtimeMs}:${st.size}`)return null;
+  if(!m.perception.spatial.sourceFingerprint?.startsWith("sha256:")||m.perception.spatial.sourceFingerprint!==spatialSourceFingerprint(media))return null;
   return {samples,size:dimensions(media)};
 }
 function validBox(b){
