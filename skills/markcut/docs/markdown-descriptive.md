@@ -871,6 +871,21 @@ is not an actual render or subjective listening result. Missing/unresolved
 media, remote sources, multiple embedded audio streams, opaque components and
 non-unit rate are explicitly diagnosed. No speech separation or inference.
 
+For mixing, inspect each occurrence's `sourceMetrics` and `effectiveMetrics`:
+RMS, estimated integrated EBU R128 LUFS and loudness range, plus six frequency
+bands (0–8 kHz). Each 250 ms signal bucket also includes sampled band energy.
+`trackComparison` gives aligned background/other RMS and background-minus-speech
+proxy differences (broadband and 1–4 kHz) for cue-linked original audio or declared
+narration. A missing cue is not proof of silence; mixed camera sound is not
+isolated speech. The 16 kHz PCM decode, sampled FFT and power sum are estimates,
+not perceptual masking detection, true peak or full-band rendered loudness.
+Silence/short clips can have null LUFS. Use the comparison to decide whether
+to restore music after speech, change gain, choose less competing music or
+apply justified EQ/dynamics to a separate prepared local copy using FFmpeg.
+Markcut does not implement native EQ/compressor properties: preserve the
+original, source timing and independently authored streams, verify the
+processed file and re-inspect. Never add undocumented DSL properties.
+
 Write edits directly on existing streams, preferably with a unique authored ID:
 
 ```md

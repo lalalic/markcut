@@ -386,6 +386,10 @@ tree, maps media occurrences onto renderer frame timing and probes local audio
 with FFmpeg. The disposable report/cache is not an authoring format. It includes
 source and gain-adjusted signal measurements, existing VTT cue mappings and an
 estimated combined signal; opaque or unresolved media is reported explicitly.
+The same report now includes sampled FFT band energy, EBU R128 loudness/LRA
+on decoded 16 kHz samples, and aligned background-versus-cue-linked audio
+comparisons. These are diagnostic proxies, not speech separation, a perceptual
+masking model or native EQ/dynamics processing.
 `src/utils/gain.ts` owns scalar/clip-local linear gain, shared by inspection and
 Remotion video/audio leaves. Legacy volume remains unchanged when gain is absent.
 The authored-gain preview keeps sound in the Remotion composition. See the

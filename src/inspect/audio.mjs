@@ -2,7 +2,7 @@
 import {readFileSync,writeFileSync,mkdirSync,existsSync,statSync,renameSync,realpathSync} from 'node:fs';
 import {resolve,dirname,join,basename,relative,isAbsolute} from 'node:path';
 import {createHash} from 'node:crypto';
-import {execFileSync} from 'node:child_process';
+import {execFileSync,spawnSync} from 'node:child_process';
 import {parseMarkdownDescriptive,compileDescriptiveRoot,getDurationInSeconds,mediaTiming,resolveMediaDurations,gainAt} from '../player/pipeline.mjs';
 const RATE=16000, CHANNELS=2, STEP=.25, MAX_SECONDS=1800;
 const hash=s=>createHash('sha256').update(s).digest('hex');
@@ -79,7 +79,7 @@ export function audioOccurrences(root,diagnostics=[]) {
       if(clips.length>=10000)throw Error("inspection exceeds 10000 audio occurrences");
       clips.push({id:n.id??null,path,scene,kind:n.type,src:n.src??null,background,mutedByAncestor:muted,
         startFrame:activeFrom,endFrame:activeEnd,sourceStart,sourceEnd,rate,
-        volume:n.volume??1,gain:n.gain??1,foreground:n.foreground??false});
+        volume:n.volume??1,gain:n.gain??1,foreground:n.foreground??false,isNarration:n.isNarration===true});
       return;
     }
     if(['component','include','rhythm','map'].includes(n.type)){
@@ -105,12 +105,100 @@ export function audioOccurrences(root,diagnostics=[]) {
   walk(root,0,total,null,'root');
   return {fps,total,clips};
 }
+// Sample a centered 1024-sample Hann-window FFT in each 250ms bucket.
+const FFT_SIZE=1024, BAND_EDGES=[0,125,500,1000,2000,4000,8000];
+const BAND_NAMES=BAND_EDGES.slice(0,-1).map((lo,i)=>lo+'-'+BAND_EDGES[i+1]+'Hz');
+const hann=Float64Array.from({length:FFT_SIZE},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(FFT_SIZE-1)));
+const hannEnergy=hann.reduce((sum,v)=>sum+v*v,0);
+function bandPowers(samples,first,last){
+  const power=new Float64Array(BAND_NAMES.length);
+  const count=Math.min(FFT_SIZE,Math.floor((last-first)/CHANNELS));
+  const offset=first+Math.floor((last-first-count*CHANNELS)/(2*CHANNELS))*CHANNELS;
+  for(let ch=0;ch<CHANNELS;ch++){
+    const real=new Float64Array(FFT_SIZE),imag=new Float64Array(FFT_SIZE);
+    for(let i=0,j=0;i<FFT_SIZE;i++){
+      real[j]=(i<count?samples[offset+i*CHANNELS+ch]:0)*hann[i];
+      for(let bit=FFT_SIZE>>1;bit;bit>>=1){j^=bit;if(j&bit)break;}
+    }
+    for(let len=2;len<=FFT_SIZE;len*=2){
+      const step=-2*Math.PI/len;
+      for(let k=0;k<len/2;k++){
+        const c=Math.cos(step*k),si=Math.sin(step*k);
+        for(let i=k;i<FFT_SIZE;i+=len){
+          const j=i+len/2,r=c*real[j]-si*imag[j],im=si*real[j]+c*imag[j];
+          real[j]=real[i]-r;imag[j]=imag[i]-im;real[i]+=r;imag[i]+=im;
+        }
+      }
+    }
+    for(let k=0,b=0;k<=FFT_SIZE/2;k++){
+      const hz=k*RATE/FFT_SIZE;
+      while(b<BAND_NAMES.length-1&&hz>=BAND_EDGES[b+1])b++;
+      power[b]+=(real[k]**2+imag[k]**2)*(k===0||k===FFT_SIZE/2?1:2)/(FFT_SIZE*hannEnergy*CHANNELS);
+    }
+  }
+  return Array.from(power);
+}
+const powerDb=p=>db(Math.sqrt(p));
+const fromDb=d=>10**(d/10);
 function bins(samples,rate=RATE) {
   const size=Math.round(STEP*rate)*CHANNELS,out=[];
   for(let i=0;i<samples.length;i+=size){
     let sum=0,peak=0,count=0;
-    for(let j=i;j<Math.min(samples.length,i+size);j++){const a=samples[j];sum+=a*a;peak=Math.max(peak,Math.abs(a));count++;}
-    out.push({t:round(i/(rate*CHANNELS)),rmsDb:db(Math.sqrt(sum/count)),peakDb:db(peak)});
+    const end=Math.min(samples.length,i+size);
+    for(let j=i;j<end;j++){const a=samples[j];sum+=a*a;peak=Math.max(peak,Math.abs(a));count++;}
+    const bands=bandPowers(samples,i,end);
+    out.push({t:round(i/(rate*CHANNELS)),rmsDb:db(Math.sqrt(sum/count)),peakDb:db(peak),
+      bandDb:Object.fromEntries(BAND_NAMES.map((name,j)=>[name,powerDb(bands[j])]))});
+  }
+  return out;
+}
+function weightedPower(signal,start,end,key,offset=0){
+  let power=0,weight=0;
+  const first=Math.max(0,Math.floor((start-offset)/STEP)-1);
+  for(let i=first;i<signal.length;i++){
+    const p=signal[i];if(offset+p.t>=end)break;
+    const a=Math.max(start,offset+p.t),b=Math.min(end,offset+p.t+STEP);
+    if(b<=a)continue;
+    const val=key==='rmsDb'?p.rmsDb:p.bandDb?.[key];
+    if(Number.isFinite(val)){power+=fromDb(val)*(b-a);weight+=b-a;}
+  }
+  return weight?power/weight:0;
+}
+function loudness(samples,signal){
+  const duration=samples.length/(RATE*CHANNELS), rmsDb=powerDb(weightedPower(signal,0,duration,'rmsDb'));
+  const bands=Object.fromEntries(BAND_NAMES.map(k=>[k,powerDb(weightedPower(signal,0,duration,k))]));
+  if(duration<.4||rmsDb<=-70)return {rmsDb,integratedLufs:null,loudnessRangeLu:null,bandDb:bands};
+  const input=Buffer.from(samples.buffer,samples.byteOffset,samples.byteLength);
+  const result=spawnSync('ffmpeg',['-hide_banner','-nostdin','-f','f32le','-ar',String(RATE),'-ac',String(CHANNELS),'-i','pipe:0','-af','ebur128=framelog=verbose','-f','null','-'],{input,encoding:'utf8',timeout:120000,maxBuffer:1024*1024});
+  if(result.status!==0)throw Error('EBU R128 loudness analysis failed: '+(result.error?.message||result.stderr?.slice(-300)||result.status));
+  const summary=result.stderr.split('Summary:').at(-1);
+  const i=Number(summary.match(/I:\s*(-?[\d.]+) LUFS/)?.[1]),lra=Number(summary.match(/LRA:\s*(-?[\d.]+) LU/)?.[1]);
+  return {rmsDb,integratedLufs:Number.isFinite(i)&&i>-70?i:null,loudnessRangeLu:duration>=3&&Number.isFinite(lra)&&i>-70?lra:null,bandDb:bands};
+}
+// Compare active background streams to cue-linked source audio or declared narration.
+// This is a spectral competition proxy, not isolated speech or perceptual masking.
+export function compareTracks(clips,duration){
+  const backgrounds=clips.filter(c=>c.background&&c.hasAudio&&c.effectiveSignal.length);
+  const others=clips.filter(c=>!c.background&&c.hasAudio&&c.effectiveSignal.length);
+  const cues=others.flatMap(c=>c.isNarration?[{timelineRange:c.timelineRange}]:c.sourceCues??[]);
+  const out=[];
+  for(let start=0;start<duration;start+=STEP){
+    const end=Math.min(duration,start+STEP),active=c=>c.timelineRange[0]<end&&c.timelineRange[1]>start;
+    const bg=backgrounds.filter(active),fg=others.filter(active);
+    if(!bg.length)continue;
+    const speech=fg.filter(c=>c.isNarration||(c.sourceCues??[]).some(q=>q.timelineRange[0]<end&&q.timelineRange[1]>start));
+    const activeSpeech=cues.some(q=>q.timelineRange[0]<end&&q.timelineRange[1]>start);
+    const p=(tracks,k)=>tracks.reduce((sum,c)=>{
+      const a=Math.max(start,c.timelineRange[0]),b=Math.min(end,c.timelineRange[1]);
+      return sum+weightedPower(c.effectiveSignal,a,b,k,c.timelineRange[0])*(b-a)/(end-start);
+    },0);
+    const bgPower=p(bg,'rmsDb'),fgPower=p(fg,'rmsDb'),speechPower=p(speech,'rmsDb');
+    const bgBand=p(bg,'1000-2000Hz')+p(bg,'2000-4000Hz'),speechBand=p(speech,'1000-2000Hz')+p(speech,'2000-4000Hz');
+    const difference=(a,b)=>a>1e-12&&b>1e-12?round(10*Math.log10(a/b)):null;
+    out.push({start:round(start),end:round(end),speechCueActive:activeSpeech,backgroundRmsDb:powerDb(bgPower),
+      otherRmsDb:powerDb(fgPower),speechProxyRmsDb:speech.length?powerDb(speechPower):null,
+      backgroundMinusOtherDb:difference(bgPower,fgPower),backgroundMinusSpeechDb:difference(bgPower,speechPower),
+      backgroundMinusSpeech1to4kHzDb:difference(bgBand,speechBand)});
   }
   return out;
 }
@@ -137,6 +225,7 @@ function makeSvg(report) {
     const y=85+i*64;
     svg+=`<text x="12" y="${y-5}" font-size="11">${esc(((c.scene||'root')+' / '+(c.id||c.path)).slice(0,45))}</text><text x="12" y="${y+10}" font-size="10" fill="#526373">${esc(basename(c.src||'(unresolved)'))} · ${c.timelineRange[0].toFixed(2)}–${c.timelineRange[1].toFixed(2)}s</text><rect x="${x(c.timelineRange[0])}" y="${y-26}" width="${Math.max(1,x(c.timelineRange[1])-x(c.timelineRange[0]))}" height="52" rx="3" fill="#eaf0f1"/>${wave(c.sourceSignal??[],c.timelineRange[0],y,'#9ca6ad')}${wave(c.effectiveSignal??[],c.timelineRange[0],y,'#22835e')}`;
     for(const cue of c.sourceCues??[])svg+=`<rect x="${x(cue.timelineRange[0])}" y="${y+20}" width="${Math.max(1,x(cue.timelineRange[1])-x(cue.timelineRange[0]))}" height="5" fill="#d2a14c"><title>${esc(cue.text)}</title></rect>`;
+    if(c.effectiveMetrics)svg+=`<text x="12" y="${y+23}" font-size="10" fill="#526373">RMS ${c.effectiveMetrics.rmsDb.toFixed(1)} dB · LUFS ${c.effectiveMetrics.integratedLufs??'n/a'}</text>`;
   });
   let y=85+report.clips.length*64;
   svg+=`<text x="12" y="${y}" font-size="12">Caption cues</text>`;
@@ -175,7 +264,7 @@ export async function inspectAudio(file,output) {
   const seconds=total/fps;
   if(seconds>MAX_SECONDS||clips.length>10000)throw Error('inspection exceeds 30-minute or 10000 occurrence limit');
   const mix=new Float32Array(Math.ceil(seconds*RATE)*CHANNELS), sources=new Map();
-  const report={version:1,document:basename(file),fps,durationSeconds:seconds,analysis:{sampleRate:RATE,channels:CHANNELS,bucketSeconds:STEP,method:'decoded local PCM; linear frame gain and source-time sampling; combined signal estimate, not rendered playback',gainRange:[0,4]},diagnostics,clips:[],captions:[],estimatedMix:null};
+  const report={version:1,document:basename(file),fps,durationSeconds:seconds,analysis:{sampleRate:RATE,channels:CHANNELS,bucketSeconds:STEP,method:'decoded local PCM; linear frame gain and source-time sampling; combined signal estimate, not rendered playback',gainRange:[0,4],spectralBandsHz:BAND_EDGES,spectrumMethod:'centered Hann FFT sample per 250ms bucket; stereo mean band power; 16 kHz decode limits bandwidth to 8 kHz',loudnessMethod:'FFmpeg EBU R128 on 16 kHz decoded timeline samples; null for silence or insufficient duration',comparisonMethod:'time-aligned power sum across active tracks; cue-linked mixed source or declared narration is a speech proxy, not isolated speech; no perceptual masking or audibility verdict'},diagnostics,clips:[],captions:[],estimatedMix:null};
   for(const clip of clips){
     const {startFrame,endFrame,sourceStart,rate,volume,gain,src}=clip, t0=startFrame/fps,t1=endFrame/fps;
     const item={...clip,timelineRange:[round(t0),round(t1)],sourceRange:[round(sourceStart),round(sourceStart+(t1-t0)*rate)],hasAudio:null,sourceSignal:[],effectiveSignal:[],sourceCues:[]};
@@ -199,6 +288,7 @@ export async function inspectAudio(file,output) {
         }
       }
       item.sourceSignal=bins(raw);item.effectiveSignal=bins(effective);
+      item.sourceMetrics=loudness(raw,item.sourceSignal);item.effectiveMetrics=loudness(effective,item.effectiveSignal);
       item.quietSourceRanges=quietRanges(item.sourceSignal,t1-t0);item.quietEffectiveRanges=quietRanges(item.effectiveSignal,t1-t0);
       item.sourceCues=sourceCues(base,src).flatMap(c=>{
         const a=Math.max(c.start,sourceStart),b=Math.min(c.end,sourceStart+(t1-t0)*rate);
@@ -212,7 +302,8 @@ export async function inspectAudio(file,output) {
   report.captions=vttCues(subtitle).flatMap(c=>c.start<seconds?[{...c,end:Math.min(c.end,seconds)}]:[]);
   let peak=0,clipped=0;for(const v of mix){peak=Math.max(peak,Math.abs(v));if(Math.abs(v)>1)clipped++;}
   const signal=bins(mix);
-  report.estimatedMix={signal,quietRanges:quietRanges(signal,seconds),quietThresholdDb:-50,peakDb:db(peak),samplesAboveFullScale:clipped};
+  report.trackComparison=compareTracks(report.clips,seconds);
+  report.estimatedMix={signal,metrics:loudness(mix,signal),quietRanges:quietRanges(signal,seconds),quietThresholdDb:-50,peakDb:db(peak),samplesAboveFullScale:clipped};
   // Report cache paths only, never change video.md or generated subtitle/media assets.
   const json=join(dir,'audio-report.json'),svg=join(dir,'audio-timeline.svg');
   writeFileSync(json,JSON.stringify(report,null,2)+'\n');writeFileSync(svg,makeSvg(report));
