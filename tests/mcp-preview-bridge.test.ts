@@ -31,7 +31,7 @@ function harness(remoteData?:any, fetchOverride?:(url:string)=>Promise<any>, too
  const respond=(id:number,result:any={})=>dispatch({id,result});
  vm.runInContext(buildPreviewBridgeScript().replaceAll("__MARKCUT_ORIGIN__",JSON.stringify("https://neoy.qili2.com")),context);
  events.length=0; // Ignore the initial Overall marker/selection render in tests about later events.
- return {messages,nodes,events,dispatch,result,respond,informational:(active:boolean)=>(listeners['markcut:edl-view']||[]).forEach(listener=>listener({detail:{active}})),scene:(detail:any)=>(listeners['markcut:scene-change']||[]).forEach(listener=>listener({detail})),selectSpot:(id:number)=>(listeners['markcut:spot-select']||[]).forEach(listener=>listener({detail:{id}})),questionAnswers:(answers:Record<string,string>)=>(listeners['markcut:questions-change']||[]).forEach(listener=>listener({detail:{answers}}))};
+ return {messages,nodes,events,dispatch,result,respond,informational:(active:boolean)=>(listeners['markcut:document-view']||[]).forEach(listener=>listener({detail:{active}})),scene:(detail:any)=>(listeners['markcut:scene-change']||[]).forEach(listener=>listener({detail})),selectSpot:(id:number)=>(listeners['markcut:spot-select']||[]).forEach(listener=>listener({detail:{id}})),questionAnswers:(answers:Record<string,string>)=>(listeners['markcut:questions-change']||[]).forEach(listener=>listener({detail:{answers}}))};
 }
 const nextTick=()=>new Promise(resolve=>setTimeout(resolve,0));
 

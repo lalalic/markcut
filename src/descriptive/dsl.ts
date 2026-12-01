@@ -408,7 +408,7 @@ export function parseEffects(raw: string): string[] {
  * Keys whose raw values should be preserved verbatim (no scalar coercion or
  * object parsing). These are free-form text fields.
  */
-const RAW_STRING_KEYS = new Set(["instruction", "tts", "stt", "jsx", "prompt"]);
+const RAW_STRING_KEYS = new Set(["instruction-timeline","instruction-shot","instruction-picture","instruction-sound","instruction-text","instruction", "tts", "stt", "jsx", "prompt"]);
 
 /**
  * Keys whose values are lenient JSON objects/arrays.
@@ -487,11 +487,12 @@ export function parseKeyValueTokens(
           fail(`invalid transition value: ${s}`, { ...ctx, token });
       }
 
-      if (key === "mask" || key.endsWith("-mask")) {
+      if (key === "mask" || key.endsWith("-mask") || key === "provenance" || key.endsWith("-provenance")) {
         try {
           val = JSON.parse(String(val));
+          if ((key === "provenance" || key.endsWith("-provenance")) && (!val || typeof val !== "object" || Array.isArray(val))) throw Error("Expected provenance object");
         } catch {
-          fail("mask requires a JSON object with quoted keys and string values", { ...ctx, token });
+          fail(key+" requires a JSON object with quoted keys and string values", { ...ctx, token });
         }
       }
       else if (key === "waypoints") val = parseWaypoints(String(val));

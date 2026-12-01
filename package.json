@@ -14,9 +14,7 @@
     "./components": "./src/components/index.ts",
     "./descriptive": "./src/descriptive/compiler.ts",
     "./descriptive-markdown": "./src/descriptive/markdown.ts",
-    "./descriptive-resolve": "./src/descriptive/resolve.ts",
-    "./editor-decision": "./src/editor-decision/index.mjs",
-    "./editor-decision/schema": "./src/editor-decision/editor-decision.schema.json"
+    "./descriptive-resolve": "./src/descriptive/resolve.ts"
   },
   "scripts": {
     "render": "node src/render/cli.mjs render",

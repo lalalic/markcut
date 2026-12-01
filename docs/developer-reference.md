@@ -15,12 +15,11 @@ npm run typecheck                                    # TypeScript type check
 ## Video selector
 
 Native and hosted Previewers use a single top-right selector for the original film,
-named Markdown variants, the optional Editor Decision sidecar view, and explicitly
+named Markdown variants and explicitly
 collected Markdown documents (`previews` frontmatter) and optional Vision Metadata (`vision_meta` frontmatter).
 Native Preview compiles the named variants automatically unless an explicit
 `--variant` selection limits the compiled set. Hosted and Neo Mobile previews
-include the available variants in the same compiled-media contract. Editor Decisions
-and collected documents are read-only: review approval remains tied to the film.
+include the available variants in the same compiled-media contract. Collected documents are read-only: review approval remains tied to the film.
 See [Preview documents](../skills/markcut/docs/markdown-descriptive.md#preview-documents-caller-owned-intermediate-artifacts). The shared document collector validates relative confined files; hosted revisions publish immutable `.documents.json` companions and native preview uses `/api/preview-documents`.
 
 ## Input formats

@@ -3,8 +3,8 @@ import {mkdtemp,writeFile,mkdir,rm,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
-describe('one video selector for original, named variants, and editor decisions',()=>{
- it('compiles and publishes every named variant and the EDL without modifying the authored film',async()=>{
+describe('one video selector for original, named variants, and collected documents',()=>{
+ it('compiles and publishes every named variant without modifying the authored film',async()=>{
   const root=await mkdtemp(join(tmpdir(),'markcut-video-selector-'));
   const beforeExport=process.env.MARKCUT_EXPORT_ROOT,beforeOrigin=process.env.NEOY_PUBLIC_ORIGIN;
   process.env.MARKCUT_EXPORT_ROOT=join(root,'exports');
@@ -36,7 +36,8 @@ describe('one video selector for original, named variants, and editor decisions'
    expect(Object.keys(media.variants)).toEqual(['landscape','square']);
    expect([media.variants.landscape.width,media.variants.landscape.height]).toEqual([640,360]);
    expect([media.variants.square.width,media.variants.square.height]).toEqual([480,480]);
-   expect(media.editorDecisions.children.map((scene:any)=>scene.name)).toEqual(['Shot1']);
+   expect(media).not.toHaveProperty('editorDecisions');
+   expect(preview).not.toHaveProperty('edlCompiledUrl');
    expect(JSON.parse(await readFile(join(root,'exports','cache',preview.contentHash+'.variants.json'),'utf8')))
      .toHaveProperty('landscape');
    expect(await readFile(film,'utf8')).toBe(markdown);
@@ -63,7 +64,7 @@ describe('one video selector for original, named variants, and editor decisions'
   const {readFileSync}=await import('node:fs');
   const app=readFileSync(new URL('../src/mcp/remotion-app.tsx',import.meta.url),'utf8');
   expect(app).toContain('id="markcut-video-selector"');
-  expect(app).toContain('editor-decisions');
+  expect(app).not.toContain('editor-decisions');
   expect(app).not.toContain('role="tablist"');
   expect(app).not.toContain('Editorial view · Switch to Video');
  });

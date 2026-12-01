@@ -137,7 +137,7 @@ Two override mechanisms:
 
 ### Collect intermediate Markdown in the Previewer
 
-Add a caller-owned `previews` list to `video.md` frontmatter, alongside optional `edl`:
+Add a caller-owned `previews` list to `video.md` frontmatter:
 
 ```yaml
 ---
@@ -148,7 +148,7 @@ previews:
 ---
 ```
 
-Original, variants, Editor Decisions, optional Vision Metadata and declared read-only documents share the selector. Re-preview to publish updated documents without inserting them into the film. For source review before editing, run `markcut vision-preview input/media/metadata.json --output visioner-review.md` to generate the playable source timeline plus Vision Metadata. Use only authorized local files within the video directory; see [syntax and limits](skills/markcut/docs/markdown-descriptive.md#preview-documents-caller-owned-intermediate-artifacts).
+Original, variants, optional Vision Metadata and declared read-only documents share the selector. Re-preview to publish updated documents without inserting them into the film. For source review before editing, run `markcut vision-preview input/media/metadata.json --output visioner-review.md` to generate the playable source timeline plus Vision Metadata. Use only authorized local files within the video directory; see [syntax and limits](skills/markcut/docs/markdown-descriptive.md#preview-documents-caller-owned-intermediate-artifacts).
 
 ### Interactive NeoY Design Mode (before formal Review)
 
@@ -163,10 +163,9 @@ browser Session ID, revision identity, or file-watcher process.
 2. Open `designUrl` in a browser. For interactive side-by-side design, call
    WebHelm's **independent** `webhelm design start --url '<designUrl>'` while a
    ChatGPT conversation tab is active. Markcut does not control Split View.
-3. After editing `video.md`, referenced media, its Editor Decision sidecar, or a declared preview document,
+3. After editing `video.md`, referenced media, or a declared preview document,
    call the same `markcut.preview` tool with `readonly: true` again. The open
-   page polls the published file pointer and updates **Original / variants /
-   Editor Decisions / collected documents** in place. No user-facing Review or approval is required.
+   page polls the published file pointer and updates **Original / variants / collected documents** in place. No user-facing Review or approval is required.
 4. Stop the WebHelm Session through WebHelm. Markcut has no browser lifecycle.
 
 The source must be under a configured NeoY file mount. The URL uses the

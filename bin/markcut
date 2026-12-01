@@ -41,8 +41,8 @@ if (process.argv[2] === "vision-preview") {
   if (result.error) console.error(result.error.message);
   process.exit(result.status ?? 1);
 }
-if (process.argv[2] === "edl") {
-  const result = spawnSync(process.execPath, [resolve(root, "src", "editor-decision", "cli.mjs"), ...process.argv.slice(2)], { stdio: "inherit" });
+if (process.argv[2] === "timeline") {
+  const result = spawnSync(process.execPath, [resolve(root, "src", "descriptive", "timeline-cli.mjs"), ...process.argv.slice(3)], { stdio: "inherit" });
   if (result.error) console.error(result.error.message);
   process.exit(result.status ?? 1);
 }

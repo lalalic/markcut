@@ -1,6 +1,6 @@
 /**
  * Native preview video selector. All compiled outputs live under one control:
- * original film, named Markdown variants, Editor Decisions and documents.
+ * original film, named Markdown variants and documents.
  */
 import * as React from "react";
 import type {PreviewDocumentData} from "./PreviewDocument";
@@ -38,7 +38,7 @@ export function VariantBar({documents=[],selectedDocument=null,onDocumentChange}
       border:"1px solid #414955",borderRadius:8,fontSize:12,cursor:"pointer",textOverflow:"ellipsis"}}
   >
     {variants.map(variant =>
-      <option value={variant} key={variant}>{variant==="default"?"Original":variant==="editor-decisions"?"Editor Decisions":variant}</option>
+      <option value={variant} key={variant}>{variant==="default"?"Original":variant}</option>
     )}
     {documents.map(doc=><option key={doc.id} value={doc.id}>{doc.title}</option>)}
   </select>;

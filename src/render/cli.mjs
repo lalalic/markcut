@@ -66,7 +66,7 @@ Commands:
     --category <name>                 Filter by category (e.g. map, camera)
     --search <text>                   Search by intent or motion
 
-  verify <file>                         Parse + validate descriptive file and linked EDL\n  edl <video.md> [--output <file>]       Convert Editor Decision sidecar to playable Markcut Markdown
+  verify <file>                         Parse + validate descriptive file\n  timeline <video.md>                   Read authored timeline and inline evidence as JSON
 
   vision-preview <metadata.json> --output <review.md>
                                       Convert Vision metadata to a source-playback review with built-in metadata view
@@ -516,15 +516,6 @@ function hasScript(root) {
     emitInfo(`Format: ${isMarkdown ? "Markdown" : "JSON"}`);
 
     if (isMarkdown) {
-      // EDL is optional; a declared or present sidecar must be valid and resolvable.
-      const {loadEditorDecision,editorDecisionToMarkdown} = await import("../editor-decision/index.mjs");
-      try {
-        const sidecar=loadEditorDecision(filePath,raw);
-        if (sidecar) {
-          const generated=editorDecisionToMarkdown(filePath,sidecar.edl,raw);
-          if(!generated.includes("# video"))throw Error("Invalid EDL visualization");
-        }
-      } catch(e) { emitError("Editor Decision: "+e.message);process.exit(1); }
       try {
         const {collectPreviewDocuments}=await import("../player/preview-documents.mjs");
         collectPreviewDocuments(filePath,raw);

@@ -56,7 +56,7 @@ Editor chooses each location, size, feather and timing; Markcut only interpolate
 
 ## 5. Verify and review
 
-Run markcut verify, then repeat picture inspection at the identical presentation timestamps for before/after; inspect actual PNGs, not only numbers or declared style. Record scene/source times, evidence and chosen correction in existing EDL reasons/progress. Known unintended clipping/obstruction or excessive correction requires revision; unavailable evidence is UNVERIFIED. Keep source assets unchanged. If timing changes, remap cues, sound and EDL; re-inspect impacted crafts. Producer owns full render/decode, not creative correction.
+Run markcut verify, then repeat picture inspection at the identical presentation timestamps for before/after; inspect actual PNGs, not only numbers or declared style. Record scene/source times, evidence and chosen correction in instruction-picture and actual inspection evidence. Known unintended clipping/obstruction or excessive correction requires revision; unavailable evidence is UNVERIFIED. Keep source assets unchanged. If timing changes, remap cues, sound and source references; re-inspect impacted crafts. Producer owns full render/decode, not creative correction.
 
 ## Deferred: object segmentation and tracking (P2)
 

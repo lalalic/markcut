@@ -19,7 +19,6 @@ import { bundleFromEntries } from "./bundler.mjs";
 import { extractScenes, MIME, serveFile, handleShutdown } from "./server-shared.mjs";
 import { DEFAULT_EDIT_CLI, DEFAULT_STT_CLI, GOOGLE_MAPS_API_KEY, PROFILE_CACHE_KEY } from "../config.mjs";
 import {collectPreviewDocuments} from "./preview-documents.mjs";
-import {loadEditorDecision,editorDecisionToMarkdown} from "../editor-decision/index.mjs";
 
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -77,13 +76,6 @@ function parseVariantConfigs() {
 }
 const VARIANT_CONFIGS = parseVariantConfigs();
 if (IS_MARKDOWN) collectPreviewDocuments(VIDEO_JSON);
-let editorSidecar=IS_MARKDOWN?loadEditorDecision(VIDEO_JSON):null;
-if (editorSidecar) {
-  if (!VARIANT_CONFIGS.some(c=>c.label==="default")) VARIANT_CONFIGS.unshift({label:"default",chain:[]});
-  if (VARIANT_CONFIGS.some(c=>c.label==="editor-decisions")) throw Error("Reserved variant name: editor-decisions");
-  VARIANT_CONFIGS.push({label:"editor-decisions",chain:[]});
-}
-
 // ─── SSE clients for reload notifications ────────────────────────────────
 const sseClients = new Set();
 let shutdownTimer = null;
@@ -433,12 +425,6 @@ async function compileVariant(config, parsed, raw) {
 
   if (IS_MARKDOWN) {
     let descriptive = parsed.base;
-    if (config.label === "editor-decisions") {
-      if (!editorSidecar) throw Error("No Editor Decisions found for this video");
-      const {parseMarkdownDescriptive}=await import("./pipeline.mjs");
-      descriptive=parseMarkdownDescriptive(editorDecisionToMarkdown(VIDEO_JSON,editorSidecar.edl,raw));
-    }
-
     if (config.chain.length > 0) {
       // Merge root config from the first variant's section
       const variantRoot = parsed.variants.get(config.chain[0]);
@@ -535,7 +521,6 @@ async function compileVariant(config, parsed, raw) {
  */
 async function compileAllVariants() {
   const raw = readFileSync(VIDEO_JSON, "utf-8");
-  if (IS_MARKDOWN) editorSidecar=loadEditorDecision(VIDEO_JSON,raw);
   let markdownParsed = null;
 
   console.log(`  📄 ${VIDEO_JSON.split("/").pop()}`);
@@ -550,11 +535,10 @@ async function compileAllVariants() {
     if(!explicitVariants){
       for(const label of markdownParsed.variants.keys()){
         if(!/^[\p{L}\p{N}][\p{L}\p{N}_-]{0,63}$/u.test(label))continue;
-        if(["default","editor-decisions","__proto__","constructor","prototype"].includes(label))
+        if(["default","__proto__","constructor","prototype"].includes(label))
           throw Error("Reserved Markcut video variant name: "+label);
         if(VARIANT_CONFIGS.some(config=>config.label===label))continue;
-        const at=VARIANT_CONFIGS.findIndex(config=>config.label==="editor-decisions");
-        VARIANT_CONFIGS.splice(at<0?VARIANT_CONFIGS.length:at,0,{label,chain:label.split("-")});
+        VARIANT_CONFIGS.push({label,chain:label.split("-")});
       }
     }
   }
@@ -714,9 +698,6 @@ async function recompileAfterChange() {
     console.error("  ⚠️  Failed to re-process after change:",e.message);
   } finally { pipelineRunning=false; }
 }
-if (editorSidecar) watchFile(editorSidecar.path,{interval:1000},(curr,prev)=>{
-  if(curr.mtimeMs!==prev.mtimeMs)void recompileAfterChange();
-});
 watchFile(VIDEO_JSON, { interval: 1000 }, async (curr, prev) => {
   if (curr.mtimeMs === prev.mtimeMs) return;
   const newContent = readFileSync(VIDEO_JSON, "utf-8");

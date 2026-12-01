@@ -300800,6 +300800,9 @@ function SubtitleOverlay({ subtitle }) {
 // src/entry.tsx
 init_utils2();
 
+// src/descriptive/craft-instructions.ts
+var craftKeys = ["instruction-timeline", "instruction-shot", "instruction-picture", "instruction-sound", "instruction-text"];
+
 // ../../../markcut/node_modules/zod/v4/classic/external.js
 var external_exports = {};
 __export(external_exports, {
@@ -314601,6 +314604,7 @@ var eventSpec = external_exports.object({
   state: external_exports.string().describe("JS expression evaluated with registered components in scope")
 });
 var BaseShape = {
+  ...Object.fromEntries(craftKeys.map((k5) => [k5, external_exports.string().min(1).optional()])),
   id: external_exports.string().default(() => uid()),
   instruction: external_exports.string().optional().describe("visual intent or style guide for this node (not rendered)"),
   src: external_exports.string().optional(),
@@ -315533,7 +315537,7 @@ function VariantBar({ documents = [], selectedDocument = null, onDocumentChange 
       },
       children: [
         variants.map(
-          (variant) => /* @__PURE__ */ (0, import_jsx_runtime110.jsx)("option", { value: variant, children: variant === "default" ? "Original" : variant === "editor-decisions" ? "Editor Decisions" : variant }, variant)
+          (variant) => /* @__PURE__ */ (0, import_jsx_runtime110.jsx)("option", { value: variant, children: variant === "default" ? "Original" : variant }, variant)
         ),
         documents.map((doc) => /* @__PURE__ */ (0, import_jsx_runtime110.jsx)("option", { value: doc.id, children: doc.title }, doc.id))
       ]

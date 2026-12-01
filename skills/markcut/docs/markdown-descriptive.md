@@ -261,29 +261,49 @@ ending: ...
 
 All video configuration comes from the root config line (section 10), NOT from frontmatter.
 
-### Editor Decisions (built-in EDL companion)
+### Craft reasoning on the executable timeline
 
-A video may link a Markcut Editor Decision List in its YAML frontmatter:
+Markcut supports five inert, nonempty text properties at root, scene, container
+and stream level, in addition to the generic instruction. Each expresses the
+reason for an actual editing choice; none creates an effect or changes timing.
 
-```yaml
+| Property | Owner and meaning |
+|---|---|
+| `instruction-timeline` | Hook, shot selection/order, pacing, story progression and ending |
+| `instruction-shot` | Creative camera language, shot relationships, transition or recipe choice |
+| `instruction-picture` | Framing, subject visibility, exposure, color, layer or mask choice |
+| `instruction-sound` | Music, source sound, effects, continuity and mix |
+| `instruction-text` | Caption, typography, timing and information hierarchy |
+
+```md
 ---
-edl: ./video.edl.json
+story_id: discovery
 ---
+# video
+width:1080 height:1920 fps:30 layout:series
+instruction-timeline:"Build curiosity, reveal the real action and pay it off."
+## Discovery
+instruction-timeline:"Preserve the reach and cut to the genuine reaction."
+instruction-shot:"Match the action rather than add an unrelated transition."
+layout:series
+- video src:input/media/001.mov startFrom:4 endAt:6 duration:2 provenance:{"source_id":"001.mov","story_beat_id":"b01","shot_id":"shotA"} instruction-picture:"Keep the observed object in frame."
+- video src:input/media/002.mov startFrom:1 duration:2 provenance:{"source_id":"002.mov","story_beat_id":"b01","shot_id":"shotB"} instruction-sound:"Retain the reaction audio."
 ```
 
-The companion uses Markcut's Editor Decision Schema v1 (`src/editor-decision/editor-decision.schema.json`). It holds editorial intent and source-grounded per-shot choices: shot ID, original media source ID or path, in/out seconds, optional playback speed, shot purpose, cut rationale, visual relationship, and sound decision. The executable video Markdown remains the authority for the finished film; EDL is not a second editable render definition and no EDL/film version-fingerprint comparison is performed.
+Use quoted text; the fields are not variant overrides. Update only the relevant
+field during each craft pass, retaining earlier valid reasoning. Keep meaningful
+scene-level reasons; use leaf-level reasons for specific treatments. The native
+properties and actual rendered frames/audio demonstrate the decision.
+`provenance` is optional inert strict JSON on image/video streams, for caller-owned
+source identity and story binding; it does not change playback. Use native trims,
+duration and playbackRate for actual video timing; retain original coordinates
+only when using derived assets. A project may impose stronger evidence checks.
 
-The EDL basename defaults to `<video-name>.edl.json` when a companion exists, even without a frontmatter field. A declared missing EDL is an error. The Previewer has one selector in the top-right corner: Original, named Markdown variants, Editor Decisions and optional collected documents. It does not show separate view tabs or a delivery-mode label. The Editor Decisions view uses the original clips and overlays the documented decisions.
-
-Generate a standalone Markcut EDL viewing file:
-
-```sh
-markcut edl video.md                    # produces video.edl.md
-markcut verify video.edl.md
-markcut preview video.edl.md
-```
-
-The converter does not change the original video.md or video.edl.json.
+`markcut timeline video.md` prints the real authored descriptive tree and
+frontmatter story_id as JSON without rendering, generating media or writing a
+second timeline. `markcut verify video.md` checks the executable film; Preview
+plays that film. Older EDL sidecars/frontmatter are ignored, not compiled or
+deleted. The old standalone EDL converter and preview view are retired.
 
 ### Preview documents (caller-owned intermediate artifacts)
 
@@ -291,7 +311,6 @@ Declare explicitly selected Markdown documents in the executable video's YAML fr
 
 ```yaml
 ---
-edl: ./video.edl.json
 vision_meta: ./input/media/metadata.json
 previews:
   - title: Director Story

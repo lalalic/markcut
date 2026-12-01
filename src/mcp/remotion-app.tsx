@@ -33,18 +33,17 @@ function decodeQuestion(value:string){
  try{return new TextDecoder().decode(Uint8Array.from(atob(value.slice(5)),char=>char.charCodeAt(0)));}
  catch{return 'Question unavailable';}
 }
-const PLAYER_VERSION='v39';
+const PLAYER_VERSION='v40';
 const contextTime=(scene:{start:number;end:number}|undefined,time:number)=>
  Math.round(Math.max(scene?.start??0,Math.min(scene?.end??time,time))*10)/10;
 function App(){
  const [revision,setRevision]=React.useState<any>(()=>(window as any).__markcutRevision||null);
  const [selectedVideo,setSelectedVideo]=React.useState("default");
  const [variantTrees,setVariantTrees]=React.useState<Record<string,any>>({});
- const editorView=selectedVideo==="editor-decisions";
  const [documents,setDocuments]=React.useState<PreviewDocumentData[]>([]);
  const [documentError,setDocumentError]=React.useState('');
  const documentView=documents.find(doc=>doc.id===selectedVideo);
- const informationalView=editorView||selectedVideo.startsWith('document:');
+ const informationalView=selectedVideo.startsWith('document:');
  React.useEffect(()=>{
   let active=true;setDocuments([]);setDocumentError('');
   if(!revision)return;
@@ -65,39 +64,6 @@ function App(){
   }catch(error){apply([]);setDocumentError(String(error));}
   return ()=>{active=false;};
  },[revision?.revisionId,revision?.contentHash,revision?.compiledUrl,revision?.documents,revision?.hasDocuments]);
- const [editorTree,setEditorTree]=React.useState<any>(null);
- const [editorError,setEditorError]=React.useState('');
- React.useEffect(()=>{
-  let active=true;
-  setEditorTree(null);setEditorError('');
-  const direct=revision?.editorDecisions;
-  if(direct){setEditorTree(direct.root||direct);return;}
-  // Published companions are discoverable by the existing content hash.
-  // Some embedded hosts replay only compiledUrl/contentHash and omit optional
-  // revision metadata: do not silently hide the Editor Decisions view.
-  const explicit=revision?.edlCompiledUrl;
-  const videoUrl=revision?.compiledUrl;
-  try {
-   if(!videoUrl)return;
-   const expected=new URL(videoUrl);
-   if(!expected.pathname.startsWith('/files/_neoy/markcut/cache/'))throw Error('Invalid Video preview URL');
-   const hash=revision?.contentHash;
-   const inferred=!explicit && typeof hash==='string' && /^[a-f0-9]{64}$/.test(hash);
-   const candidate=explicit?new URL(explicit):inferred?new URL('/files/_neoy/markcut/cache/'+hash+'.editor-decisions.json',expected.origin):null;
-   if(!candidate)return;
-   if(candidate.origin!==expected.origin||!candidate.pathname.startsWith('/files/_neoy/markcut/cache/')||
-      !/^[a-f0-9]{64}(?:-[a-f0-9]{16})?[.]json$|^[a-f0-9]{64}[.]editor-decisions[.]json$/.test(candidate.pathname.split('/').pop()||''))
-    throw Error('Invalid Editor Decision preview URL');
-   fetch(candidate.href,{cache:'force-cache'}).then(async response=>{
-    // The companion is optional for ordinary films, but an explicitly
-    // declared EDL must report a real error if its published asset is missing.
-    if(!response.ok){if(inferred&&response.status===404)return null;throw Error('Editor Decision HTTP '+response.status);}
-    return response.json();
-   }).then(tree=>{if(active&&tree)setEditorTree(tree.root||tree);})
-    .catch(error=>{if(active)setEditorError(String(error));});
-  }catch(error){setEditorError(String(error));}
-  return ()=>{active=false;};
- },[revision?.revisionId,revision?.edlCompiledUrl,revision?.editorDecisions,revision?.contentHash,revision?.compiledUrl]);
  React.useEffect(()=>{if(!(window as any).__markcutDesignMode)setSelectedVideo("default");},[revision?.revisionId]);
  React.useEffect(()=>{
   // Host and Neo Mobile can provide variants inline. Hosted previews also
@@ -125,7 +91,7 @@ function App(){
   return ()=>{active=false;};
  },[revision?.revisionId,revision?.contentHash,revision?.compiledUrl,revision?.variants]);
  React.useEffect(()=>{
-  window.dispatchEvent(new CustomEvent('markcut:edl-view',{detail:{active:informationalView}}));
+  window.dispatchEvent(new CustomEvent('markcut:document-view',{detail:{active:informationalView}}));
  },[revision?.revisionId,informationalView]);
  const ref=React.useRef<PlayerRef|null>(null);
  const [currentTime,setCurrentTime]=React.useState(0);
@@ -152,7 +118,7 @@ function App(){
   return ()=>window.removeEventListener('markcut:spots-change',listener);
  },[]);
  React.useEffect(()=>{const receive=(e:Event)=>setRevision((e as CustomEvent).detail);window.addEventListener('markcut:revision',receive);return ()=>window.removeEventListener('markcut:revision',receive)},[]);
- const data=informationalView&&!editorView?null:editorView&&editorTree?editorTree:
+ const data=informationalView?null:
   selectedVideo!=="default"&&variantTrees[selectedVideo]?
     (variantTrees[selectedVideo].root||variantTrees[selectedVideo]):
     (revision?.compiled?.root||revision?.compiled);
@@ -213,7 +179,7 @@ function App(){
     bar.style.marginLeft='44px';setSeekBar(bar);window.clearInterval(timer);
    }
   };
-  setSeekBar(null);if(informationalView&&!editorView)return;
+  setSeekBar(null);if(informationalView)return;
   find();timer=window.setInterval(find,150);
   return ()=>window.clearInterval(timer);
  },[revision?.revisionId,selectedVideo]);
@@ -231,22 +197,22 @@ function App(){
  if(!data&&!informationalView)return <div>Missing compiled scene tree</div>;
  if(revision.review?.mode==='questions')return <QuestionsPanel key={revision.revisionId} data={data} revisionId={revision.revisionId}/>;
  const videoName=String(revision.title||revision.videoTitle||revision.path?.split('/').pop()?.replace(/\.md$/i,'').replace(/[-_]+/g,' ')||'Video');
- const variantNames=Object.keys(variantTrees).filter(name=>name!=="default"&&name!=="editor-decisions");
- const choices=["default",...variantNames,...(editorTree?["editor-decisions"]:[]),...documents.map(doc=>doc.id)];
+ const variantNames=Object.keys(variantTrees).filter(name=>name!=="default");
+ const choices=["default",...variantNames,...documents.map(doc=>doc.id)];
  const selector=<select id="markcut-video-selector" aria-label="Video selector" title="Select video"
    value={choices.includes(selectedVideo)?selectedVideo:"default"}
    onChange={event=>{setSelectedVideo(event.currentTarget.value);setCurrentTime(0);}}
    style={{minWidth:105,maxWidth:190,padding:"6px 26px 6px 9px",border:"1px solid #a8b3c1",borderRadius:7,
      background:"var(--markcut-select-bg, #f7f9fc)",color:"var(--markcut-select-fg, #17202a)",
      font:"inherit",fontSize:12,textOverflow:"ellipsis",cursor:"pointer"}}>
-   {choices.map(name=><option value={name} key={name}>{name==="default"?"Original":name==="editor-decisions"?"Editor Decisions":documents.find(doc=>doc.id===name)?.title||name}</option>)}
+   {choices.map(name=><option value={name} key={name}>{name==="default"?"Original":documents.find(doc=>doc.id===name)?.title||name}</option>)}
  </select>;
  const selectorSlot=document.getElementById("markcut-video-selector-slot");
  return <div id="remotion-preview" data-revision={revision.revisionId}>
   {(choices.length>1||informationalView)&&(selectorSlot?createPortal(selector,selectorSlot):
     <div id="markcut-video-selector-slot" style={{alignSelf:"flex-end",margin:"6px 8px"}}>{selector}</div>)}
   {documentError&&<div role="alert" style={{padding:8,fontSize:12}}>{documentError}</div>}
-  {informationalView&&!editorView?(documentView?<PreviewDocument document={documentView}/>:<div role="status">Loading preview document…</div>):<>
+  {informationalView?(documentView?<PreviewDocument document={documentView}/>:<div role="status">Loading preview document…</div>):<>
   {Boolean(data?.subtitle?.src)&&document.getElementById("header-tts")&&createPortal(
    <label style={{display:"flex",gap:5,alignItems:"center",fontSize:12,whiteSpace:"nowrap",cursor:"pointer"}} title="Optional browser narration; use only when recorded speech is separable from the soundtrack">
     <input type="checkbox" checked={useBrowserTts} disabled={!data?.subtitle?.src} onChange={e=>setBrowserTts({key:speechKey,enabled:e.target.checked})}/>
@@ -259,8 +225,8 @@ function App(){
    </div>}
   </div>
   {audioError&&<div role="alert" style={{fontSize:12,padding:6}}>{audioError}</div>}
-  <SceneThumbnails sceneData={scenes} commentedScenes={editorView?[]:commentedScenes} currentTime={currentTime} onSeek={t=>{ref.current?.seekTo(Math.round(t*fps));setCurrentTime(t);}} />
-  {!editorView&&seekBar&&createPortal(<>
+  <SceneThumbnails sceneData={scenes} commentedScenes={commentedScenes} currentTime={currentTime} onSeek={t=>{ref.current?.seekTo(Math.round(t*fps));setCurrentTime(t);}} />
+  {seekBar&&createPortal(<>
    {spotMarkers.map(note=>{
     const duration=Math.max(0.001,Number(data.durationInSeconds)||scenes.at(-1)?.end||1);
     const time=Number(note.context.timeSeconds)||0;

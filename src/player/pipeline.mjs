@@ -31,6 +31,25 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
+// src/descriptive/craft-instructions.ts
+function craftInstructions(value2) {
+  const result = {};
+  for (const k of craftKeys) {
+    const v = value2[k];
+    if (v === void 0) continue;
+    if (typeof v !== "string" || !v.trim()) throw Error(k + " requires nonempty reasoning text");
+    result[k] = v;
+  }
+  return result;
+}
+var craftKeys;
+var init_craft_instructions = __esm({
+  "src/descriptive/craft-instructions.ts"() {
+    "use strict";
+    craftKeys = ["instruction-timeline", "instruction-shot", "instruction-picture", "instruction-sound", "instruction-text"];
+  }
+});
+
 // src/utils/gain.ts
 function validGain(gain) {
   const amplitude = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 4;
@@ -603,6 +622,8 @@ function compileChildren(children, ctx, parentKind) {
     } else {
       result = compileLeaf(child, ctx, parentKind);
     }
+    Object.assign(result.stream, craftInstructions(child));
+    if (child.instruction !== void 0) result.stream.instruction = child.instruction;
     result = wrapWithEffects(child, result, parentKind);
     return result;
   });
@@ -1079,6 +1100,7 @@ function compileDescriptiveRoot(input, options = {}) {
     height: input.height ?? 1920,
     fps: input.fps ?? 30,
     instruction: input.instruction,
+    ...craftInstructions(input),
     metadata: input.metadata,
     stylesheet: input.stylesheet,
     subtitle: input.subtitle,
@@ -1094,6 +1116,7 @@ var DEFAULTS, VALID_TRANSITIONS, PRIMARY_CONTENT_KEY;
 var init_compiler = __esm({
   "src/descriptive/compiler.ts"() {
     "use strict";
+    init_craft_instructions();
     init_gain();
     init_picture_style();
     init_utils();
@@ -1713,6 +1736,9 @@ function generateTTV(prompt, outputPath, cli2, ttiCmd, seed) {
 // src/descriptive/resolve.ts
 init_utils();
 init_compiler();
+
+// src/descriptive/markdown.ts
+init_craft_instructions();
 
 // ../../../markcut/node_modules/bail/index.js
 function bail(error) {
@@ -10625,7 +10651,7 @@ function parseEffects(raw) {
   if (trimmed) results.push(trimmed);
   return results;
 }
-var RAW_STRING_KEYS = /* @__PURE__ */ new Set(["instruction", "tts", "stt", "jsx", "prompt"]);
+var RAW_STRING_KEYS = /* @__PURE__ */ new Set(["instruction-timeline", "instruction-shot", "instruction-picture", "instruction-sound", "instruction-text", "instruction", "tts", "stt", "jsx", "prompt"]);
 var OBJECT_KEYS = /* @__PURE__ */ new Set([
   "props",
   "imports",
@@ -10671,11 +10697,12 @@ function parseKeyValueTokens(tokens, ctx) {
         if (!TRANSITION_VALUES.has(s))
           fail(`invalid transition value: ${s}`, { ...ctx, token });
       }
-      if (key === "mask" || key.endsWith("-mask")) {
+      if (key === "mask" || key.endsWith("-mask") || key === "provenance" || key.endsWith("-provenance")) {
         try {
           val = JSON.parse(String(val));
+          if ((key === "provenance" || key.endsWith("-provenance")) && (!val || typeof val !== "object" || Array.isArray(val))) throw Error("Expected provenance object");
         } catch {
-          fail("mask requires a JSON object with quoted keys and string values", { ...ctx, token });
+          fail(key + " requires a JSON object with quoted keys and string values", { ...ctx, token });
         }
       } else if (key === "waypoints") val = parseWaypoints(String(val));
       else if (OBJECT_KEYS.has(key)) val = parseProps(String(val));
@@ -10738,6 +10765,7 @@ function parseHeaderScene(line, lineNum) {
   sceneTitle = sceneTitle || (attrs.title ? String(attrs.title) : void 0);
   return {
     type: "scene",
+    ...craftInstructions(attrs),
     id: attrs.id,
     name: sceneName,
     title: sceneTitle,
@@ -10755,6 +10783,7 @@ function pushChild(parent, child) {
 }
 function preserveVariantAttrs(node2, attrs) {
   const STANDARD = /* @__PURE__ */ new Set([
+    ...craftKeys,
     "type",
     "id",
     "src",
@@ -10776,6 +10805,7 @@ function preserveVariantAttrs(node2, attrs) {
     "blendMode",
     "opacity",
     "mask",
+    "provenance",
     "foreground",
     "visible",
     "isBackground",
@@ -10846,6 +10876,7 @@ function parseNodeLine(content3, lineNum) {
     if (attrs2.mask !== void 0) throw new DslError("mask is supported on image/video streams only", ctx);
     const node2 = {
       type,
+      ...craftInstructions(attrs2),
       id: attrs2.id,
       instruction: attrs2.instruction,
       transition: attrs2.transition,
@@ -10873,6 +10904,7 @@ function parseNodeLine(content3, lineNum) {
         blendMode: attrs.blendMode,
         opacity: attrs.opacity,
         mask: attrs.mask,
+        provenance: attrs.provenance,
         duration: attrs.duration,
         start: attrs.start,
         instruction: attrs.instruction,
@@ -10882,6 +10914,7 @@ function parseNodeLine(content3, lineNum) {
         effects: attrs.effects,
         on: attrs.on
       };
+      Object.assign(node2, craftInstructions(attrs));
       preserveVariantAttrs(node2, attrs);
       return node2;
     }
@@ -10909,6 +10942,7 @@ function parseNodeLine(content3, lineNum) {
         effects: attrs.effects,
         on: attrs.on
       };
+      Object.assign(node2, craftInstructions(attrs));
       preserveVariantAttrs(node2, attrs);
       return node2;
     }
@@ -10933,6 +10967,7 @@ function parseNodeLine(content3, lineNum) {
         blendMode: attrs.blendMode,
         opacity: attrs.opacity,
         mask: attrs.mask,
+        provenance: attrs.provenance,
         width: attrs.width,
         height: attrs.height,
         instruction: attrs.instruction,
@@ -10942,6 +10977,7 @@ function parseNodeLine(content3, lineNum) {
         effects: attrs.effects,
         on: attrs.on
       };
+      Object.assign(node2, craftInstructions(attrs));
       preserveVariantAttrs(node2, attrs);
       return node2;
     }
@@ -10969,6 +11005,7 @@ function parseNodeLine(content3, lineNum) {
         effects: attrs.effects,
         on: attrs.on
       };
+      Object.assign(node2, craftInstructions(attrs));
       preserveVariantAttrs(node2, attrs);
       return node2;
     }
@@ -10987,6 +11024,7 @@ function parseNodeLine(content3, lineNum) {
         effects: attrs.effects,
         on: attrs.on
       };
+      Object.assign(node2, craftInstructions(attrs));
       preserveVariantAttrs(node2, attrs);
       return node2;
     }
@@ -11002,6 +11040,7 @@ function parseNodeLine(content3, lineNum) {
         effects: attrs.effects,
         on: attrs.on
       };
+      Object.assign(node2, craftInstructions(attrs));
       preserveVariantAttrs(node2, attrs);
       return node2;
     }
@@ -11022,6 +11061,7 @@ function parseNodeLine(content3, lineNum) {
         effects: attrs.effects,
         on: attrs.on
       };
+      Object.assign(node2, craftInstructions(attrs));
       preserveVariantAttrs(node2, attrs);
       return node2;
     }
@@ -11041,6 +11081,7 @@ function parseNodeLine(content3, lineNum) {
         effects: attrs.effects,
         on: attrs.on
       };
+      Object.assign(node2, craftInstructions(attrs));
       return node2;
     }
     case "script": {
@@ -11061,6 +11102,7 @@ function parseNodeLine(content3, lineNum) {
         effects: attrs.effects,
         on: attrs.on
       };
+      Object.assign(scriptNode, craftInstructions(attrs));
       preserveVariantAttrs(scriptNode, attrs);
       return scriptNode;
     }
@@ -11092,6 +11134,7 @@ function parseNodeLine(content3, lineNum) {
         effects: attrs.effects,
         on: attrs.on
       };
+      Object.assign(node2, craftInstructions(attrs));
       preserveVariantAttrs(node2, attrs);
       return node2;
     }
@@ -11258,6 +11301,7 @@ function processMDASTListItem(item, parent, lines) {
       }
     }
   }
+  Object.assign(node2, craftInstructions(node2));
   if (/^script(?:\s|$)/.test(text3) && !node2.script?.trim() && !node2.on) {
     throw new DslError("script requires text content", {
       line: firstPara.position?.start?.line,
@@ -11266,6 +11310,7 @@ function processMDASTListItem(item, parent, lines) {
   }
 }
 function applySceneMetadata(scene, attrs) {
+  Object.assign(scene, craftInstructions(attrs));
   for (const [k, v] of Object.entries(attrs)) {
     switch (k) {
       case "layout":
@@ -11293,6 +11338,7 @@ function applySceneMetadata(scene, attrs) {
   }
 }
 function applyRootAttrs(root, attrs) {
+  Object.assign(root, craftInstructions(attrs));
   for (const [k, v] of Object.entries(attrs)) {
     switch (k) {
       case "width":
@@ -11314,6 +11360,12 @@ function applyRootAttrs(root, attrs) {
         root.transitionTime = Number(v);
         break;
       case "script":
+        break;
+      case "instruction-timeline":
+      case "instruction-shot":
+      case "instruction-picture":
+      case "instruction-sound":
+      case "instruction-text":
         break;
       case "instruction":
         root.instruction = String(v);

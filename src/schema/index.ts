@@ -1,3 +1,4 @@
+import {craftKeys} from "../descriptive/craft-instructions";
 import { z } from "zod";
 import { validGain, type Gain } from "../utils/gain";
 import {validPictureMask,type PictureMask} from "../utils/picture-mask";
@@ -32,6 +33,7 @@ export const eventSpec = z.object({
 export type EventSpec = z.infer<typeof eventSpec>;
 
 const BaseShape = {
+  ...Object.fromEntries(craftKeys.map(k=>[k,z.string().min(1).optional()])),
   id: z.string().default(() => uid()),
   instruction: z.string().optional().describe("visual intent or style guide for this node (not rendered)"),
   src: z.string().optional(),

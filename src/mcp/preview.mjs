@@ -8,7 +8,6 @@ import { fileURLToPath } from "node:url";
 import { buildPreviewBridgeScript } from "./bridge.mjs";
 import { externalizePreviewMedia, publicOrigin, resolveMountedFile, resolvePreviewPath, publishPlayerBundle, publishCompiledCache, prunePublishedCache, versionPreviewMedia, EXPORT_ROOT } from "./remote-assets.mjs";
 import {fingerprintInputs} from "./source-fingerprint.mjs";
-import {loadEditorDecision,editorDecisionToMarkdown} from "../editor-decision/index.mjs";
 
 export const TOOL_NAME = "markcut.preview";
 // One source of truth for preview resources. Every historical version (and
@@ -49,18 +48,13 @@ export function getPreviewMedia(contentHash) {
   if (!/^[a-f0-9]{64}$/.test(contentHash)) throw new Error("Invalid Markcut content hash");
   try {
     const compiled=versionPreviewMedia(JSON.parse(readFileSync(resolve(EXPORT_ROOT,"cache",contentHash+".json"),"utf8")));
-    // A preview may include its independent, playable editorial-decision tree.
-    // The existing app-only media tool returns both trees; no extra MCP tool.
-    const sidecar=resolve(EXPORT_ROOT,"cache",contentHash+".editor-decisions.json");
-    const editorDecisions=existsSync(sidecar)
-      ? versionPreviewMedia(JSON.parse(readFileSync(sidecar,"utf8"))) : null;
     const variantsFile=resolve(EXPORT_ROOT,"cache",contentHash+".variants.json");
     const variants=existsSync(variantsFile)
       ? Object.fromEntries(Object.entries(JSON.parse(readFileSync(variantsFile,"utf8")))
           .map(([name,tree])=>[name,versionPreviewMedia(tree)])) : null;
     const documentsFile=resolve(EXPORT_ROOT,"cache",contentHash+".documents.json");
     const documents=existsSync(documentsFile)?JSON.parse(readFileSync(documentsFile,"utf8")):null;
-    return {compiled,...(documents?{documents}:{}),...(variants?{variants}:{}),...(editorDecisions?{editorDecisions}:{})};
+    return {compiled,...(documents?{documents}:{}),...(variants?{variants}:{})};
   } catch {throw new Error("Unknown or expired Markcut compiled scenes");}
 }
 
@@ -177,7 +171,6 @@ export async function ensureVideoPreview(path, options = {}) {
     const cacheDir=resolve(outputRoot,"cache");
     const indexFile=resolve(dir,"cache-index.json");
     const audio=await readPreviewAudio(validatedPath);
-    const sidecar=loadEditorDecision(validatedPath,source);
     const referencedAssets=input.assets;
     referencedAssets.sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
     // Compilation generates random scene ids. Identity must be based on inputs,
@@ -242,7 +235,7 @@ export async function ensureVideoPreview(path, options = {}) {
       // Only genuine named headings are variants; reject accidentally parsed
       // source text such as a literal backslash-n embedded in an H1.
       if(!/^[\p{L}\p{N}][\p{L}\p{N}_-]{0,63}$/u.test(name))continue;
-      if(["default","editor-decisions","__proto__","constructor","prototype"].includes(name))
+      if(["default","__proto__","constructor","prototype"].includes(name))
         throw new Error("Reserved Markcut video variant name: "+name);
       const {children:_unused,...overrides}=rootConfig;
       const authored={...parsedVariants.base,...overrides};
@@ -270,32 +263,9 @@ export async function ensureVideoPreview(path, options = {}) {
       await mkdir(resolve(EXPORT_ROOT,"cache"),{recursive:true});
       await atomicJson(resolve(EXPORT_ROOT,"cache",hash+".variants.json"),variantTrees);
     }
-    // The Editor Decision view is a separate real Markcut compilation, sharing
-    // the same source footage but never replacing the authoritative video tree.
-    let edlCompiledUrl;
-    if(sidecar){
-      report("compiling-editor-decisions");
-      const edlMd=editorDecisionToMarkdown(validatedPath,sidecar.edl,source);
-      const edlInput=parseMarkdownDescriptive(edlMd);
-      const edlResolved=await resolveAll(edlInput,{
-        sourcePath:validatedPath,baseDir,seed:parseInt(sourceHash.slice(0,8),16),
-        scriptOutputDir:resolve(generated,"tts"),
-        mediaOutputDir:resolve(generated,"media"),
-        includeOutputDir:resolve(generated,"includes"),
-      });
-      const edlTree=compileDescriptiveRoot(edlResolved,{googleMapsApiKey:process.env.GOOGLE_MAPS_API_KEY});
-      const edlPublished=externalizePreviewMedia(edlTree,id,publicOrigin(),baseDir);
-      const edlFrozen=versionPreviewMedia(edlPublished.compiled);
-      // Content-addressed output is for immutable preview storage only.
-      // No EDL/video version-fingerprint comparison or synchronization gate.
-      const edlHash=createHash("sha256").update(hash).update(JSON.stringify(sidecar.edl)).digest("hex");
-      edlCompiledUrl=publishCompiledCache(edlHash,edlFrozen);
-      await mkdir(cacheDir,{recursive:true});
-      await atomicJson(resolve(EXPORT_ROOT,"cache",hash+".editor-decisions.json"),edlFrozen);
-    }
     // Publish text snapshots before the revision pointer, not live file URLs.
     if(input.documents.length){
-      // A companion edited during a long variant/EDL compilation must not be
+      // A companion edited during a long variant compilation must not be
       // published under the older content hash.
       const latest=fingerprintInputs(validatedPath);
       if(createHash("sha256").update(latest.source).update("\0").update(JSON.stringify(latest.assets)).digest("hex")!==sourceHash)
@@ -312,7 +282,7 @@ export async function ensureVideoPreview(path, options = {}) {
     await pruneCache(cacheDir,indexFile,index.entries||[],hash);
     const preview={
       id,revisionId:id,contentHash:hash,sourceHash,path:validatedPath,
-      compiledUrl, ...(input.documents.length ? {hasDocuments:true} : {}), ...(edlCompiledUrl ? {edlCompiledUrl} : {}), resourceUri:RESOURCE_URI,
+      compiledUrl, ...(input.documents.length ? {hasDocuments:true} : {}), resourceUri:RESOURCE_URI,
       assetBaseUrl:publicOrigin()+"/files/_neoy/markcut/generated/"+id+"/",
     };
     return preview;

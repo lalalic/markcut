@@ -4,8 +4,8 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 
-describe('mobile compiled video + editorial decision preview',()=>{
- it('serves a distinct compiled EDL tree through existing markcut.preview.media data contract',async()=>{
+describe('mobile single compiled timeline',()=>{
+ it('ignores historical EDL sidecars and serves only the actual authored timeline',async()=>{
   const root=await mkdtemp(join(tmpdir(),'markcut-mobile-edl-'));
   const prevExport=process.env.MARKCUT_EXPORT_ROOT,prevOrigin=process.env.NEOY_PUBLIC_ORIGIN;
   process.env.MARKCUT_EXPORT_ROOT=join(root,'exports');
@@ -24,11 +24,9 @@ describe('mobile compiled video + editorial decision preview',()=>{
    ]}));
    const preview=await ensureVideoPreview(file);
    const mobile=getPreviewMedia(preview.contentHash);
-   expect(preview.edlCompiledUrl).toContain('/files/_neoy/markcut/cache/');
+   expect(preview).not.toHaveProperty('edlCompiledUrl');
    expect(mobile.compiled.children.map((s:any)=>s.name)).toEqual(['Main']);
-   expect(mobile.editorDecisions.children.map((s:any)=>s.name)).toEqual(['EditorialIntent','Shot1','Shot2','Shot3']);
-   expect(JSON.stringify(mobile.editorDecisions)).toContain('Hold for quiet');
-   expect(JSON.stringify(mobile.editorDecisions)).toContain('/preview-files/_neoy/markcut/generated/');
+   expect(mobile).not.toHaveProperty('editorDecisions');
    expect((await readFile(join(root,'video.md'),'utf8'))).toContain('edl: ./video.edl.json');
   }finally{
    if(prevExport===undefined)delete process.env.MARKCUT_EXPORT_ROOT; else process.env.MARKCUT_EXPORT_ROOT=prevExport;

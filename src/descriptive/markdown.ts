@@ -1,3 +1,4 @@
+import {craftInstructions,craftKeys} from "./craft-instructions";
 import type {
   DescriptiveAudio,
   DescriptiveComponent,
@@ -74,6 +75,7 @@ function parseHeaderScene(line: string, lineNum?: number): DescriptiveScene {
 
   return {
     type: "scene",
+    ...craftInstructions(attrs),
     id: attrs.id as any,
     name: sceneName,
     title: sceneTitle,
@@ -98,8 +100,8 @@ function pushChild(parent: ParentNode, child: DescriptiveNode): void {
 function preserveVariantAttrs(node: Record<string, unknown>, attrs: Record<string, unknown>): void {
   // Standard keys consumed by leaf node types — anything else is a variant override
   const STANDARD = new Set([
-    "type", "id", "src", "script", "jsx", "volume", "gain", "playbackRate",
-    "start", "duration", "startFrom", "endAt", "loop", "width", "height", "fit", "objectPosition", "filter", "blendMode", "opacity", "mask",
+    ...craftKeys, "type", "id", "src", "script", "jsx", "volume", "gain", "playbackRate",
+    "start", "duration", "startFrom", "endAt", "loop", "width", "height", "fit", "objectPosition", "filter", "blendMode", "opacity", "mask", "provenance",
     "foreground", "visible", "isBackground", "instruction", "style", "effects", "on",
     "spots", "waypoints", "routeColor", "routeWeight", "routeMarker",
     "travelMode", "zoom", "center", "mapType", "data", "prompt",
@@ -150,6 +152,7 @@ function parseNodeLine(content: string, lineNum?: number): DescriptiveNode {
     if (attrs.mask !== undefined) throw new DslError("mask is supported on image/video streams only",ctx);
     const node: DescriptiveContainer = {
       type: type as any,
+      ...craftInstructions(attrs),
       id: attrs.id as any,
       instruction: attrs.instruction as any,
       transition: attrs.transition as any,
@@ -180,6 +183,7 @@ function parseNodeLine(content: string, lineNum?: number): DescriptiveNode {
         blendMode: attrs.blendMode as any,
         opacity: attrs.opacity as any,
         mask: attrs.mask as any,
+        provenance: attrs.provenance as any,
         duration: attrs.duration as any,
         start: attrs.start as any,
         instruction: attrs.instruction as any,
@@ -189,6 +193,7 @@ function parseNodeLine(content: string, lineNum?: number): DescriptiveNode {
         effects: attrs.effects as any,
         on: attrs.on as any,
       };
+      Object.assign(node,craftInstructions(attrs));
       preserveVariantAttrs(node, attrs);
       return node;
     }
@@ -216,6 +221,7 @@ function parseNodeLine(content: string, lineNum?: number): DescriptiveNode {
         effects: attrs.effects as any,
         on: attrs.on as any,
       };
+      Object.assign(node,craftInstructions(attrs));
       preserveVariantAttrs(node, attrs);
       return node;
     }
@@ -241,6 +247,7 @@ function parseNodeLine(content: string, lineNum?: number): DescriptiveNode {
         blendMode: attrs.blendMode as any,
         opacity: attrs.opacity as any,
         mask: attrs.mask as any,
+        provenance: attrs.provenance as any,
         width: attrs.width as any,
         height: attrs.height as any,
         instruction: attrs.instruction as any,
@@ -250,6 +257,7 @@ function parseNodeLine(content: string, lineNum?: number): DescriptiveNode {
         effects: attrs.effects as any,
         on: attrs.on as any,
       };
+      Object.assign(node,craftInstructions(attrs));
       preserveVariantAttrs(node, attrs);
       return node;
     }
@@ -277,6 +285,7 @@ function parseNodeLine(content: string, lineNum?: number): DescriptiveNode {
         effects: attrs.effects as any,
         on: attrs.on as any,
       };
+      Object.assign(node,craftInstructions(attrs));
       preserveVariantAttrs(node, attrs);
       return node;
     }
@@ -296,6 +305,7 @@ function parseNodeLine(content: string, lineNum?: number): DescriptiveNode {
         effects: attrs.effects as any,
         on: attrs.on as any,
       };
+      Object.assign(node,craftInstructions(attrs));
       preserveVariantAttrs(node, attrs);
       return node;
     }
@@ -313,6 +323,7 @@ function parseNodeLine(content: string, lineNum?: number): DescriptiveNode {
         effects: attrs.effects as any,
         on: attrs.on as any,
       };
+      Object.assign(node,craftInstructions(attrs));
       preserveVariantAttrs(node, attrs);
       return node;
     }
@@ -333,6 +344,7 @@ function parseNodeLine(content: string, lineNum?: number): DescriptiveNode {
         effects: attrs.effects as any,
         on: attrs.on as any,
       };
+      Object.assign(node,craftInstructions(attrs));
       preserveVariantAttrs(node, attrs);
       return node;
     }
@@ -352,6 +364,7 @@ function parseNodeLine(content: string, lineNum?: number): DescriptiveNode {
         effects: attrs.effects as any,
         on: attrs.on as any,
       };
+      Object.assign(node,craftInstructions(attrs));
       return node;
     }
     case "script": {
@@ -374,6 +387,7 @@ function parseNodeLine(content: string, lineNum?: number): DescriptiveNode {
         effects: attrs.effects as any,
         on: attrs.on as any,
       };
+      Object.assign(scriptNode,craftInstructions(attrs));
       preserveVariantAttrs(scriptNode, attrs);
       return scriptNode;
     }
@@ -405,6 +419,7 @@ function parseNodeLine(content: string, lineNum?: number): DescriptiveNode {
         effects: attrs.effects as any,
         on: attrs.on as any,
       };
+      Object.assign(node,craftInstructions(attrs));
       preserveVariantAttrs(node, attrs);
       return node;
     }
@@ -644,6 +659,8 @@ function processMDASTListItem(item: any, parent: ParentNode, lines: string[]): v
     }
   }
 
+  Object.assign(node,craftInstructions(node));
+
   // Script aliases may supply text through an indented ~~~script block.
   // Reject an empty alias only after processing those property blocks.
   if (/^script(?:\s|$)/.test(text) && !(node as any).script?.trim() && !(node as any).on) {
@@ -656,6 +673,7 @@ function processMDASTListItem(item: any, parent: ParentNode, lines: string[]): v
 
 /** Apply key/value attrs to a scene node (subset of root attrs). */
 function applySceneMetadata(scene: DescriptiveScene, attrs: Record<string, unknown>): void {
+  Object.assign(scene,craftInstructions(attrs));
   for (const [k, v] of Object.entries(attrs)) {
     switch (k) {
       case "layout":
@@ -687,6 +705,7 @@ function applySceneMetadata(scene: DescriptiveScene, attrs: Record<string, unkno
 
 /** Apply a key/value bag onto the DescriptiveRoot using the same rules as the body parser. */
 function applyRootAttrs(root: DescriptiveRoot, attrs: Record<string, unknown>): void {
+  Object.assign(root,craftInstructions(attrs));
   for (const [k, v] of Object.entries(attrs)) {
     switch (k) {
       case "width":
@@ -709,6 +728,12 @@ function applyRootAttrs(root: DescriptiveRoot, attrs: Record<string, unknown>): 
         break;
       case "script":
         // script key on root is no longer supported — ignored
+        break;
+      case "instruction-timeline":
+      case "instruction-shot":
+      case "instruction-picture":
+      case "instruction-sound":
+      case "instruction-text":
         break;
       case "instruction":
         root.instruction = String(v);

@@ -154,3 +154,5 @@ source-backed sound bridges. Keep creative thresholds case-specific.
 Resolve material diagnostics or state limitations. Run markcut verify video.md
 and inspect actual playback/MP4 when available; unavailable listening remains
 UNVERIFIED. Record evidence in the project's existing records.
+
+Record meaningful music, SFX, continuity and gain/mix choices in `instruction-sound` on the affected root, scene or stream. Verify the actual authored audio; the reason is not a gain control or a second timeline.

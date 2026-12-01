@@ -304,8 +304,8 @@ async function renderRevision(data){
   reviewReadonly(true,'Preview unavailable or review state unverified: '+String(e));
  }
 }
-// Editor Decisions and collected documents are informational subviews.
-window.addEventListener('markcut:edl-view',event=>{
+// Collected documents are informational subviews.
+window.addEventListener('markcut:document-view',event=>{
  informationalView=Boolean(event.detail?.active);
  reviewReadonly(revisionReadonly);
 });
@@ -418,8 +418,7 @@ if(standaloneDesign){
     if(!response.ok){if(!identity)status.textContent='Waiting for Markcut compilation…';return;}
     const data=await response.json();
     if(data.requestedPath!==rawPath || !data.compiledUrl || typeof data.contentHash!=='string')return;
-    const changed=!identity || identity.contentHash!==data.contentHash ||
-      window.__markcutRevision?.edlCompiledUrl!==data.edlCompiledUrl;
+    const changed=!identity || identity.contentHash!==data.contentHash;
     if(changed){
       // Preserve player context while React's existing player reloads its tree.
       window.__markcutDesignRestoreTime=Number(window.__markcutPlaybackContext?.timeSeconds)||0;

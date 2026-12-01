@@ -84,7 +84,7 @@ describe('NeoY standalone Markcut design mode',()=>{
   };
   const fetch=async (url:string)=>{
    if(url.includes('/design-operations/'))return {ok:true,json:async()=>({requestedPath:path,operationId})};
-   if(url.includes('/operations/'))return {ok:true,json:async()=>({id:operationId,state:operationState,stage:'compiling-editor-decisions',error:'Bad duration',result:{contentHash:current}})};
+   if(url.includes('/operations/'))return {ok:true,json:async()=>({id:operationId,state:operationState,stage:'publishing-static-preview',error:'Bad duration',result:{contentHash:current}})};
    if(url.includes('/revisions/'))return {ok:true,json:async()=>({requestedPath:path,revisionId:current,contentHash:current,
     compiledUrl:'https://neoy.example.test/files/_neoy/markcut/cache/'+current+'.json'})};
    if(url.includes('/cache/'))return {ok:true,json:async()=>({width:640,height:360,fps:30,children:[]})};

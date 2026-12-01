@@ -1,3 +1,4 @@
+import {craftInstructions,type CraftInstructions} from "./craft-instructions";
 import { validGain, type Gain } from "../utils/gain";
 import type {
   Audio,
@@ -36,7 +37,8 @@ export type EffectSpec = string | {
   customKeyframes?: Record<string, Record<string, string>>;
 };
 
-export interface DescriptiveBaseNode {
+export interface DescriptiveBaseNode extends CraftInstructions {
+  provenance?: Record<string, unknown>; // inert authored evidence, not a render property
   id?: string;
   instruction?: string;
   style?: string;
@@ -237,7 +239,7 @@ export type DescriptiveNode =
   | DescriptiveMap
   | DescriptiveContainer;
 
-export interface DescriptiveRoot {
+export interface DescriptiveRoot extends CraftInstructions {
   id?: "root";
   width?: number;
   height?: number;
@@ -770,6 +772,8 @@ function compileChildren(
       } else {
         result = compileLeaf(child, ctx, parentKind);
       }
+      Object.assign(result.stream,craftInstructions(child));
+      if(child.instruction!==undefined)result.stream.instruction=child.instruction;
       // Apply direct effects on any node (descriptive-layer shorthand).
       result = wrapWithEffects(child, result, parentKind);
       return result;
@@ -1467,6 +1471,7 @@ export function compileDescriptiveRoot(input: DescriptiveRoot, options: CompileO
     height: input.height ?? 1920,
     fps: input.fps ?? 30,
     instruction: input.instruction,
+    ...craftInstructions(input),
     metadata: input.metadata,
     stylesheet: input.stylesheet,
     subtitle: input.subtitle,
