@@ -2,6 +2,8 @@
 
 Markcut exposes one **read-only, source-attributed catalog** for choosing reusable video shots. Markcut owns its native property-based recipes in `recipes/markcut/*.json`; the installed `video-shotcraft` Skill owns its shot cards. The catalog reads Shotcraft's `gallery/api/library.json` and corresponding `references/shots/<category>/<card>.md` **on demand**. It does not copy, convert or execute external demos.
 
+For the Editor’s creative selection, implementation and actual-frame review workflow, read [Shot Craft](../references/shot-craft.md). This document owns catalog mechanics.
+
 ## CLI and agent integration
 
 ```bash
