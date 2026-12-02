@@ -104,7 +104,7 @@ Commands:
   vision <folder>                      Full pipeline: extract → normalize → percept → segments
     --normalize-only                 Produce lightweight Vision Understanding files without AI
     --label                            Add interactive labeling step before AI pipeline
-    --instruct "text"                   Background context about people/places (injected into prompts)
+    --itt-instruct / --vtt-instruct / --segment-instruct "text"  Scoped guidance (500 characters each)
 
   spots --waypoints "lat,lng;..."      Discover POIs along a route (Directions + Places API)
     --travelMode DRIVING               DRIVING | WALKING | BICYCLING (default DRIVING)

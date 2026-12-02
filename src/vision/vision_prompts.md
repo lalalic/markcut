@@ -3,16 +3,14 @@
 These prompts are used by the `markcut vision` CLI to analyze images and videos.
 Each section is a named prompt template wrapped in `~~~md` fences.
 Override any prompt with `--<prompt-name> "your prompt text"`.
-Provide scene/character context with `--context "the girl is Maggie, the man in red is me"`.
+Use `--itt-instruct`, `--vtt-instruct`, or `--segment-instruct` for optional task-specific supplements (500 characters each). Use `--context` for short factual source context only.
 
 ## image-perception
 
 Analyze the image and produce a detailed description.
 
 ~~~md
-Describe this image in detail. What do you see? Include the setting, colors, objects, people, weather, and mood. Write at least 3-4 sentences.
-
-Be specific and thorough.
+Describe observable image evidence: setting, objects, subjects, actions, gaze, expressions, readable text, and spatial relationships. Distinguish facts from uncertain inference. Be concise and specific.
 ~~~
 
 ## video-perception
@@ -20,9 +18,7 @@ Be specific and thorough.
 Analyze the video and produce a detailed description.
 
 ~~~md
-You are given several still frames sampled from a video. Based on these frames, describe the video scene in detail. What setting, subjects, actions, visual style, and mood do you observe? Write at least 3-4 sentences.
-
-Be specific and thorough. Note changes between frames — they represent different moments in time.
+Describe chronological observable events with approximate source-relative timestamps. Identify subjects, actions, reactions, object details, camera changes and spatial relationships. Describe audible speech, pauses and environmental sounds only when audio is available; sampled still frames cannot establish audio. Distinguish facts from uncertainty. Preserve meaningful changes even without speech. Do not invent identity, intent or timing.
 ~~~
 
 ## detect-scenes
@@ -30,42 +26,11 @@ Be specific and thorough. Note changes between frames — they represent differe
 Analyze the merged subtitle/transcript with candidate segment boundaries and split into meaningful segments with descriptions.
 
 ~~~md
-You are a source-evidence analyst, not the story editor. You are given candidate segment boundaries for a video, gathered from up to three sources; the whole-video observation is additional approximate evidence (ordered by reliability):
+Merge timestamped source evidence into coherent observed event intervals, typically 5–60 seconds (shorter when evidence warrants). Use explicit user boundaries first, subtitle cues to refine sentence boundaries, and ffprobe visual cuts as tiebreakers. Include meaningful silent actions; do not invent timing or remove source intervals.
 
-1. **User hints** (most reliable) — explicit timestamps with descriptions provided by the user
-2. **Speech subtitles (VTT)** — subtitle cues with timestamps and transcript text
-3. **Visual scene changes** (least reliable) — raw ffprobe shot-detection timestamps
+Return only a JSON object keyed by original-source millisecond ranges, e.g. {"0to5000":{"description":"Person opens a gate"}}. Each value requires a concise 5–20-word description grounded in observations, hints or transcript. If evidence is too sparse return {}.
 
-Your task: merge these candidate boundaries into meaningful, coherent segments.
-
-Rules:
-- Each final segment should be a coherent observed event or visual unit (typically 5-60 seconds; shorter when the original source or evidence requires it)
-- Respect user hint boundaries — they are the most reliable. If the user marked a boundary at 5s, keep it
-- Use subtitle cues to refine: if a subtitle sentence crosses a user hint boundary, prefer the cue boundary
-- Use ffprobe changes as tiebreakers only — they mark raw visual cuts, not event breaks
-- Output ONLY a JSON object whose keys are time ranges (milliseconds). Each value must have a "description" and may have "instructions".
-- Descriptions: 5-20 words, summarize what happens in that segment (use user hint text or subtitle text)
-- When **provided project context** defines an editing-instruction grammar or wake phrase, interpret matching transcript commands semantically, including continuation across nearby cues. Preserve them in optional "instructions":[{"utterance":"exact spoken words","intent":"plain language meaning","time_seconds":0.0,"confidence":"high|medium|low"}]. The time must be in the original source and fall inside the segment. Do NOT invent commands, confuse ordinary narration with instructions, or execute any edit.
-- The "instructions" field is evidence for a later editor only; never remove or skip source intervals because of it. When no command is supported, omit "instructions" or return an empty array.
-
-Input format:
-```
-Candidates:
-- 5000ms [userHint]: "开始游泳"
-- 15250ms [userHint]: "beach scene"
-- 3200ms [subtitle]: "Welcome to the beach everyone"
-- 8500ms [subtitle]: "Let's go swimming in the ocean"
-- 16000ms [subtitle]: "Now let's build a sandcastle"
-- 4800ms [scene]: ffprobe shot change
-- 15300ms [scene]: ffprobe shot change
-
-Duration: 30000ms
-```
-
-Output format:
-{"0to5000": {"description": "Introduction and welcome"}, "5000to15250": {"description": "Starting to swim", "instructions": [{"utterance": "Keep this part", "intent": "Retain this source portion", "time_seconds": 8.2, "confidence": "high"}]}, "15250to30000": {"description": "Building sandcastle"}}
-
-Use observed changes in action, sound or visual context as additional approximate evidence; do not invent timing or infer unavailable audio. Do not choose hooks, rank scenes, or propose cuts. If inputs are too sparse for segmentation, return an empty object {}.
+Only when custom segmentation instructions define a spoken annotation grammar or wake phrase, record supported commands as optional instructions entries with exact utterance, plain-language intent, source-local time_seconds within the segment, and confidence high|medium|low. Interpret nearby continuation cues; distinguish speech annotations from narration, never execute them, and omit unsupported commands.
 ~~~
 
 ## candidate-evidence

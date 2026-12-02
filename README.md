@@ -304,7 +304,7 @@ npx markcut vision <folder>
 npx markcut vision <folder> --label
 
 # Provide context about people/places
-npx markcut vision <folder> --instruct "the girl is Maggie, the man in red is me"
+npx markcut vision <folder> --context "the girl is Maggie, the man in red is me"
 ```
 
 ```mermaid
@@ -372,7 +372,7 @@ flowchart LR
 | Option | Description |
 |---|---|
 | `--label` | Add interactive labeling step before AI pipeline (opens browser preview) |
-| `--instruct "text"` | Background context about people/places (injected into AI prompts) |
+| `--itt-instruct`, `--vtt-instruct`, `--segment-instruct` | Optional operation-specific guidance, maximum 500 characters each; cannot replace core output contract. `--instruct` is a deprecated segmentation-only alias. |
 | `--prompts-file <path>` | Custom prompts markdown file (default: `src/vision/vision_prompts.md`) |
 | `--vtt-sample-interval <n>` | Sample one video frame every N seconds for VTT (default: 5) |
 | `--pick <files>` | Comma-separated filenames to process (skip others) |

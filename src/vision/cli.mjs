@@ -27,7 +27,7 @@ import { logMode, progressReporter } from "../cli-progress.mjs";
   --vtt <template>   Video-to-text CLI, accepts {input}, {prompt_quoted}, {sample_interval}
   --itt <template>   Image-to-text CLI, accepts {input} and {prompt_quoted}
   --agent <template> Semantic segmentation Agent CLI
- *   --context "text"   Background context about people/places (injected into prompts)
+ *   --context "text"   Factual source context only (max 500 characters)
  *   --pick <files>     Comma-separated filenames to process
  *   --skip-stt         Skip speech-to-text for videos
  *   --dry-run          Show what would be processed without running AI
@@ -55,6 +55,7 @@ import {
 } from "../config.mjs";
 import {spatialSourceFingerprint} from "./source-fingerprint.mjs";
 import { runCandidateVision } from "./candidate.mjs";
+import { instructionOptions,boundedInstruction,applyInstructions,inferenceFailure } from "./prompt-scope.mjs";
 import { orientationInstructions, correctOrientations } from "./orientation.mjs";
 import { extractProfileArgument, readProfile } from "../cli-profile.mjs";
 
@@ -92,8 +93,8 @@ function runInference(cmd, {timeout = 0, queue = "media-ai", operation} = {}) {
     process.env.MARKCUT_QUEUE_ENABLED==="0" || process.env.MARKCUT_QUEUE_ACTIVE==="1";
   const command = direct ? cmd : queueCommand(cmd, process.env, {queue, timeoutMs: timeout});
   return new Promise((resolve, reject) => {
-    exec(command, {encoding:"utf8",timeout:direct?timeout:0,maxBuffer:8*1024*1024}, (error, stdout) => {
-      if (error) reject(error); else resolve(stdout);
+    exec(command, {encoding:"utf8",timeout:direct?timeout:0,maxBuffer:8*1024*1024}, (error, stdout, stderr) => {
+      if (error) reject(inferenceFailure(operation,error,stderr)); else resolve(stdout);
     });
   });
 }
@@ -465,17 +466,36 @@ async function runVTT(videoPath, promptText, vttCli, ittCli, sampleInterval = DE
   finally { extracted.cleanup(); }
 }
 
+// Persist successful whole-video observations independently of semantic output.
+// A segmentation-only instruction change or failed segmentation must not re-infer pixels.
+async function cachedVideoObservation(input,normDir,prompt,sampleInterval){
+ const identity={version:1,source:spatialSourceFingerprint(input),prompt,provider:DEFAULT_VTT_CLI||DEFAULT_ITT_CLI,profile:PROFILE_CACHE_KEY,sampleInterval};
+ const key=createHash('sha256').update(JSON.stringify(identity)).digest('hex');
+ const dir=join(normDir,'.vision-vtt-cache');mkdirSync(dir,{recursive:true,mode:0o700});
+ const path=join(dir,key+'.json');
+ if(existsSync(path)){
+  const saved=JSON.parse(readFileSync(path,'utf8'));
+  if(saved.key!==key||typeof saved.text!=='string'||!saved.text.trim())throw Error('Invalid whole-video observation cache');
+  return saved.text;
+ }
+ const text=await runVTT(input,prompt,DEFAULT_VTT_CLI,DEFAULT_ITT_CLI,sampleInterval);
+ if(text.trim()){
+  const tmp=path+'.'+process.pid+'.tmp';writeFileSync(tmp,JSON.stringify({key,text}),{mode:0o600});renameSync(tmp,path);
+ }
+ return text;
+}
+
 /**
  * Run the agent CLI on a single video clip with a vision prompt.
  * The agent CLI template supports {input} (clip path) and {prompt}.
  * Defaults to the ITT CLI (frame-based image perception).
  */
-async function runAgent(clipPath, promptText, agentCli) {
+async function runAgent(clipPath, promptText, agentCli, sourceName = basename(clipPath)) {
   const tmpl = agentCli || DEFAULT_AGENT_CLI;
   // Always quote the prompt text to avoid shell injection from multi-line content
   const cmd = substituteTemplate(tmpl, { input: shQuote(clipPath), prompt: shQuote(promptText) });
   try { return (await runInference(cmd,{operation:"agent"})).trim(); }
-  catch (e) { throw new Error("Semantic segmentation Agent failed for " + basename(clipPath) + ": " + e.message); }
+  catch (e) { throw new Error("Semantic segmentation failed for " + sourceName + ": " + e.message); }
 }
 
 async function runSTT(videoPath, normDir, sttCli) {
@@ -776,7 +796,7 @@ async function analyzeImage(imagePath, normPath, prompts, context = "", userHint
   if (context) ctxParts.push(`Context: ${context}`);
   if (userHint) ctxParts.push(`User hint: ${userHint}`);
   const ctx = ctxParts.length > 0 ? ctxParts.join("\n") + "\n\n" : "";
-  const prompt = ctx + getPrompt(prompts, "image-perception");
+  const prompt = getPrompt(prompts, "image-perception") + (ctx ? "\n\nSource context (claims to verify):\n"+ctx.trim() : "");
   const raw = await runITT(normPath, prompt, DEFAULT_ITT_CLI);
   const parsed = looseJSONParse(raw);
   const rawText = stripThinkBlocks(extractRawText(raw));
@@ -876,10 +896,8 @@ async function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "",
   // retain their global limits. Wait for both even when one fails.
   const speech = timed(timings, "asr", () => skipSTT
     ? {subtitle:null,speechStatus:"skipped"} : runSTT(videoPath, normDir, DEFAULT_STT_CLI));
-  const visual = timed(timings, "wholeVtt", () => runVTT(normInfo.path,
-    ctx + getPrompt(prompts, "video-perception") +
-    "\nDescribe distinct observed events chronologically with original video time ranges; distinguish visual facts, audible facts and uncertainty.",
-    DEFAULT_VTT_CLI, DEFAULT_ITT_CLI, sampleInterval));
+  const videoPrompt = getPrompt(prompts,"video-perception") + (ctx ? "\n\nSource context (claims to verify):\n"+ctx.trim() : "");
+  const visual = timed(timings, "wholeVtt", () => cachedVideoObservation(normInfo.path, normDir, videoPrompt, sampleInterval));
   const settled = await Promise.allSettled([speech,visual]);
   for (const result of settled) if (result.status === "rejected") throw result.reason;
   Object.assign(perception, settled[0].value);
@@ -913,7 +931,7 @@ async function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "",
     const transcript = cues.map(c => `${formatTime(c.start)} --> ${formatTime(c.end)}\n${c.text}`).join("\n\n");
 
     const segInput = `Candidates:\n${candidateLines}\n\nTranscript:\n${transcript || "(no transcript available)"}\n\nObserved whole-video evidence (approximate timing; corroborate with cues):\n${perception.desc}\n\nDuration: ${totalDurMs}ms`;
-    const segPrompt = ctx + getPrompt(prompts, "detect-scenes") + "\nFor each segment, if the whole-video description contains visual observations specific to that interval, copy one exact contiguous passage from that description into vision (include its timing/context where available) and set visionStatus to observed. Do not paraphrase or concatenate passages. If no suitable passage exists, omit vision or mark visionStatus unverified. Never infer visuals from ASR or hints; do not copy orientation markers.";
+    const segPrompt = getPrompt(prompts, "detect-scenes") + (ctx ? "\n\nSource context (claims to verify):\n"+ctx.trim() : "") + "\nFor each segment, if the whole-video description contains visual observations specific to that interval, copy one exact contiguous passage from that description into vision (include its timing/context where available) and set visionStatus to observed. Do not paraphrase or concatenate passages. If no suitable passage exists, omit vision or mark visionStatus unverified. Never infer visuals from ASR or hints; do not copy orientation markers.";
     // Use agent CLI with a dummy input (detect-scenes is text reasoning; agent CLI handles text + vision)
     const tmpDir = join(__dirname, ".tmp");
     mkdirSync(tmpDir, { recursive: true });
@@ -921,11 +939,11 @@ async function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "",
     if (!existsSync(dummyInput)) {
       writeFileSync(dummyInput, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"));
     }
-    const segRaw = await timed(timings, "segmentation", () => runAgent(dummyInput, `${segPrompt}\n\nInput:\n${segInput}`, DEFAULT_AGENT_CLI || DEFAULT_ITT_CLI));
+    const segRaw = await timed(timings, "segmentation", () => runAgent(dummyInput, `${segPrompt}\n\nInput:\n${segInput}`, DEFAULT_AGENT_CLI || DEFAULT_ITT_CLI, basename(videoPath)));
     const segParsed = looseJSONParse(segRaw);
 
     if (!segRaw.trim() || !segParsed || typeof segParsed !== "object" || Array.isArray(segParsed)) {
-      throw new Error("Semantic segmentation Agent returned no valid structured response");
+      throw new Error("Semantic segmentation Agent returned no valid structured response for " + basename(videoPath));
     }
     if (Object.keys(segParsed).length > 0) {
       const ranges = Object.keys(segParsed).map(key => {
@@ -977,7 +995,7 @@ async function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "",
     const segmentStart = performance.now();
     const needsRotationEvidence = /^\s*ORIENTATION_CW=(90|180|270);\s*CONFIDENCE=high/i.test(perception.desc);
     try {
-      const visSegPrompt = ctx + getPrompt(prompts, "video-perception");
+      const visSegPrompt = videoPrompt;
 
       for (const [key, seg] of Object.entries(segments)) {
         const msMatch = key.match(/^(\d+)to(\d+)$/);
@@ -1005,7 +1023,7 @@ async function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "",
         const clipOut = join(segDir, clipName);
         const clipPath = extractOriginalSegment(videoPath, clipOut, startSec, durSec);
         const segmentPrompt = visSegPrompt + `\n\nOriginal source interval: ${startSec}s–${endMs/1000}s. Clip time zero corresponds to ${startSec}s in the original. Report approximate times relative to this clip; distinguish from original ASR timing.\nSubtitle cues (ASR or supplied evidence, not ground truth):\n${segmentCues.map(c=>`${formatTime(c.start)} --> ${formatTime(c.end)}\n${c.text}`).join("\n") || "(none available)"}`;
-        const segRawVis = await runVTT(clipPath, segmentPrompt, DEFAULT_VTT_CLI, DEFAULT_ITT_CLI, sampleInterval);
+        const segRawVis = await cachedVideoObservation(clipPath, normDir, segmentPrompt, sampleInterval);
         const segVisText = extractRawText(segRawVis);
         seg.vision = stripThinkBlocks(segVisText).trim();
         if (!seg.vision?.trim()) throw new Error(`Segment ${key} returned no verified visual response`);
@@ -1166,8 +1184,7 @@ async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pi
 
     let perception = {};
     let cacheKey = "";
-    const ctx = context ? `Context: ${context}\n\n` : "";
-    const imgPrompt = (userHint ? `User hint: ${userHint}\n\n` : "") + ctx + getPrompt(prompts, "image-perception");
+    const imgPrompt = getPrompt(prompts,"image-perception") + ((context || userHint) ? "\n\nSource context (claims to verify):\n"+[context?`Context: ${context}`:"",userHint?`User hint: ${userHint}`:""].filter(Boolean).join("\n") : "");
     const imgInput = shQuote(normPath);
     const imgCmd = substituteTemplate(DEFAULT_ITT_CLI, {
       input: imgInput, prompt: imgPrompt, prompt_quoted: shQuote(imgPrompt),
@@ -1218,8 +1235,7 @@ async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pi
     const normInfo = normalizeVideo(vidPath, normDir, originalDuration);
     let perception = {};
     let cacheKey = "";
-    const ctxV = context ? `Context: ${context}\n\n` : "";
-    const vidPrompt = (userHint ? `User hint: ${userHint}\n\n` : "") + ctxV + getPrompt(prompts, "video-perception");
+    const vidPrompt = getPrompt(prompts,"video-perception") + ((context || userHint) ? "\n\nSource context (claims to verify):\n"+[context?`Context: ${context}`:"",userHint?`User hint: ${userHint}`:""].filter(Boolean).join("\n") : "");
     let vttActualCmd;
     if (DEFAULT_VTT_CLI) {
       vttActualCmd = substituteTemplate(DEFAULT_VTT_CLI, {
@@ -1290,7 +1306,11 @@ Usage:
 Options:
   --label              Open interactive labeling preview before running AI pipeline
   --normalize-only     Full-timeline 360px video / 384px image proxies; writes metadata.json; no AI
-  --instruct "text"    Background context about people/places (injected into prompts)
+  --itt-instruct "text"     Image observation guidance (max 500 characters)
+  --vtt-instruct "text"     Video observation guidance (max 500 characters)
+  --segment-instruct "text" Semantic segmentation guidance (max 500 characters)
+  --instruct "text"         Deprecated alias for --segment-instruct
+  --context "text"          Factual source context only (max 500 characters)
   --prompts-file <path> Path to prompts markdown file (default: vision_prompts.md)
   --vtt-sample-interval <n> Sample one video frame every N seconds (default: 5)
   --vtt <template>   Video-to-text CLI, accepts {input}, {prompt_quoted}, {sample_interval}
@@ -1315,6 +1335,7 @@ export async function main(rawArgs) {
   let promptsFile = PROMPTS_FILE;
   let showPrompts = false;
   let context = "";
+  const customInstructions = new Map();
   let vttSampleInterval = DEFAULT_VTT_SAMPLE_INTERVAL;
   let skipSTT = false;
   let dryRun = false;
@@ -1352,7 +1373,12 @@ export async function main(rawArgs) {
 
     else if (flag === "--prompts-file" && args[i]) { promptsFile = resolve(args[i++]); }
     else if (flag === "--vtt-sample-interval" && args[i]) { vttSampleInterval = parseInt(args[i++], 10) || DEFAULT_VTT_SAMPLE_INTERVAL; }
-    else if (flag === "--instruct" && args[i] || flag === "--context" && args[i]) { context = args[i++]; }
+    else if (Object.hasOwn(instructionOptions,flag)) {
+      const name=instructionOptions[flag];
+      if(customInstructions.has(name))throw Error('Duplicate custom instruction scope: '+name);
+      customInstructions.set(name,boundedInstruction(args[i++],flag));
+    }
+    else if (flag === "--context") { context = boundedInstruction(args[i++],flag); }
     else if (flag === "--show-prompts") { showPrompts = true; }
     else if (flag === "--skip-stt") { skipSTT = true; }
     else if (flag === "--pick" && args[i]) { for (const f of args[i++].split(",")) pickSet.add(f.trim()); }
@@ -1374,6 +1400,8 @@ export async function main(rawArgs) {
     prompts.set(name, value);
   }
 
+  // Keep operation-specific guidance separate from factual scene context.
+  applyInstructions(prompts,customInstructions);
   if (showPrompts) {
     console.log([...prompts].map(([name,value])=>`## ${name}\n\n~~~md\n${value}\n~~~`).join("\n\n")); return;
   }
@@ -1381,6 +1409,7 @@ export async function main(rawArgs) {
   folder = resolve(folder);
   if (!existsSync(folder)) { emitError(`Folder not found: ${folder}`); process.exit(1); }
   if (candidateMode) {
+    if(customInstructions.size)throw Error("Scoped full-Vision instructions do not apply to candidate mode");
     if (statSync(folder).isFile() && !VIDEO_EXTS.has(extname(folder).toLowerCase()) && extname(folder).toLowerCase() !== ".json") {
       emitError("Candidate mode accepts one video file or a JSON candidate manifest.");
       process.exit(1);

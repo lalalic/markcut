@@ -200,7 +200,7 @@ else console.log('ORIENTATION_CW=0; CONFIDENCE=high\\nVisible test pattern.');`)
     const name=op==='itt'?'photo.png':'clip.mp4';copyFileSync(join(media,name),join(folder,name));
     writeFileSync(log,'');
     const result=spawnSync(process.execPath,[join(base,'src/render/cli.mjs'),'vision',folder,'--profile',profile],{cwd:base,timeout:90000,encoding:'utf8',env:{...env,FAIL_OP:op}});
-    expect(result.stderr).toContain(op==='itt'?'ITT failed':op==='vtt'?'VTT failed':op==='agent'?'Semantic segmentation Agent failed':'STT failed');
+    expect(result.stderr).toContain(op==='itt'?'ITT failed':op==='vtt'?'VTT failed':op==='agent'?'Semantic segmentation failed':'STT failed');
     expect(result.status).toBe(op==='stt'?0:1);
     expect(readFileSync(log,'utf8').trim().split('\n').filter(x=>x===op)).toHaveLength(1);
     if(op==='stt')expect(JSON.parse(readFileSync(join(folder,'metadata.json'),'utf8'))[name].perception.speechStatus).toBe('failed');
