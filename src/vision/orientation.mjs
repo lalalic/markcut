@@ -53,7 +53,7 @@ function transform(src,temp,angle,video){
 }
 function invalidate(folder,file,item){
  const dir=join(folder,'.normalized');if(existsSync(dir)&&lstatSync(dir).isSymbolicLink())throw Error('Unsafe normalized directory');
- const paths=[item.normalized,`.normalized/${file}_full.mp4`,...(existsSync(dir)?readdirSync(dir).filter(name=>name.startsWith(file+'_')&&/^\d+\.jpg$/.test(name.slice(file.length+1))).map(name=>'.normalized/'+name):[])].filter(p=>typeof p==='string'&&/^\.normalized\/[^/]+$/.test(p));
+ const paths=[item.normalized,`.normalized/${file}_full.mp4`,...(existsSync(dir)?readdirSync(dir).filter(name=>name.startsWith(file+'_')&&/^(?:\d+\.jpg|q2_(?:low|medium|high|original)_(?:\d+|original)_[0-9a-f]{16}(?:\.jpg|_full\.mp4))$/.test(name.slice(file.length+1))).map(name=>'.normalized/'+name):[])].filter(p=>typeof p==='string'&&/^\.normalized\/[^/]+$/.test(p));
  for(const path of new Set(paths))rmSync(join(folder,path),{force:true});
  delete item.normalized;delete item._cache;
 }

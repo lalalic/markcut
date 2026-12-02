@@ -33,6 +33,7 @@ export const args=(function parseArgs(argv) {
     else if (flag === "--audio") args.audio = true;
     else if (flag === "--picture") args.picture = true;
     else if (flag === "--spatial") args.spatial = true;
+    else if ((flag === "--input-quality"||flag.startsWith("--input-quality=")) && args.command==="inspect") { if(args.inputQuality!==undefined)throw Error("Duplicate --input-quality"); const value=flag==="--input-quality"?argv[i++]:flag.slice("--input-quality=".length); if(!value||value.startsWith("--"))throw Error("--input-quality requires one preset"); args.inputQuality=value; }
     else if (flag === "--at") { if (!argv[i] || argv[i].startsWith("--")) throw Error("--at requires comma-separated seconds"); args.pictureAt = argv[i++]; }
     else if (flag === "--music") args.music = true;
     else if (flag === "--refresh") args.refresh = true;

@@ -14,8 +14,8 @@ it('filename keys, same-stem sources, normalized paths and preserved durations',
   await main(['node','vision','vision',folder,'--normalize-only']);
   const m=JSON.parse(readFileSync(join(folder,'metadata.json'),'utf8'));
   expect(Object.keys(m).sort()).toEqual(['same.jpg','same.mp4']);
-  expect(m['same.jpg'].normalized).toMatch(/^\.normalized\/same.jpg_384\.jpg$/);
-  expect(m['same.mp4'].normalized).toMatch(/^\.normalized\/same.mp4_full\.mp4$/);
+  expect(m['same.jpg'].normalized).toMatch(/^\.normalized\/same\.jpg_q2_low_384_[0-9a-f]{16}\.jpg$/);
+  expect(m['same.mp4'].normalized).toMatch(/^\.normalized\/same\.mp4_q2_low_360_[0-9a-f]{16}_full\.mp4$/);
   const output=join(folder,m['same.mp4'].normalized);
   expect(existsSync(output)).toBe(true);
   const duration=Number(execFileSync('ffprobe',['-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1',output],{encoding:'utf8'}).trim());

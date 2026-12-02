@@ -2,7 +2,8 @@
 import {execFileSync} from 'node:child_process';
 import {mkdtempSync,rmSync,existsSync,statSync} from 'node:fs';
 import {join} from 'node:path';
-export const spatialVersion=1;
+import {inputQuality,scaleFilter} from "./input-quality.mjs";
+export const spatialVersion=2;
 export function validateSpatial(value,times){
   const rows=Array.isArray(value?.samples)?value.samples:[];
   const samples=times.map((sourceSeconds,i)=>{
@@ -18,7 +19,7 @@ export function validateSpatial(value,times){
   });
   return {version:spatialVersion,coordinateSpace:'display-oriented normalized xywh',timeBasis:'requested original source seek; decoded frame may differ by one frame',method:'sampled image inference; approximate boxes, not tracking',status:samples.every(s=>s.status==='observed')?'observed':samples.some(s=>s.status!=='unverified')?'partial':'unverified',samples};
 }
-export async function observeSpatial(file,workDir,times,infer,parse){
+export async function observeSpatial(file,workDir,times,infer,parse,quality=inputQuality()){
   const dir=mkdtempSync(join(workDir,'spatial-'));
   try{
     const frames=[],observedTimes=[];
@@ -27,13 +28,13 @@ export async function observeSpatial(file,workDir,times,infer,parse){
       // One failed/EOF frame does not discard other observed frames. Use RGB
       // PNG to avoid platform-specific MJPEG range/encoder failures.
       try{
-        execFileSync('ffmpeg',['-v','error','-nostdin','-ss',String(t),'-i',file,'-frames:v','1','-vf',"scale='min(640,iw)':'min(640,ih)':force_original_aspect_ratio=decrease",'-pix_fmt','rgb24','-threads','1','-update','1',out],{timeout:30000,stdio:['ignore','ignore','pipe']});
+        execFileSync('ffmpeg',['-v','error','-nostdin','-ss',String(t),'-i',file,'-frames:v','1','-vf',scaleFilter(quality.spatial),'-pix_fmt','rgb24','-threads','1','-update','1',out],{timeout:30000,stdio:['ignore','ignore','pipe']});
         if(existsSync(out)&&statSync(out).size>0){frames.push(out);observedTimes.push(t);}
       }catch{}
     }
     if(!frames.length)return validateSpatial(null,times);
     const prompt='Observe the attached ordered still frames. Return ONLY JSON {"samples":[{"frame":1,"subjects":[{"label":"person or meaningful action/object","bbox":[0.1,0.2,0.3,0.4],"confidence":"high|medium|low","visibility":"visible|partial|occluded"}]}]}. Provide one row per attached frame (1-based). Boxes refer to visible pixels of that exact display-oriented frame: normalized x,y,width,height, top-left origin, within 0..1. Identify visible people, faces, hands and meaningful objects/actions, not suggested crops. Do not invent an offscreen object, infer identity, or claim continuous tracking. Empty subjects only if none visible. Frame labels correspond to original requested source seconds: '+JSON.stringify(observedTimes)+'.';
-    const observed=validateSpatial(parse(await infer(frames,prompt)),observedTimes);
+    const observed=validateSpatial(parse(await infer(frames,prompt,undefined,quality)),observedTimes);
     const samples=times.map(t=>observed.samples.find(s=>s.sourceSeconds===t)??{sourceSeconds:t,status:'unverified',subjects:[]});
     return {...observed,samples,status:samples.every(s=>s.status==='observed')?'observed':samples.some(s=>s.status!=='unverified')?'partial':'unverified'};
   }finally{rmSync(dir,{recursive:true,force:true});}

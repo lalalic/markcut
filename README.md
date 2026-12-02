@@ -374,6 +374,7 @@ flowchart LR
 | `--label` | Add interactive labeling step before AI pipeline (opens browser preview) |
 | `--itt-instruct`, `--vtt-instruct`, `--segment-instruct` | Optional operation-specific guidance, maximum 500 characters each; cannot replace core output contract. `--instruct` is a deprecated segmentation-only alias. |
 | `--prompts-file <path>` | Custom prompts markdown file (default: `src/vision/vision_prompts.md`) |
+| `--input-quality low\|medium\|high\|original` | Input resolution preset (default low); also supported by spatial inspect |
 | `--vtt-sample-interval <n>` | Sample one video frame every N seconds for VTT (default: 5) |
 | `--pick <files>` | Comma-separated filenames to process (skip others) |
 | `--skip-stt` | Skip speech-to-text for videos |
@@ -389,6 +390,8 @@ Default ITT tries, in order:
 1. **Browser ChatGPT Temporary Chat** through `chatgpt-browser-infer` (or `MARKCUT_CHATGPT_BROWSER_INFER_CLI`). The Neo runtime owns browser automation, isolation, attachment readiness, retries, and cleanup.
 2. **Codex CLI remote vision**, trying profiles from `MARKCUT_CODEX_VISION_PROFILES` (default `zai,default`). On this Mac that means the lightweight Z.ai profile first, then the normal Codex/OpenAI profile.
 3. **Local MLX MiniCPM** as the final fallback only. Override its model with `MARKCUT_LOCAL_VISION_MODEL`.
+
+Input quality is a maximum long-edge size, without upscaling: low = image 384px / video 360px / spatial 384px; medium = 640/720/640px; high = 1080/1080/1080px; original retains source resolution (not original encoding). Explicit presets override legacy dimension environment variables. Vision scene detection uses the prepared full-timeline proxy; speech is extracted directly from the source audio. Spatial inspect samples the original source at the selected quality and returns display-oriented normalized coordinates. The proxy and perception caches include quality and source identity. A failed normalization must not silently upload an original file. The VTT adapter can consume `{input_quality}` and `{input_max_dimension}`; the latter is an integer or `original`. Provider-specific sampling and upload limits still apply.
 
 Default VTT is intentionally empty. Markcut therefore performs its existing deterministic chronological frame extraction (5–10 representative frames, controlled by `--vtt-sample-interval`) and sends those frames through the same ITT priority chain. Set `--vtt` or `MARKCUT_VTT_CLI` when a dedicated video backend is explicitly desired.
 

@@ -75,7 +75,7 @@ Commands:
                                       Read-only audio timeline report (local prepared media)
   inspect <video.md> --picture [--at <seconds,...>] [--output <directory>]
                                       Render selected real frames and inspect source framing and pixel statistics
-  inspect <source-media> --spatial --at <source-seconds,...> [--output <file.json>]
+  inspect <source-media> --spatial --at <source-seconds,...> [--output <file.json>] [--input-quality low|medium|high|original]
                                       Infer sampled source subject boxes on demand (up to 24 timestamps)
   inspect <audio> --music [--output <file.json>] [--refresh]
                                       Offline music beat/onset/energy profile
@@ -103,6 +103,7 @@ Commands:
 
   vision <folder>                      Full pipeline: extract → normalize → percept → segments
     --normalize-only                 Produce lightweight Vision Understanding files without AI
+    --input-quality low|medium|high|original  Input resolution (default: low)
     --label                            Add interactive labeling step before AI pipeline
     --itt-instruct / --vtt-instruct / --segment-instruct "text"  Scoped guidance (500 characters each)
 
@@ -236,15 +237,17 @@ visionQueue=${JSON.stringify(VISION_QUEUE)}`);
     process.exit(0);
   }
 
+  if(args.command==="inspect" && args.inputQuality!==undefined && !args.spatial)throw Error("--input-quality applies to spatial inspect only");
   if (args.command === "inspect" && args.spatial) {
     if (!args.file || !args.pictureAt || args.picture || args.audio || args.music ||
         args.mixPlan !== undefined || args.variant.length) {
-      emitError("Usage: markcut inspect <source-media> --spatial --at <source-seconds,...> [--output <file.json>]");
+      emitError("Usage: markcut inspect <source-media> --spatial --at <source-seconds,...> [--output <file.json>] [--input-quality low|medium|high|original]");
       process.exit(1);
     }
     try {
       const {inspectSpatial} = await import("../inspect/spatial.mjs");
-      console.log(JSON.stringify(await inspectSpatial(resolve(args.file),args.pictureAt,args.output ? resolve(args.output) : undefined,progress)));
+      const {inputQuality}=await import("../vision/input-quality.mjs");
+      console.log(JSON.stringify(await inspectSpatial(resolve(args.file),args.pictureAt,args.output ? resolve(args.output) : undefined,progress,inputQuality(args.inputQuality))));
     } catch(error) { emitError(error.message); process.exit(1); }
     return;
   }

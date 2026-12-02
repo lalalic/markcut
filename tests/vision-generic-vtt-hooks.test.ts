@@ -268,8 +268,10 @@ it('full Vision corrects confirmed source orientation without an opt-in and refr
   expect(audio(movie)).toBe(beforeAudio);
   expect(meta['clip.mp4'].perception.desc).not.toContain('ORIENTATION_CW');
   const after=readFileSync(movie);
+  const inferenceCount=queueJobs().filter((j:any)=>j.command.includes("orientation-model.mjs")||j.command.includes("mock-segment-agent.mjs")).length;
   execFileSync(process.execPath,args,{cwd:base,timeout:90000,encoding:'utf8',env:queueEnv});
   expect(readFileSync(movie).equals(after)).toBe(true);
+  expect(queueJobs().filter((j:any)=>j.command.includes("orientation-model.mjs")||j.command.includes("mock-segment-agent.mjs")).length).toBe(inferenceCount);
 });
 
 it('invalid semantic Agent response does not silently fall back to code-selected boundaries',()=>{

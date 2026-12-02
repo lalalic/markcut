@@ -50,10 +50,10 @@ import { join, resolve, dirname, basename, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   IMAGE_EXTS, VIDEO_EXTS,
-  MAX_IMAGE_DIMENSION, MAX_VIDEO_DURATION, MAX_VIDEO_DIMENSION,
   DEFAULT_ITT_CLI, DEFAULT_VTT_SAMPLE_INTERVAL, DEFAULT_VTT_CLI, DEFAULT_STT_CLI, DEFAULT_AGENT_CLI, PROFILE_CACHE_KEY, PROFILE_PATH, VISION_QUEUE,
 } from "../config.mjs";
 import {spatialSourceFingerprint} from "./source-fingerprint.mjs";
+import {inputQuality,scaleFilter,qualityCacheKey,videoCrf,imageQ,qualityReceipt} from "./input-quality.mjs";
 import { runCandidateVision } from "./candidate.mjs";
 import { instructionOptions,boundedInstruction,applyInstructions,inferenceFailure } from "./prompt-scope.mjs";
 import { orientationInstructions, correctOrientations } from "./orientation.mjs";
@@ -113,7 +113,7 @@ function fileFingerprint(filePath) {
 }
 
 function perceptionCacheKey(filePath, actualCmd, type) {
-  const parts = { file: fileFingerprint(filePath), type, cmd: actualCmd };
+  const parts = type==="stt" ? {file:fileFingerprint(filePath),type,cmd:actualCmd} : {file:spatialSourceFingerprint(filePath),name:basename(filePath),type,cmd:actualCmd};
   return createHash("sha1").update(JSON.stringify(parts)).digest("hex").slice(0, 16);
 }
 
@@ -318,44 +318,42 @@ function tryParseGPS(val, ref) {
 
 // ── Media Normalization ───────────────────────────────────────────────────
 
-function normalizeImage(srcPath, normDir, maxDim = MAX_IMAGE_DIMENSION) {
-  const srcExt = extname(srcPath);
-  const outName = `${basename(srcPath)}_${maxDim}.jpg`;
-  const outPath = join(normDir, outName);
-  if (existsSync(outPath)) return outPath;
-  const filter = `scale='min(${maxDim},iw)':'min(${maxDim},ih)':force_original_aspect_ratio=decrease`;
-  const cmd = `ffmpeg -y -i ${shQuote(srcPath)} -map_metadata -1 -vf ${shQuote(filter)} -q:v 3 -update 1 ${shQuote(outPath)}`;
-  try { run(cmd); return outPath; }
-  catch (e) { emitWarn(`Failed to normalize image ${basename(srcPath)}: ${e.message}`); return srcPath; }
+// Quality- and content-addressed proxies: a higher quality request can never
+// silently resolve to a previous low-resolution or pre-rotation file.
+function proxyName(source,kind,quality,ext){
+  const dim=quality[kind]??'original';
+  const digest=spatialSourceFingerprint(source).slice(7,23);
+  return basename(source)+'_q2_'+quality.name+'_'+dim+'_'+digest+ext;
+}
+function normalizeImage(srcPath, normDir, quality = inputQuality()) {
+  const outPath=join(normDir,proxyName(srcPath,'image',quality,'.jpg'));
+  if(existsSync(outPath))return outPath;
+  const temp=outPath+'.'+process.pid+'.tmp.jpg';
+  try{
+    run(`ffmpeg -y -i ${shQuote(srcPath)} -map_metadata -1 -vf ${shQuote(scaleFilter(quality.image))} -q:v ${imageQ(quality)} -update 1 ${shQuote(temp)}`);
+    renameSync(temp,outPath);return outPath;
+  }catch(e){emitWarn(`Failed to normalize image ${basename(srcPath)}`);return srcPath;}
+  finally{rmSync(temp,{force:true});}
 }
 
-function normalizeVideo(srcPath, normDir, duration, maxDim = MAX_VIDEO_DIMENSION, maxDur = MAX_VIDEO_DURATION, maxSamples = 60) {
-  const srcExt = extname(srcPath); // Keep original case for basename stripping
-  const ext = srcExt.toLowerCase() || ".mp4";
-  const base = basename(srcPath);
-  const totalDur = duration || getVideoDuration(srcPath);
-
-  // Preserve the complete original time axis for preview and segment lookup.
-  // Vision frame sampling belongs in the model adapter, not in the proxy.
-  const timeHint = "full";
-  const outPath = join(normDir, `${base}_full.mp4`);
-  if (existsSync(outPath)) {
-    // Earlier releases used the same _full.mp4 name for a 1 fps sample reel.
-    // Reject that cache when its duration differs from the original timeline.
-    const cachedDuration = getVideoDuration(outPath);
-    if (cachedDuration > 0 && Math.abs(cachedDuration - totalDur) < 0.5)
-      return { path: outPath, trimmedDuration: totalDur, timeHint };
-    rmSync(outPath, { force: true });
+function normalizeVideo(srcPath, normDir, duration, quality = inputQuality()) {
+  const totalDur=duration||getVideoDuration(srcPath),timeHint='full';
+  const outPath=join(normDir,proxyName(srcPath,'video',quality,'_full.mp4'));
+  if(existsSync(outPath)){
+    const cachedDuration=getVideoDuration(outPath);
+    if(cachedDuration>0&&Math.abs(cachedDuration-totalDur)<0.5)
+      return {path:outPath,trimmedDuration:totalDur,timeHint};
+    rmSync(outPath,{force:true});
   }
-  const filter = `scale='min(${maxDim},iw)':'min(${maxDim},ih)':force_original_aspect_ratio=decrease,pad='ceil(iw/2)*2':'ceil(ih/2)*2':-1:-1`;
-  const cmd = `ffmpeg -y -i ${shQuote(srcPath)} -map_metadata -1 -map_chapters -1 -vf ${shQuote(filter)} -c:v libx264 -preset fast -crf 28 -c:a aac -b:a 64k -movflags +faststart ${shQuote(outPath)}`;
-  try {
-    run(cmd, { timeout: 600_000 });
-    return { path: outPath, trimmedDuration: totalDur, timeHint };
-  } catch (e) {
-    emitWarn(`Failed to normalize video ${basename(srcPath)}: ${e.message}`);
-    return { path: srcPath, trimmedDuration: totalDur, timeHint };
-  }
+  const filter=scaleFilter(quality.video)+",pad='ceil(iw/2)*2':'ceil(ih/2)*2':-1:-1";
+  const temp=outPath+'.'+process.pid+'.tmp.mp4';
+  try{
+    run(`ffmpeg -y -i ${shQuote(srcPath)} -map_metadata -1 -map_chapters -1 -vf ${shQuote(filter)} -c:v libx264 -preset fast -crf ${videoCrf(quality)} -c:a aac -b:a 64k -movflags +faststart ${shQuote(temp)}`,{timeout:600_000});
+    if(Math.abs(getVideoDuration(temp)-totalDur)>=0.5)throw Error('Proxy duration mismatch');
+    renameSync(temp,outPath);
+    return {path:outPath,trimmedDuration:totalDur,timeHint};
+  }catch(e){emitWarn(`Failed to normalize video ${basename(srcPath)}`);return {path:srcPath,trimmedDuration:totalDur,timeHint};}
+  finally{rmSync(temp,{force:true});}
 }
 
 function getVideoDuration(filePath) {
@@ -409,12 +407,12 @@ function detectSceneChanges(filePath, threshold = 0.3) {
 
 // ── ITT / VTT / STT ───────────────────────────────────────────────────────
 
-async function runITT(inputPaths, promptText, ittCli) {
+async function runITT(inputPaths, promptText, ittCli, quality = inputQuality()) {
   const paths = Array.isArray(inputPaths) ? inputPaths : [inputPaths];
   const tmpl = ittCli || DEFAULT_ITT_CLI;
   const inputStr = paths.map(p => `${shQuote(p)}`).join(" ");
   const cmd = substituteTemplate(tmpl, {
-    input: inputStr, prompt: promptText, prompt_quoted: shQuote(promptText),
+    input: inputStr, prompt: promptText, prompt_quoted: shQuote(promptText), input_quality: quality.name,
   });
   try {
     const text = (await runInference(cmd,{operation:"itt"})).trim();
@@ -425,7 +423,7 @@ async function runITT(inputPaths, promptText, ittCli) {
   }
 }
 
-function extractVideoFrames(videoPath, intervalSeconds = DEFAULT_VTT_SAMPLE_INTERVAL) {
+function extractVideoFrames(videoPath, intervalSeconds = DEFAULT_VTT_SAMPLE_INTERVAL, quality = inputQuality()) {
   const tmpDir = mkdtempSync(join(dirname(videoPath), ".vision-frames-"));
   let duration = getVideoDuration(videoPath);
   // If duration is unavailable (e.g. segmented clip without moov metadata), try adding genpts
@@ -438,7 +436,7 @@ function extractVideoFrames(videoPath, intervalSeconds = DEFAULT_VTT_SAMPLE_INTE
   const baseName = basename(videoPath, extname(videoPath));
   const framePattern = join(tmpDir, `${baseName}_%03d.jpg`);
   const fps = n / Math.max(duration || 5, 1);
-  try { run(`ffmpeg -y -fflags +genpts -i ${shQuote(videoPath)} -vf "fps=${fps},scale=360:-1" -q:v 3 ${shQuote(framePattern)}`, { timeout: 120_000 }); }
+  try { run(`ffmpeg -y -fflags +genpts -i ${shQuote(videoPath)} -vf ${shQuote(`fps=${fps},${scaleFilter(quality.video)}`)} -q:v ${imageQ(quality)} ${shQuote(framePattern)}`, { timeout: 120_000 }); }
   catch (e) { try { rmSync(tmpDir, { recursive: true, force: true }); } catch {} throw new Error(`Frame extraction failed: ${e.message}`); }
   const frames = readdirSync(tmpDir).filter((f) => f.startsWith(baseName) && f.endsWith(".jpg")).sort().map((f) => join(tmpDir, f));
   if (frames.length === 0) { try { rmSync(tmpDir, { recursive: true, force: true }); } catch {} throw new Error("No frames extracted from video"); }
@@ -446,30 +444,30 @@ function extractVideoFrames(videoPath, intervalSeconds = DEFAULT_VTT_SAMPLE_INTE
   return { frames, timing, cleanup: () => { try { rmSync(tmpDir, { recursive: true, force: true }); } catch {} } };
 }
 
-async function runVTT(videoPath, promptText, vttCli, ittCli, sampleInterval = DEFAULT_VTT_SAMPLE_INTERVAL) {
+async function runVTT(videoPath, promptText, vttCli, ittCli, sampleInterval = DEFAULT_VTT_SAMPLE_INTERVAL, quality = inputQuality()) {
   if (vttCli) {
     const tryRun = async () => { const cmd = substituteTemplate(vttCli, {
       input: shQuote(videoPath), prompt: promptText, prompt_quoted: shQuote(promptText),
-      sample_interval: String(sampleInterval),
+      sample_interval: String(sampleInterval), input_quality: quality.name, input_max_dimension: String(quality.video??"original"),
     }); return (await runInference(cmd,{operation:"vtt"})).trim(); };
     try { return await tryRun(); }
     catch (e) { throw new Error(`VTT failed for ${basename(videoPath)}: ${e.message}`); }
   }
   let extracted;
-  try { extracted = extractVideoFrames(videoPath, sampleInterval); }
+  try { extracted = extractVideoFrames(videoPath, sampleInterval, quality); }
   catch (e) { emitWarn(`  ${e.message}`); return ""; }
   const timingContext = extracted.timing
     .map((item, i) => `Frame ${i + 1}: approximately ${item.seconds.toFixed(1)}s`)
     .join("\n");
   const framePrompt = `${promptText}\n\nThe attached frames are ordered chronologically. Approximate timing:\n${timingContext}`;
-  try { return await runITT(extracted.frames, framePrompt, ittCli); }
+  try { return await runITT(extracted.frames, framePrompt, ittCli, quality); }
   finally { extracted.cleanup(); }
 }
 
 // Persist successful whole-video observations independently of semantic output.
 // A segmentation-only instruction change or failed segmentation must not re-infer pixels.
-async function cachedVideoObservation(input,normDir,prompt,sampleInterval){
- const identity={version:1,source:spatialSourceFingerprint(input),prompt,provider:DEFAULT_VTT_CLI||DEFAULT_ITT_CLI,profile:PROFILE_CACHE_KEY,sampleInterval};
+async function cachedVideoObservation(input,normDir,prompt,sampleInterval,quality){
+ const identity={version:2,source:spatialSourceFingerprint(input),prompt,provider:DEFAULT_VTT_CLI||DEFAULT_ITT_CLI,profile:PROFILE_CACHE_KEY,sampleInterval,quality};
  const key=createHash('sha256').update(JSON.stringify(identity)).digest('hex');
  const dir=join(normDir,'.vision-vtt-cache');mkdirSync(dir,{recursive:true,mode:0o700});
  const path=join(dir,key+'.json');
@@ -478,7 +476,7 @@ async function cachedVideoObservation(input,normDir,prompt,sampleInterval){
   if(saved.key!==key||typeof saved.text!=='string'||!saved.text.trim())throw Error('Invalid whole-video observation cache');
   return saved.text;
  }
- const text=await runVTT(input,prompt,DEFAULT_VTT_CLI,DEFAULT_ITT_CLI,sampleInterval);
+ const text=await runVTT(input,prompt,DEFAULT_VTT_CLI,DEFAULT_ITT_CLI,sampleInterval,quality);
  if(text.trim()){
   const tmp=path+'.'+process.pid+'.tmp';writeFileSync(tmp,JSON.stringify({key,text}),{mode:0o600});renameSync(tmp,path);
  }
@@ -791,13 +789,13 @@ function mergeLabelsIntoMetadata(folder, metadata) {
 
 // ── Perception helpers ────────────────────────────────────────────────────
 
-async function analyzeImage(imagePath, normPath, prompts, context = "", userHint = "", userHints = null) {
+async function analyzeImage(imagePath, normPath, prompts, context = "", userHint = "", userHints = null, quality = inputQuality()) {
   let ctxParts = [];
   if (context) ctxParts.push(`Context: ${context}`);
   if (userHint) ctxParts.push(`User hint: ${userHint}`);
   const ctx = ctxParts.length > 0 ? ctxParts.join("\n") + "\n\n" : "";
   const prompt = getPrompt(prompts, "image-perception") + (ctx ? "\n\nSource context (claims to verify):\n"+ctx.trim() : "");
-  const raw = await runITT(normPath, prompt, DEFAULT_ITT_CLI);
+  const raw = await runITT(normPath, prompt, DEFAULT_ITT_CLI, quality);
   const parsed = looseJSONParse(raw);
   const rawText = stripThinkBlocks(extractRawText(raw));
   return normalizePerception({
@@ -869,13 +867,13 @@ function buildMergedCues(userHint, cues, sceneChangesMs, totalDurationMs) {
  * Never seek a long video's uniformly sampled understanding copy with original
  * timestamps, and never let an empty ffmpeg output masquerade as evidence.
  */
-function extractOriginalSegment(original, output, startSec, durationSec) {
+function extractOriginalSegment(original, output, startSec, durationSec, quality = inputQuality()) {
   if (!Number.isFinite(startSec) || startSec < 0 || !Number.isFinite(durationSec) || durationSec <= 0) {
     throw new Error("Invalid source segment range");
   }
-  const clipFilter = "scale='min(360,iw)':'min(360,ih)':force_original_aspect_ratio=decrease,pad='ceil(iw/2)*2':'ceil(ih/2)*2':-1:-1";
+  const clipFilter = scaleFilter(quality.video)+",pad='ceil(iw/2)*2':'ceil(ih/2)*2':-1:-1";
   try { rmSync(output, { force: true }); } catch {}
-  run(`ffmpeg -y -i ${shQuote(original)} -ss ${startSec} -t ${durationSec} -map_metadata -1 -map_chapters -1 -vf ${shQuote(clipFilter)} -map 0:v:0 -map 0:a:0? -c:v libx264 -preset fast -crf 28 -c:a aac -b:a 64k -fflags +genpts ${shQuote(output)}`, { timeout: 120_000 });
+  run(`ffmpeg -y -i ${shQuote(original)} -ss ${startSec} -t ${durationSec} -map_metadata -1 -map_chapters -1 -vf ${shQuote(clipFilter)} -map 0:v:0 -map 0:a:0? -c:v libx264 -preset fast -crf ${videoCrf(quality)} -c:a aac -b:a 64k -fflags +genpts ${shQuote(output)}`, { timeout: 120_000 });
   const actualDuration = getVideoDuration(output);
   if (!Number.isFinite(actualDuration) || actualDuration <= 0) {
     try { rmSync(output, { force: true }); } catch {}
@@ -884,7 +882,7 @@ function extractOriginalSegment(original, output, startSec, durationSec) {
   return output;
 }
 
-async function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "", userHint = "", sampleInterval = DEFAULT_VTT_SAMPLE_INTERVAL, userHints = null, skipSTT = false, onTiming = () => {}) {
+async function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "", userHint = "", sampleInterval = DEFAULT_VTT_SAMPLE_INTERVAL, userHints = null, skipSTT = false, onTiming = () => {}, quality = inputQuality()) {
   let ctxParts = [];
   if (context) ctxParts.push(`Context: ${context}`);
   if (userHint && typeof userHint === "string") ctxParts.push(`User hint: ${userHint}`);
@@ -897,7 +895,7 @@ async function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "",
   const speech = timed(timings, "asr", () => skipSTT
     ? {subtitle:null,speechStatus:"skipped"} : runSTT(videoPath, normDir, DEFAULT_STT_CLI));
   const videoPrompt = getPrompt(prompts,"video-perception") + (ctx ? "\n\nSource context (claims to verify):\n"+ctx.trim() : "");
-  const visual = timed(timings, "wholeVtt", () => cachedVideoObservation(normInfo.path, normDir, videoPrompt, sampleInterval));
+  const visual = timed(timings, "wholeVtt", () => cachedVideoObservation(normInfo.path, normDir, videoPrompt, sampleInterval,quality));
   const settled = await Promise.allSettled([speech,visual]);
   for (const result of settled) if (result.status === "rejected") throw result.reason;
   Object.assign(perception, settled[0].value);
@@ -918,7 +916,7 @@ async function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "",
     hintObject = userHint;
   }
 
-  const sceneChangesMs = detectSceneChanges(videoPath);
+  const sceneChangesMs = detectSceneChanges(normInfo.path);
   if (sceneChangesMs.length > 0) emitInfo(`  ffprobe: ${sceneChangesMs.length} scene changes detected`);
 
   const mergedCues = buildMergedCues(hintObject, cues, sceneChangesMs, totalDurMs);
@@ -1021,9 +1019,9 @@ async function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "",
         }
         const clipName = `${basename(normInfo.path, extname(normInfo.path))}_seg_${key}.mp4`;
         const clipOut = join(segDir, clipName);
-        const clipPath = extractOriginalSegment(videoPath, clipOut, startSec, durSec);
+        const clipPath = extractOriginalSegment(videoPath, clipOut, startSec, durSec, quality);
         const segmentPrompt = visSegPrompt + `\n\nOriginal source interval: ${startSec}s–${endMs/1000}s. Clip time zero corresponds to ${startSec}s in the original. Report approximate times relative to this clip; distinguish from original ASR timing.\nSubtitle cues (ASR or supplied evidence, not ground truth):\n${segmentCues.map(c=>`${formatTime(c.start)} --> ${formatTime(c.end)}\n${c.text}`).join("\n") || "(none available)"}`;
-        const segRawVis = await cachedVideoObservation(clipPath, normDir, segmentPrompt, sampleInterval);
+        const segRawVis = await cachedVideoObservation(clipPath, normDir, segmentPrompt, sampleInterval,quality);
         const segVisText = extractRawText(segRawVis);
         seg.vision = stripThinkBlocks(segVisText).trim();
         if (!seg.vision?.trim()) throw new Error(`Segment ${key} returned no verified visual response`);
@@ -1046,7 +1044,7 @@ async function analyzeVideo(videoPath, normInfo, normDir, prompts, context = "",
 
 // ── Full pipeline runner (step 2: label → normalize → percept → segments) ──
 
-async function runFullPipeline(folder, prompts, context, pickSet, vttSampleInterval, skipSTT, dryRun, progress) {
+async function runFullPipeline(folder, prompts, context, pickSet, vttSampleInterval, skipSTT, dryRun, progress, quality) {
   const metadataPath = join(folder, "metadata.json");
 
   // ── Ensure metadata exists ──────────────────────────────────────────
@@ -1116,12 +1114,12 @@ async function runFullPipeline(folder, prompts, context, pickSet, vttSampleInter
     return;
   }
 
-  await runNormalizeAndPercept(folder, metadataPath, prompts, context, pickSet, vttSampleInterval, skipSTT, progress);
+  await runNormalizeAndPercept(folder, metadataPath, prompts, context, pickSet, vttSampleInterval, skipSTT, progress, quality);
 }
 
 // ── Normalize + Percept (internal step) ───────────────────────────────────
 
-async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pickSet, vttSampleInterval, skipSTT, progress) {
+async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pickSet, vttSampleInterval, skipSTT, progress, quality) {
   const { results, cacheMap } = loadMetadata(folder);
   // Recover an interrupted atomic orientation replacement before reading pixels.
   const pending = Object.keys(results).filter(name => results[name].orientation?.status === "pending" &&
@@ -1146,9 +1144,10 @@ async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pi
       await correctOrientations(folder, [base], results);
     }
     if (item.orientation?.status === "corrected") {
-      const proxy = type === "image" ? normalizeImage(original, normDir)
-        : normalizeVideo(original, normDir, duration).path;
+      const proxy = type === "image" ? normalizeImage(original, normDir,quality)
+        : normalizeVideo(original, normDir, duration,quality).path;
       item.normalized = proxy !== original ? ".normalized/" + basename(proxy) : null;
+      item._normalizedQuality=proxy!==original?qualityReceipt(quality,type):null;
       item._cache = perceptionCacheKey(original, command, type);
       delete item.perception.spatial;
     }
@@ -1180,27 +1179,28 @@ async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pi
     emitInfo(`\n📷 Image: ${base}${userHint ? ` (hint: "${userHint}")` : ""}`);
     const imgPath = join(folder, fileName);
     progress("vision", `Processing ${base} (${completed+1}/${selected.length})`, {completed,total:selected.length});
-    const normPath = normalizeImage(imgPath, normDir);
+    const normPath = normalizeImage(imgPath, normDir,quality);
+    if(normPath===imgPath)throw Error("Image normalization failed; refusing raw upload: "+base);
 
     let perception = {};
     let cacheKey = "";
     const imgPrompt = getPrompt(prompts,"image-perception") + ((context || userHint) ? "\n\nSource context (claims to verify):\n"+[context?`Context: ${context}`:"",userHint?`User hint: ${userHint}`:""].filter(Boolean).join("\n") : "");
-    const imgInput = shQuote(normPath);
+    const imgInput = shQuote("__normalized_image__");
     const imgCmd = substituteTemplate(DEFAULT_ITT_CLI, {
-      input: imgInput, prompt: imgPrompt, prompt_quoted: shQuote(imgPrompt),
+      input: imgInput, prompt: imgPrompt, prompt_quoted: shQuote(imgPrompt), input_quality:quality.name,
     });
-    cacheKey = perceptionCacheKey(imgPath, imgCmd + "\0av-perception-v2\0" + String(visionProfile), "image");
+    cacheKey = perceptionCacheKey(imgPath, imgCmd + "\0av-perception-v4\0" + String(visionProfile) + qualityCacheKey(quality), "image");
     if (cache[cacheKey]) {
       perception = cache[cacheKey];
       emitInfo(`  (cached)`);
     } else {
-      perception = await analyzeImage(imgPath, normPath, prompts, context, userHint, userHints);
+      perception = await analyzeImage(imgPath, normPath, prompts, context, userHint, userHints,quality);
       if (perception.desc && perception.speechStatus !== "failed") cache[cacheKey] = perception;
       emitInfo(`  ${perception.desc?.slice(0, 80)}...`);
     }
     preserveSpatial(meta,perception,imgPath);
-    results[base] = { ...meta, normalized: normPath !== imgPath ? ".normalized/" + basename(normPath) : null, perception, _cache: cacheKey, _visionProfile: visionProfile };
-    await finishOrientation(base, imgPath, "image", null, imgCmd + "\0av-perception-v2\0" + String(visionProfile), !!cacheMap[cacheKey]);
+    results[base] = { ...meta, normalized: normPath !== imgPath ? ".normalized/" + basename(normPath) : null, perception, _cache: cacheKey, _visionProfile: visionProfile, _visionInputQuality:qualityReceipt(quality,"image"), _normalizedQuality:qualityReceipt(quality,"image") };
+    await finishOrientation(base, imgPath, "image", null, imgCmd + "\0av-perception-v4\0" + String(visionProfile) + qualityCacheKey(quality), !!cacheMap[cacheKey]);
 
     // Enrich location for images too
     let location = meta.location;
@@ -1232,26 +1232,26 @@ async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pi
     meta.duration = originalDuration;
     progress("vision", `Processing ${base} (${ordinal}/${selected.length})`, {completed,total:selected.length});
     const fileStart = performance.now();
-    const normInfo = normalizeVideo(vidPath, normDir, originalDuration);
+    const normInfo = normalizeVideo(vidPath, normDir, originalDuration,quality);
+    if(normInfo.path===vidPath)throw Error("Video normalization failed; refusing raw upload: "+base);
     let perception = {};
     let cacheKey = "";
     const vidPrompt = getPrompt(prompts,"video-perception") + ((context || userHint) ? "\n\nSource context (claims to verify):\n"+[context?`Context: ${context}`:"",userHint?`User hint: ${userHint}`:""].filter(Boolean).join("\n") : "");
     let vttActualCmd;
     if (DEFAULT_VTT_CLI) {
       vttActualCmd = substituteTemplate(DEFAULT_VTT_CLI, {
-        input: shQuote(normInfo.path), prompt: vidPrompt, prompt_quoted: shQuote(vidPrompt),
-        sample_interval: String(vttSampleInterval),
+        input: shQuote("__normalized_video__"), prompt: vidPrompt, prompt_quoted: shQuote(vidPrompt),
+        sample_interval: String(vttSampleInterval), input_quality:quality.name, input_max_dimension:String(quality.video??"original"),
       });
     } else {
       const dur = meta.duration || 0;
       const n = Math.max(5, Math.min(10, Math.ceil(dur / vttSampleInterval)));
-      const framePaths = Array.from({ length: n }, (_, i) => `${basename(normInfo.path, extname(normInfo.path))}_${String(i + 1).padStart(3, "0")}.jpg`);
-      vttActualCmd = substituteTemplate(DEFAULT_ITT_CLI, { input: framePaths.map(p => `@${p}`).join(" "), prompt: vidPrompt, prompt_quoted: shQuote(vidPrompt) });
+      const framePaths = Array.from({ length: n }, (_, i) => `__normalized_frame__${String(i + 1).padStart(3, "0")}.jpg`);
+      vttActualCmd = substituteTemplate(DEFAULT_ITT_CLI, { input: framePaths.map(p => `@${p}`).join(" "), prompt: vidPrompt, prompt_quoted: shQuote(vidPrompt), input_quality:quality.name });
     }
-    const cacheCommand = vttActualCmd + "\0av-perception-v3\0" + String(visionProfile) + "\0" + getPrompt(prompts, "detect-scenes") + "\0" + JSON.stringify(userHints ?? null) + `\0${PROFILE_CACHE_KEY}\0${vttSampleInterval}\0${skipSTT}\0${DEFAULT_AGENT_CLI}\0${DEFAULT_STT_CLI}`;
+    const cacheCommand = vttActualCmd + "\0av-perception-v4\0" + qualityCacheKey(quality) + "\0" + String(visionProfile) + "\0" + getPrompt(prompts, "detect-scenes") + "\0" + JSON.stringify(userHints ?? null) + `\0${PROFILE_CACHE_KEY}\0${vttSampleInterval}\0${skipSTT}\0${DEFAULT_AGENT_CLI}\0${DEFAULT_STT_CLI}`;
     cacheKey = perceptionCacheKey(vidPath, cacheCommand, "video");
-    const oldCacheKey = PROFILE_CACHE_KEY ? perceptionCacheKey(vidPath, vttActualCmd + "\0av-perception-v2\0" + String(visionProfile) + "\0" + getPrompt(prompts, "detect-scenes") + "\0" + JSON.stringify(userHints ?? null) + `\0${PROFILE_CACHE_KEY}\0${vttSampleInterval}\0${skipSTT}`, "video") : null;
-    const verifiedCache = cache[cacheKey] ?? (oldCacheKey === meta._cache ? cache[oldCacheKey] : undefined);
+    const verifiedCache = cache[cacheKey];
     const cached = !!verifiedCache?.desc && verifiedCache.speechStatus !== "failed" &&
       !!Object.keys(verifiedCache.segments ?? {}).length &&
       Object.values(verifiedCache.segments).every(segment => typeof segment?.vision === "string" && !!segment.vision.trim());
@@ -1260,12 +1260,12 @@ async function runNormalizeAndPercept(folder, metadataPath, prompts, context, pi
       perception = verifiedCache;
       emitInfo(`  (cached)`);
     } else {
-      perception = await analyzeVideo(vidPath, normInfo, normDir, prompts, context, userHint, vttSampleInterval, userHints, skipSTT, value => {timing=value;});
+      perception = await analyzeVideo(vidPath, normInfo, normDir, prompts, context, userHint, vttSampleInterval, userHints, skipSTT, value => {timing=value;},quality);
       if (perception.desc && perception.speechStatus !== "failed") cache[cacheKey] = perception;
     }
 
     preserveSpatial(meta,perception,vidPath);
-    return {base, vidPath, originalDuration, cacheCommand, cached, timing, fileStart, item:{...meta, normalized: normInfo.path !== vidPath ? ".normalized/" + basename(normInfo.path) : null, perception, _cache: cacheKey, _visionProfile: visionProfile}};
+    return {base, vidPath, originalDuration, cacheCommand, cached, timing, fileStart, item:{...meta, normalized: normInfo.path !== vidPath ? ".normalized/" + basename(normInfo.path) : null, perception, _cache: cacheKey, _visionProfile: visionProfile,_visionInputQuality:qualityReceipt(quality,"video"),_normalizedQuality:qualityReceipt(quality,"video")}};
   }
   for (let i=0; i<videoNames.length;) {
     const names = [videoNames[i++]];
@@ -1305,7 +1305,8 @@ Usage:
 
 Options:
   --label              Open interactive labeling preview before running AI pipeline
-  --normalize-only     Full-timeline 360px video / 384px image proxies; writes metadata.json; no AI
+  --normalize-only     Full-timeline quality-selected proxies; writes metadata.json; no AI
+  --input-quality low|medium|high|original  Input resolution preset (default: low)
   --itt-instruct "text"     Image observation guidance (max 500 characters)
   --vtt-instruct "text"     Video observation guidance (max 500 characters)
   --segment-instruct "text" Semantic segmentation guidance (max 500 characters)
@@ -1341,6 +1342,7 @@ export async function main(rawArgs) {
   let dryRun = false;
   let doLabel = false;
   let normalizeOnly = false;
+  let qualityName;
   let candidateMode = false;
   let output = "";
   let modelCommand = "";
@@ -1362,6 +1364,7 @@ export async function main(rawArgs) {
     else if (flag === "--log") { logMode([flag,args[i++]]); }
     else if (flag === "--label") { doLabel = true; }
     else if (flag === "--normalize-only") { normalizeOnly = true; }
+    else if (flag === "--input-quality" || flag.startsWith("--input-quality=")) { if(qualityName!==undefined)throw Error("Duplicate --input-quality"); qualityName=flag==="--input-quality"?args[i++]:flag.slice("--input-quality=".length); if(!qualityName)throw Error("--input-quality requires low, medium, high or original"); inputQuality(qualityName); }
     else if (flag === "--candidate") { candidateMode = true; }
     else if (flag === "--output" && args[i]) { output = resolve(args[i++]); }
     else if (flag === "--model-command" && args[i]) { modelCommand = args[i++]; }
@@ -1386,6 +1389,7 @@ export async function main(rawArgs) {
     else if (flag.startsWith("--") && args[i]) { promptOverrides.set(flag.slice(2), args[i++]); }
   }
 
+  const quality=inputQuality(qualityName);
   const prompts = loadPrompts(PROMPTS_FILE);
   for (const [name, value] of Object.entries(readProfile(selection.profilePath).prompts || {})) prompts.set(name,value);
   if (promptsFile !== PROMPTS_FILE) {
@@ -1410,6 +1414,7 @@ export async function main(rawArgs) {
   if (!existsSync(folder)) { emitError(`Folder not found: ${folder}`); process.exit(1); }
   if (candidateMode) {
     if(customInstructions.size)throw Error("Scoped full-Vision instructions do not apply to candidate mode");
+    if(qualityName!==undefined)throw Error("--input-quality is not supported by candidate mode");
     if (statSync(folder).isFile() && !VIDEO_EXTS.has(extname(folder).toLowerCase()) && extname(folder).toLowerCase() !== ".json") {
       emitError("Candidate mode accepts one video file or a JSON candidate manifest.");
       process.exit(1);
@@ -1445,20 +1450,21 @@ export async function main(rawArgs) {
       const filename = basename(original);
       const image = IMAGE_EXTS.has(extname(original).toLowerCase());
       const duration = image ? null : getVideoDuration(original);
-      const normalized = image ? normalizeImage(original, normDir)
-        : duration > 0 ? normalizeVideo(original, normDir, duration).path : original;
+      const normalized = image ? normalizeImage(original, normDir,quality)
+        : duration > 0 ? normalizeVideo(original, normDir, duration,quality).path : original;
       const usable = normalized !== original && existsSync(normalized);
       results[filename] = { ...results[filename],
         normalized: usable ? '.normalized/' + basename(normalized) : null,
+        _normalizedQuality:usable?qualityReceipt(quality,image?"image":"video"):null,
         ...(image ? {} : {duration}) };
       files.push({ source: filename, path: usable ? normalized : original,
         kind: image ? 'image' : 'video', normalized: usable, sampled: false,
         ...(duration !== null ? {sourceDurationSeconds:duration} : {}),
-        maxDimension: image ? MAX_IMAGE_DIMENSION : MAX_VIDEO_DIMENSION });
+        maxDimension: image ? quality.image : quality.video });
     }
     writeFileSync(join(folder, 'metadata.json'), JSON.stringify(results, null, 2) + '\n');
     progress("normalize", "Normalization completed", {completed:files.length,total:files.length});
-    console.log(JSON.stringify({ status: 'PASS', profile: 'markcut-vision-normalized-v1', usage: 'vision-understanding-only', files }));
+    console.log(JSON.stringify({ status: 'PASS', profile: 'markcut-vision-normalized-v1', usage: 'vision-understanding-only', inputQuality:quality.name, files }));
     return;
   }
   // The required orientation evidence is appended even to caller prompt overrides.
@@ -1467,7 +1473,7 @@ export async function main(rawArgs) {
   }
   if (doLabel) {
     // Full pipeline with interactive labeling
-    await runFullPipeline(folder, prompts, context, pickSet, vttSampleInterval, skipSTT, dryRun, progress);
+    await runFullPipeline(folder, prompts, context, pickSet, vttSampleInterval, skipSTT, dryRun, progress, quality);
   } else {
     // Default: full pipeline without labeling (extract → normalize → percept → segments)
     const metadataPath = join(folder, "metadata.json");
@@ -1482,7 +1488,7 @@ export async function main(rawArgs) {
       emitInfo(`Dry run: pick=${[...pickSet].join(",") || "all"}. No AI request was submitted.`);
       return;
     }
-    await runNormalizeAndPercept(folder, metadataPath, prompts, context, pickSet, vttSampleInterval, skipSTT, progress);
+    await runNormalizeAndPercept(folder, metadataPath, prompts, context, pickSet, vttSampleInterval, skipSTT, progress, quality);
   }
 }
 
