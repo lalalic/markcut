@@ -1,0 +1,22 @@
+{
+  "name": "keyframe-beat-zoom",
+  "title": "Beat Zoom",
+  "category": "keyframe",
+  "description": "Alternate scale keyframes at music beat timestamps without cutting the shot.",
+  "use": "Rhythmic emphasis during a music-led passage.",
+  "durationSeconds": 2,
+  "parameters": [
+    "src",
+    "duration",
+    "customKeyframes",
+    "beat timestamps",
+    "scale"
+  ],
+  "snippet": "## Beat-Zoom\nlayout:parallel\n- image src:assets/source.jpg duration:2 fit:cover effects:[{\"animation\":\"custom\",\"duration\":2,\"animationTimingFunction\":\"linear\",\"customKeyframes\":{\"0\":{\"transform\":\"scale(1)\"},\"25\":{\"transform\":\"scale(1.12)\"},\"50\":{\"transform\":\"scale(1)\"},\"75\":{\"transform\":\"scale(1.12)\"},\"100\":{\"transform\":\"scale(1)\"}}}]",
+  "notes": [
+    "Example only: 120 BPM and a 2-second clip; replace percentage stops with 100 * clip-local beat seconds / clip duration using markcut inspect music --music evidence.",
+    "Align the peak or reset to the intended beats; verify with the audible music, avoid incessant pulsing and unintended subject clipping.",
+    "XHS tutorial: https://www.xiaohongshu.com/explore/6af7142a0000000018026d4f @ 01:50"
+  ],
+  "duration": "2s"
+}

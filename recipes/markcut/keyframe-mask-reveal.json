@@ -1,0 +1,22 @@
+{
+  "name": "keyframe-mask-reveal",
+  "title": "Mask Reveal",
+  "category": "keyframe",
+  "description": "Expand a native geometric mask to reveal a second image over the base.",
+  "use": "Show a meaningful contrast, detail or graphical layer.",
+  "durationSeconds": 3,
+  "parameters": [
+    "src",
+    "overlay src",
+    "mask.center",
+    "mask.size",
+    "mask.keyframes"
+  ],
+  "snippet": "## Mask-Reveal\nlayout:parallel\n- image src:assets/source.jpg duration:3 fit:cover\n- image src:assets/overlay.jpg duration:3 fit:cover mask:{\"type\":\"rectangle\",\"space\":\"layer\",\"center\":[0.5,0.5],\"size\":[0.02,0.02],\"feather\":0,\"keyframes\":[{\"time\":2.8,\"center\":[0.5,0.5],\"size\":[1,1],\"feather\":0}]}",
+  "notes": [
+    "Mask positions are normalized layer coordinates, not source pixel coordinates. Use identical framing for before/after comparisons.",
+    "Mute a duplicate video layer and do not imply an unrecorded event.",
+    "XHS tutorial: https://www.xiaohongshu.com/explore/6af7142a0000000018026d4f (derived technique, not directly demonstrated)."
+  ],
+  "duration": "3s"
+}

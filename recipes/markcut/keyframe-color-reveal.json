@@ -1,0 +1,20 @@
+{
+  "name": "keyframe-color-reveal",
+  "title": "Color Reveal",
+  "category": "keyframe",
+  "description": "Animate grayscale filter from black-and-white to original color.",
+  "use": "Motivated memory-to-present or emotional reveal.",
+  "durationSeconds": 3,
+  "parameters": [
+    "src",
+    "duration",
+    "filter"
+  ],
+  "snippet": "## Color-Reveal\nlayout:parallel\n- image src:assets/source.jpg duration:3 fit:cover effects:[{\"animation\":\"custom\",\"duration\":3,\"animationTimingFunction\":\"ease-in-out\",\"customKeyframes\":{\"0\":{\"filter\":\"grayscale(1)\"},\"100\":{\"filter\":\"grayscale(0)\"}}}]",
+  "notes": [
+    "Keep the same numeric CSS function and units at every stop. Do not combine an equivalent static native filter.",
+    "Use only where the story motivates the change.",
+    "XHS tutorial: https://www.xiaohongshu.com/explore/6af7142a0000000018026d4f @ 01:04"
+  ],
+  "duration": "3s"
+}

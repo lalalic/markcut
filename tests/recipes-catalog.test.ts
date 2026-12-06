@@ -2,6 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {loadRecipeCatalog,findShotcraftSkillRoot,filterRecipes,getRecipe,readRecipeDetail} from '../src/recipes/catalog.mjs';
 import {parseMarkdownDescriptive} from '../src/descriptive/markdown';
 import {compileDescriptiveRoot} from '../src/descriptive/compiler';
+import {interpolateKeyframes,parseKeyframeData} from '../src/types/keyframes';
 import {mkdtemp,mkdir,writeFile,rm,symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
@@ -41,6 +42,44 @@ describe('Markcut-owned recipe catalog',()=>{
    expect(nodes[1].blendMode).toMatch(/multiply|soft-light/);
    expect(nodes[1].opacity).toBeGreaterThan(0);
    if(nodes[1].type==='video')expect(nodes[1].volume).toBe(0);
+  }
+ });
+ it('compiles all ten keyframe recipes and samples their authored motion',()=>{
+  const recipes=native().recipes.filter(r=>r.category==='keyframe');
+  expect(recipes.map(r=>r.name)).toEqual([
+   'keyframe-audio-swell','keyframe-beat-zoom','keyframe-color-reveal',
+   'keyframe-cross-dissolve','keyframe-impact-punch','keyframe-mask-reveal',
+   'keyframe-pull-out-reveal','keyframe-slow-push-in','keyframe-subject-follow','keyframe-text-motion'
+  ]);
+  for(const recipe of recipes){
+   const root=compileDescriptiveRoot(parseMarkdownDescriptive('# video\nwidth:320 height:240 fps:30\n\n'+recipe.snippet));
+   const nodes=root.children[0]?.children as any[];
+   expect(nodes.length,recipe.id).toBeGreaterThan(0);
+   if(recipe.name==='keyframe-audio-swell'){
+    expect(nodes[1].gain).toEqual([[0,0.15],[2,1],[3,1]]);
+   }else if(recipe.name==='keyframe-mask-reveal'){
+    expect(nodes[1].mask.keyframes[0]).toMatchObject({time:2.8,size:[1,1]});
+   }else{
+    const e=nodes.find(n=>n.type==='effect');
+    expect(e,recipe.id).toBeDefined();
+    const k=parseKeyframeData(e.customKeyframes);
+    const opts={fps:30,durationInSeconds:e.animationDurationSeconds??e.durationInSeconds,timingFunction:e.animationTimingFunction};
+    const a=interpolateKeyframes(k,0,opts);
+    const b=interpolateKeyframes(k,Math.floor(opts.durationInSeconds*30*0.25),opts);
+    expect(a,recipe.id).not.toEqual(b);
+    if(recipe.name==='keyframe-beat-zoom'){
+     expect(b?.transform).toBe('scale(1.12)');
+     expect(interpolateKeyframes(k,30,opts)?.transform).toBe('scale(1)');
+    }
+    if(recipe.name==='keyframe-text-motion'){
+     expect(b?.color).toMatch(/^rgb\(/);
+     expect(e.children[0].type).toBe('component');
+    }
+    if(recipe.name==='keyframe-cross-dissolve'){
+     expect(e.children[0].volume).toBe(0);
+     expect(b?.opacity).toBe('0.5');
+    }
+   }
   }
  });
  it('supports future non-map Markcut recipes without requiring a map view',async()=>{

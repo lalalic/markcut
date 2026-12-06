@@ -1,0 +1,22 @@
+{
+  "name": "keyframe-subject-follow",
+  "title": "Subject Follow",
+  "category": "keyframe",
+  "description": "Manually keyframe a small pan over a safely enlarged source to keep the story subject visible.",
+  "use": "Correct or guide framing for observed subject movement.",
+  "durationSeconds": 3,
+  "parameters": [
+    "src",
+    "duration",
+    "translate",
+    "scale",
+    "subject samples"
+  ],
+  "snippet": "## Subject-Follow\nlayout:parallel\n- image src:assets/source.jpg duration:3 fit:cover effects:[{\"animation\":\"custom\",\"duration\":3,\"animationTimingFunction\":\"linear\",\"customKeyframes\":{\"0\":{\"transform\":\"translate(-3%,0%) scale(1.15)\"},\"50\":{\"transform\":\"translate(0%,0%) scale(1.15)\"},\"100\":{\"transform\":\"translate(3%,0%) scale(1.15)\"}}}]",
+  "notes": [
+    "Inspect source subject boxes at the actual source times and author corresponding clip-local keyframes; replace the sample still with a video when appropriate.",
+    "This is manual reframing, not automatic tracking. Check empty edges and subject visibility throughout.",
+    "XHS tutorial: https://www.xiaohongshu.com/explore/6af7142a0000000018026d4f (derived technique, not directly demonstrated)."
+  ],
+  "duration": "3s"
+}

@@ -1,0 +1,23 @@
+{
+  "name": "keyframe-cross-dissolve",
+  "title": "Cross Dissolve",
+  "category": "keyframe",
+  "description": "Overlap two clips and fade in the upper clip via opacity keyframes.",
+  "use": "Bridge related moments while preserving source continuity.",
+  "durationSeconds": 3,
+  "parameters": [
+    "src",
+    "overlay src",
+    "start",
+    "duration",
+    "opacity",
+    "gain"
+  ],
+  "snippet": "## Cross-Dissolve\nlayout:parallel\n- video src:assets/source.mp4 duration:3 fit:cover volume:0\n- video src:assets/overlay.mp4 start:1 duration:2 fit:cover volume:0 effects:[{\"animation\":\"custom\",\"duration\":2,\"animationTimingFunction\":\"linear\",\"customKeyframes\":{\"0\":{\"opacity\":\"0\"},\"50\":{\"opacity\":\"1\"},\"100\":{\"opacity\":\"1\"}}}]",
+  "notes": [
+    "Sample intentionally mutes both clips to isolate visual treatment. Author the actual ambience or sound bridge separately.",
+    "Check the transition for unwanted ghosting; use a straight cut when appropriate.",
+    "XHS tutorial: https://www.xiaohongshu.com/explore/6af7142a0000000018026d4f @ 01:27"
+  ],
+  "duration": "3s"
+}

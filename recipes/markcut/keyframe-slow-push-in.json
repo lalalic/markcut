@@ -1,0 +1,22 @@
+{
+  "name": "keyframe-slow-push-in",
+  "title": "Slow Push In",
+  "category": "keyframe",
+  "description": "Keyframe a gradual digital zoom toward the story-relevant subject.",
+  "use": "Intimacy, emphasis or a quiet discovery.",
+  "durationSeconds": 3,
+  "parameters": [
+    "src",
+    "duration",
+    "scale",
+    "transformOrigin",
+    "animationTimingFunction"
+  ],
+  "snippet": "## Slow-Push-In\nlayout:parallel\n- image src:assets/source.jpg duration:3 fit:cover effects:[{\"animation\":\"custom\",\"duration\":3,\"animationTimingFunction\":\"ease-in-out\",\"customKeyframes\":{\"0\":{\"transform\":\"scale(1)\"},\"100\":{\"transform\":\"scale(1.12)\"}}}]",
+  "notes": [
+    "Choose the center or transformOrigin from observed subject position; inspect both endpoints and midpoint.",
+    "Avoid a zoom on already-moving footage unless motivated.",
+    "XHS tutorial: https://www.xiaohongshu.com/explore/6af7142a0000000018026d4f @ 00:22"
+  ],
+  "duration": "3s"
+}

@@ -1,0 +1,21 @@
+{
+  "name": "keyframe-audio-swell",
+  "title": "Audio Swell",
+  "category": "keyframe",
+  "description": "Interpolate a clip-local gain envelope to bring music forward.",
+  "use": "Support a story transition or a build in emotion.",
+  "durationSeconds": 3,
+  "parameters": [
+    "src",
+    "duration",
+    "volume",
+    "gain"
+  ],
+  "snippet": "## Audio-Swell\nlayout:parallel\n- image src:assets/source.jpg duration:3 fit:cover\n- audio src:assets/music.wav duration:3 volume:0.8 gain:[[0,0.15],[2,1],[3,1]]",
+  "notes": [
+    "Gain values are linear multipliers, not dB. Use actual audio inspection and speech activity to set the envelope.",
+    "Maintain audible ambience and intelligible speech; avoid clipping.",
+    "XHS tutorial: https://www.xiaohongshu.com/explore/6af7142a0000000018026d4f @ 01:17"
+  ],
+  "duration": "3s"
+}

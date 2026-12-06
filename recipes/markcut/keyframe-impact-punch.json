@@ -1,0 +1,21 @@
+{
+  "name": "keyframe-impact-punch",
+  "title": "Impact Punch",
+  "category": "keyframe",
+  "description": "Quickly scale up and settle to normal using three keyframe segments.",
+  "use": "Accent a genuine discovery, gesture or musical hit.",
+  "durationSeconds": 1,
+  "parameters": [
+    "src",
+    "duration",
+    "scale",
+    "customKeyframes"
+  ],
+  "snippet": "## Impact-Punch\nlayout:parallel\n- image src:assets/source.jpg duration:1 fit:cover effects:[{\"animation\":\"custom\",\"duration\":1,\"animationTimingFunction\":\"linear\",\"customKeyframes\":{\"0\":{\"transform\":\"scale(1)\"},\"15\":{\"transform\":\"scale(1.18)\"},\"45\":{\"transform\":\"scale(1.05)\"},\"100\":{\"transform\":\"scale(1)\"}}}]",
+  "notes": [
+    "Align the peak to the actual event; use a short source-grounded crop.",
+    "Avoid adding the same accent to every scene.",
+    "XHS tutorial: https://www.xiaohongshu.com/explore/6af7142a0000000018026d4f (derived technique, not directly demonstrated)."
+  ],
+  "duration": "1s"
+}

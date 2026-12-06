@@ -12,6 +12,7 @@ Search only the relevant part of the combined catalog:
 
 ```sh
 markcut recipes list --json --search "zoom"
+markcut recipes list --source markcut --category keyframe
 markcut recipes list --source shotcraft --category camera
 markcut recipes show shotcraft:crash-zoom-punch
 markcut recipes show markcut:map-route-journey
@@ -29,6 +30,8 @@ See [Recipe catalog](../docs/recipes.md) for namespaced IDs and ownership. Broad
 | Two real moments | card-flip-reveal | Short split-screen with actual source clips | Sound bridge |
 | Quiet observation | depth-layer-moves | Slow animated crop on a real still; do not imply a new viewpoint | Natural ambience |
 | Closing callback | text-as-mask | Return to an actual opening object or action; optional project title treatment | Natural ending or project motif |
+
+For authored keyframe treatments, discover the native keyframe recipes by intent. Derive beat-zoom stops from actual clip-local music beats, choose manual subject-follow stops from spatial evidence, and inspect motion before accepting it; route sound or composition adjustments to their owning craft.
 
 These are reference ideas, not executable recipe names by themselves. Confirm availability and exact IDs with the catalog. Native `effects` supports custom keyframe motion; use a documented `component` with JSX or JSX blocks for overlays and specialized motion. Use supported scene transitions/transitionSeries, not an invented transition name; an ordinary hard cut needs no effect. See [Markdown DSL](../docs/markdown-descriptive.md). `instruction:` and comments do not execute an effect. Never pass off generated imagery or editorial captions as recorded evidence.
 

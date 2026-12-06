@@ -1,0 +1,20 @@
+{
+  "name": "keyframe-pull-out-reveal",
+  "title": "Pull Out Reveal",
+  "category": "keyframe",
+  "description": "Keyframe a digital pullback from a detail to the original framing.",
+  "use": "Reveal the surrounding context after a detail.",
+  "durationSeconds": 3,
+  "parameters": [
+    "src",
+    "duration",
+    "scale",
+    "transformOrigin"
+  ],
+  "snippet": "## Pull-Out-Reveal\nlayout:parallel\n- image src:assets/source.jpg duration:3 fit:cover effects:[{\"animation\":\"custom\",\"duration\":3,\"animationTimingFunction\":\"ease-out\",\"customKeyframes\":{\"0\":{\"transform\":\"scale(1.22)\"},\"100\":{\"transform\":\"scale(1)\"}}}]",
+  "notes": [
+    "The source must already contain the revealed context. Do not imply a new recorded camera angle.",
+    "XHS tutorial: https://www.xiaohongshu.com/explore/6af7142a0000000018026d4f (derived technique, not directly demonstrated)."
+  ],
+  "duration": "3s"
+}

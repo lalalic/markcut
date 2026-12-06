@@ -1,0 +1,21 @@
+{
+  "name": "keyframe-text-motion",
+  "title": "Text Motion",
+  "category": "keyframe",
+  "description": "Translate an overlay and interpolate RGB channels to lead the eye.",
+  "use": "Introduce an editorial label or animated sticker, not a source-speech caption.",
+  "durationSeconds": 3,
+  "parameters": [
+    "text",
+    "duration",
+    "translate",
+    "color"
+  ],
+  "snippet": "## Text-Motion\nlayout:parallel\n- image src:assets/source.jpg duration:3 fit:cover\n- component duration:3 jsx:\"<div style={{position:'absolute',top:'70%',left:'30%',fontSize:32,fontWeight:700,background:'rgba(0,0,0,0.65)',padding:10}}>Look here</div>\" effects:[{\"animation\":\"custom\",\"duration\":3,\"animationTimingFunction\":\"ease-in-out\",\"customKeyframes\":{\"0\":{\"transform\":\"translateX(-20%)\",\"color\":\"rgb(255,255,255)\"},\"100\":{\"transform\":\"translateX(20%)\",\"color\":\"rgb(255,210,80)\"}}}]",
+  "notes": [
+    "Use matching rgb() syntax at all color stops; hex strings are not safe for generic numeric CSS keyframe interpolation.",
+    "Replace label and positioning; preserve text safe area and caption readability.",
+    "XHS tutorial: https://www.xiaohongshu.com/explore/6af7142a0000000018026d4f @ 00:35\u201301:04"
+  ],
+  "duration": "3s"
+}
