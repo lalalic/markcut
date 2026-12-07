@@ -1,14 +1,14 @@
 import {describe,expect,it} from 'vitest';
 import {extractRemotePreviewAudio,isRecordedNarration,previewBgmGain,withoutRecordedNarration} from '../src/mcp/audio-preview-tree';
 
-const remote='https://neoy.qili2.com/files/_neoy/markcut/generated/test/audio.mp3';
+const remote='https://neo.qili2.com/files/_neoy/markcut/generated/test/audio.mp3';
 const soundtrack={type:'audio',src:remote,isBackground:true,volume:0.95,start:0,end:5};
 const narration={type:'audio',src:'assets/tts/voice-001.mp3',foreground:true,end:3};
 const silentNarration={...narration,src:undefined,volume:0};
 const ambient={type:'audio',src:'assets/stream.mp3',foreground:true};
-const publishedNarration={type:'audio',src:'https://neoy.qili2.com/files/generated/run/file-3.mp3',isNarration:true};
-const fx={type:'audio',src:'https://neoy.qili2.com/files/fx/swoosh.mp3',name:'transition'};
-const video={type:'video',src:'https://neoy.qili2.com/files/environment.mp4',volume:1};
+const publishedNarration={type:'audio',src:'https://neo.qili2.com/files/generated/run/file-3.mp3',isNarration:true};
+const fx={type:'audio',src:'https://neo.qili2.com/files/fx/swoosh.mp3',name:'transition'};
+const video={type:'video',src:'https://neo.qili2.com/files/environment.mp4',volume:1};
 const scene={type:'scene',name:'Opening',children:[{type:'image',src:'image.jpg',end:5},narration,ambient,fx,video]};
 const root={type:'root',fps:30,subtitle:{src:'captions.vtt'},children:[soundtrack,scene]};
 
@@ -29,7 +29,7 @@ describe('MCP Web Audio preview source preservation and narration mixing',()=>{
  });
  it('retains local BGM and other remote audio when extracting the music bed',()=>{
   const local={type:'audio',src:'assets/music.mp3',isBackground:true};
-  const extra={type:'audio',src:'https://neoy.qili2.com/files/second-bed.mp3',isBackground:true};
+  const extra={type:'audio',src:'https://neo.qili2.com/files/second-bed.mp3',isBackground:true};
   const {audio,playbackRoot}=extractRemotePreviewAudio({...root,children:[local,soundtrack,extra,scene]});
   expect(audio).toBe(soundtrack);
   expect(withoutRecordedNarration(playbackRoot).children).toEqual([local,extra,{...scene,children:[scene.children[0],silentNarration,ambient,fx,video]}]);

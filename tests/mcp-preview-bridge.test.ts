@@ -29,7 +29,7 @@ function harness(remoteData?:any, fetchOverride?:(url:string)=>Promise<any>, too
  dispatch=(message:any,source=parent)=>(listeners.message??[]).forEach(listener=>listener({source,data:{jsonrpc:'2.0',...message}}));
  const result=(data:any)=>dispatch({method:'ui/notifications/tool-result',params:{result:{structuredContent:{...data}}}});
  const respond=(id:number,result:any={})=>dispatch({id,result});
- vm.runInContext(buildPreviewBridgeScript().replaceAll("__MARKCUT_ORIGIN__",JSON.stringify("https://neoy.qili2.com")),context);
+ vm.runInContext(buildPreviewBridgeScript().replaceAll("__MARKCUT_ORIGIN__",JSON.stringify("https://neo.qili2.com")),context);
  events.length=0; // Ignore the initial Overall marker/selection render in tests about later events.
  return {messages,nodes,events,dispatch,result,respond,informational:(active:boolean)=>(listeners['markcut:document-view']||[]).forEach(listener=>listener({detail:{active}})),scene:(detail:any)=>(listeners['markcut:scene-change']||[]).forEach(listener=>listener({detail})),selectSpot:(id:number)=>(listeners['markcut:spot-select']||[]).forEach(listener=>listener({detail:{id}})),questionAnswers:(answers:Record<string,string>)=>(listeners['markcut:questions-change']||[]).forEach(listener=>listener({detail:{answers}}))};
 }
@@ -113,7 +113,7 @@ describe('MCP Remotion bridge',()=>{
  });
 
  it('hydrates scenes from NeoY when ChatGPT does not deliver tool-result',async()=>{
-  const path='https://neoy.qili2.com/files/markcut-review/video-a-v4.md';
+  const path='https://neo.qili2.com/files/markcut-review/video-a-v4.md';
   const data={id:'remote',revisionId:'remote-r1',contentHash:'sha',path,requestedPath:path,compiled:{children:[{type:'scene'}]}};
   const h=harness(data);
   h.dispatch({method:'ui/notifications/tool-input',params:{arguments:{path}}});
@@ -211,7 +211,7 @@ describe('MCP Remotion bridge',()=>{
   expect(a.events.at(-1).detail.revisionId).toBe('ra');
  });
  it('accepts a URL invocation whose result resolves to an absolute local path in either notification order',()=>{
-  const url='https://neoy.qili2.com/files/markcut-review/video-a-v4.md';
+  const url='https://neo.qili2.com/files/markcut-review/video-a-v4.md';
   const data={id:'u',revisionId:'url-rev',contentHash:'hash',path:'/Users/chengli/Workspace/markcut-manual-review-20261013/video-a-v4.md',requestedPath:url,compiled:{children:[]}};
   const first=harness();
   first.dispatch({method:'ui/notifications/tool-input',params:{arguments:{path:url}}});
@@ -379,7 +379,7 @@ describe('MCP Remotion bridge',()=>{
   expect(JSON.parse(h.messages.at(-1).params.content[0].text).comments.map((x:any)=>x.text)).toEqual(['Second']);
  });
 describe('static compiled-JSON bridge',()=>{
- const base='https://neoy.qili2.com/files/_neoy/markcut/cache/';
+ const base='https://neo.qili2.com/files/_neoy/markcut/cache/';
  const staticData={width:640,height:480,fps:30,children:[{name:'Static-Scene'}]};
  const makeFetch=(latestHash:string)=>async (url:string)=>{
   if(url.includes('/cache/'))return {ok:true,json:async()=>staticData};
@@ -413,7 +413,7 @@ describe('static compiled-JSON bridge',()=>{
 });
 
 describe('async compilation UI transition',()=>{
- const origin='https://neoy.qili2.com/files/_neoy/markcut/';
+ const origin='https://neo.qili2.com/files/_neoy/markcut/';
  const hash='d'.repeat(64);
  const opId='12345678-1234-1234-1234-123456789abc';
  const operation={operationId:opId,operationUrl:origin+'operations/'+opId+'.json',path:'/tmp/video.md',requestedPath:'/tmp/video.md'};
