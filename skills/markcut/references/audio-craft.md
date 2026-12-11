@@ -13,10 +13,30 @@ signal-driven mix proposal → reviewed gain → re-inspect and verify playback.
 
 Choose the timing authority per section, before choosing the bed:
 
-- **Music-led** (hook, montage, travel reveal): audition the music first; choose a phrase, accent and energy arc, then place motivated cuts against its measured beat grid.
-- **Story-led** (dialogue, Chinese narration, meaningful location sound): preserve the spoken thought and reaction first. Choose a less competing bed, lower it around actual foreground activity, and let it recover between phrases without pumping. Do not force speech or every shot onto beats.
-- Shortlist authorized candidates by emotional fit, pace, instrumentation/vocal competition, usable phrase boundaries and ending. Audition each against the same representative body and hook; document the chosen track and rejected alternatives. Record license scope separately; discovery on social media, music recognition, or AI generation is not permission to reuse.
-- When shortening or changing music, audition phrase boundaries and beat phase, not just waveform amplitude. If a hard cut distracts, use a short overlap with complementary gain envelopes: `markcut recipes show markcut:audio-phrase-crossfade`. An optional licensed whoosh/impact can motivate the visual transition; align its audible accent with the intended cut, not blindly with the loudest music sample. Avoid masking speech, double beats and unnecessary SFX. Preserve intentional silence or a resolved musical tail at the ending.
+- **Rhythm-led** (hook, montage, travel reveal): select an evolving rhythmic phrase, then use measured percussion, instrumental and vocal onsets as cut candidates. Vary shot holds; repeating the same beat pattern creates fatigue. A deliberate music stop at a story accent, followed by ambience or a motivated restart, is an option; record it as intentional silence.
+- **Melody-led** (reflection, scenic emotion, emotional payoff): choose the expressive phrase and cut to the evolving picture/emotion, not mechanically to BPM. Music may reinforce or deliberately contrast the picture; justify either choice.
+- **Story-led** (dialogue, Chinese narration, meaningful location sound): preserve the spoken thought and reaction first. Choose a less competing bed, lower it around actual foreground activity, and let it recover between phrases without pumping. A track may move between rhythm-led verses and melody-led refrains; plan per section, not once per video.
+
+Build a reusable project-owned music shortlist, not just a last-minute search.
+Capture discovery links and reference-track IDs; look by scene (cafe, drive,
+walk, holiday), emotion, genre and instrumentation, then follow related
+playlists/creators to expand candidates. Audition audio alone and then against
+the same representative hook and body; tag subjective first impressions,
+rhythm/texture, phrase boundaries, vocal presence and usable ending. Waveform
+and energy are screening clues, not proof of emotional fit. Prefer a verified,
+licensed instrumental or authorized independent stems under speech; avoid
+stacking a full mix with its instrumental (doubled accompaniment). Audition
+authorized separated stems for artifacts and preserve source timing.
+Record chosen/rejected candidates and usage/license scope separately; song
+recognition, a social reference, an AI-generated track or a "royalty-free"
+search result is not permission to reuse. Do not bypass DRM or copy tutorial
+media into a production soundtrack.
+
+When shortening or changing music, audition phrase boundaries and beat phase,
+not just waveform amplitude. If a hard cut distracts, use a short overlap with
+complementary gain envelopes: `markcut recipes show markcut:audio-phrase-crossfade`.
+Avoid masking speech, double beats and unnecessary SFX. Preserve intentional
+silence or a resolved musical tail at the ending.
 
 For an abrupt change of mood or a motivated chapter transition, try the
 distinct **SFX bridge**: `markcut recipes show markcut:audio-sfx-bridge`.
@@ -30,19 +50,29 @@ A reverse rise plus whoosh can suit a softer handoff; an impact/downer can suit
 a strong rhythm or energetic reveal. These are alternatives, not a requirement
 on every scene. Compare to a plain crossfade, protect narration and check peaks.
 
-Research provenance (XHS, 2026-12-11 UTC):
-[Jsn摄影笔记](https://www.xiaohongshu.com/explore/68da84e8000000001202238a)
-distinguishes narrative/voice-led and music-led cuts (author reply, video STT pending).
-[人类行为设计师-小周](https://www.xiaohongshu.com/explore/68a67b8d000000001d01ba77)
-flags music rights and song recognition (post/author reply, video STT pending).
-[芝士蛋糕](https://www.xiaohongshu.com/explore/6adc400d000000002a03978a):
-62.716-second video, verified source download, sampled frames and local Chinese
-Whisper STT. 00:12–00:17 fades and slight music gap; 00:17–00:28 reverse rise,
-whoosh and peak alignment at outgoing music end; 00:31–00:48 example;
-00:48–00:55 alternate reverse rise + Inbound Hit Downer (screen label).
-The ASR misrecognized some effect names; screen labels resolve them. Ignore
-hallucinated speech in music-only tails. Plain crossfade and concrete recipe
-gain/placement values remain Markcut adaptations, not claimed source settings.
+Research provenance (XHS, 2026-12-11 UTC; verified source downloads, sampled
+video frames and Worknode-local Chinese Whisper STT; timestamps approximate):
+
+- [Jsn摄影笔记](https://www.xiaohongshu.com/explore/68da84e8000000001202238a),
+  286.465s: 00:38–00:53 rhythm drives pictures; 01:10–02:10 rhythmic variation
+  and voice/instrument accents; 02:13–02:25 intentional music stop; 03:11–03:43
+  melody expresses emotion without forced beat cuts; 03:52–04:10 emotional fit
+  or contrast; 04:13–04:39 select rhythm or melody first. Author reply confirms
+  story/voice-led editing can follow content instead of the music.
+- [人类行为设计师-小周](https://www.xiaohongshu.com/explore/68a67b8d000000001d01ba77),
+  378.985s: 00:16–01:25 scene/mood search, recognition and audio-only audition;
+  01:26–03:02 save reference links, related creators and playlists; 03:02–03:39
+  instrumental variants and vocal/bed balance; 03:39–04:39 instrumentation,
+  waveform screening and instrumental availability; 04:39–05:31 personal mood
+  tags and pre-collected music library. License verification, stem separation
+  limits and avoiding duplicate accompaniment are Markcut engineering safeguards.
+- [芝士蛋糕](https://www.xiaohongshu.com/explore/6adc400d000000002a03978a),
+  62.716s: 00:12–00:17 fades and slight music gap; 00:17–00:28 reverse rise,
+  whoosh and peak alignment at outgoing music end; 00:31–00:48 example;
+  00:48–00:55 alternate reverse rise + Inbound Hit Downer (screen label).
+  The ASR misrecognized some effect names; screen labels resolve them. Ignore
+  hallucinated speech in music-only tails. Plain crossfade and concrete recipe
+  gain/placement values are Markcut adaptations, not claimed source settings.
 
 ## Music inspection
 
