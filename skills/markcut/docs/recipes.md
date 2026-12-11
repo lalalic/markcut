@@ -47,7 +47,8 @@ Discover with `markcut recipes list --source markcut --category keyframe`. The t
 
 Discover with `markcut recipes list --source markcut --category audio`.
 `markcut:audio-phrase-crossfade` provides an overlapping two-stream gain example
-for a musical handoff. The keyframe category also includes Audio Swell.
+for a musical handoff. `markcut:audio-sfx-bridge` uses separate fading music
+phrases and aligned rising/impact effects. The keyframe category also includes Audio Swell.
 Use [Audio Craft](../references/audio-craft.md) for music selection, phrase
 alignment, measured mix and playback validation; tune all example values.
 

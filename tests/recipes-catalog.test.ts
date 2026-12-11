@@ -94,6 +94,16 @@ describe('Markcut-owned recipe catalog',()=>{
   expect(tracks[0].gain).toEqual([[0,1],[2.5,1],[3.5,0],[6,0]]);
   expect(tracks[1].gain).toEqual([[0,0],[2.5,0],[3.5,1],[6,1]]);
  });
+ it('compiles the music SFX bridge as four independent timed audio streams',()=>{
+  const recipe=getRecipe(native(),'markcut:audio-sfx-bridge')!;
+  const root=compileDescriptiveRoot(parseMarkdownDescriptive('# video\nwidth:320 height:240 fps:30\n\n'+recipe.snippet));
+  const tracks=(root.children[0] as any).children.filter((n:any)=>n.type==='audio');
+  expect(tracks).toHaveLength(4);
+  expect(tracks.map((n:any)=>n.start)).toEqual([0,3.2,1.5,2.75]);
+  expect(tracks.map((n:any)=>n.end)).toEqual([3,6,3.9,3.55]);
+  expect(tracks[0].gain).toEqual([[0,1],[2.6,1],[3,0]]);
+  expect(tracks[1].gain).toEqual([[0,0],[0.4,1],[2.8,1]]);
+ });
  it('supports future non-map Markcut recipes without requiring a map view',async()=>{
   const dir=await mkdtemp(join(tmpdir(),'markcut-other-recipe-'));
   try{

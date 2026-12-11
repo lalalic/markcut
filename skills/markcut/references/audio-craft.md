@@ -18,17 +18,31 @@ Choose the timing authority per section, before choosing the bed:
 - Shortlist authorized candidates by emotional fit, pace, instrumentation/vocal competition, usable phrase boundaries and ending. Audition each against the same representative body and hook; document the chosen track and rejected alternatives. Record license scope separately; discovery on social media, music recognition, or AI generation is not permission to reuse.
 - When shortening or changing music, audition phrase boundaries and beat phase, not just waveform amplitude. If a hard cut distracts, use a short overlap with complementary gain envelopes: `markcut recipes show markcut:audio-phrase-crossfade`. An optional licensed whoosh/impact can motivate the visual transition; align its audible accent with the intended cut, not blindly with the loudest music sample. Avoid masking speech, double beats and unnecessary SFX. Preserve intentional silence or a resolved musical tail at the ending.
 
-Research provenance (XHS, 2026-12-11 UTC, signed-in page text and visible comments;
-full tutorial audio was not transcribed):
+For an abrupt change of mood or a motivated chapter transition, try the
+distinct **SFX bridge**: `markcut recipes show markcut:audio-sfx-bridge`.
+Fade out the outgoing phrase, leave a small gap before the incoming phrase,
+and span that gap with a rising effect plus a whoosh or impact/downer.
+Inspect the source effects' actual accent positions, align their audible peaks
+to the outgoing music's end, then fine-tune the incoming music by ear.
+For source peak P, trim S and intended scene accent T, place the effect at
+`start = T - (P - S)` at 1x; change trim or scene timing if start would be negative.
+A reverse rise plus whoosh can suit a softer handoff; an impact/downer can suit
+a strong rhythm or energetic reveal. These are alternatives, not a requirement
+on every scene. Compare to a plain crossfade, protect narration and check peaks.
+
+Research provenance (XHS, 2026-12-11 UTC):
 [Jsn摄影笔记](https://www.xiaohongshu.com/explore/68da84e8000000001202238a)
-explicitly distinguishes narrative/voice-led cuts from music-led cuts in an author reply.
+distinguishes narrative/voice-led and music-led cuts (author reply, video STT pending).
 [人类行为设计师-小周](https://www.xiaohongshu.com/explore/68a67b8d000000001d01ba77)
-flags music rights in the post and mentions song recognition in an author reply.
-[芝士蛋糕](https://www.xiaohongshu.com/explore/6adc400d000000002a03978a)
-has visible comment discussion of musical measures, whoosh and peak alignment,
-including unverified platform-AI summaries. Phrase-based audition, crossfade
-envelopes, selection criteria and signal checks above are Markcut engineering
-adaptations, not a verbatim or fully verified transcription of those tutorials.
+flags music rights and song recognition (post/author reply, video STT pending).
+[芝士蛋糕](https://www.xiaohongshu.com/explore/6adc400d000000002a03978a):
+62.716-second video, verified source download, sampled frames and local Chinese
+Whisper STT. 00:12–00:17 fades and slight music gap; 00:17–00:28 reverse rise,
+whoosh and peak alignment at outgoing music end; 00:31–00:48 example;
+00:48–00:55 alternate reverse rise + Inbound Hit Downer (screen label).
+The ASR misrecognized some effect names; screen labels resolve them. Ignore
+hallucinated speech in music-only tails. Plain crossfade and concrete recipe
+gain/placement values remain Markcut adaptations, not claimed source settings.
 
 ## Music inspection
 
