@@ -9,6 +9,27 @@ See [Sound effects](../docs/sound-effects.md) for asset syntax.
 Workflow: music inspection → rhythm/picture cut → baseline audio inspection →
 signal-driven mix proposal → reviewed gain → re-inspect and verify playback.
 
+## Music-first or story-first
+
+Choose the timing authority per section, before choosing the bed:
+
+- **Music-led** (hook, montage, travel reveal): audition the music first; choose a phrase, accent and energy arc, then place motivated cuts against its measured beat grid.
+- **Story-led** (dialogue, Chinese narration, meaningful location sound): preserve the spoken thought and reaction first. Choose a less competing bed, lower it around actual foreground activity, and let it recover between phrases without pumping. Do not force speech or every shot onto beats.
+- Shortlist authorized candidates by emotional fit, pace, instrumentation/vocal competition, usable phrase boundaries and ending. Audition each against the same representative body and hook; document the chosen track and rejected alternatives. Record license scope separately; discovery on social media, music recognition, or AI generation is not permission to reuse.
+- When shortening or changing music, audition phrase boundaries and beat phase, not just waveform amplitude. If a hard cut distracts, use a short overlap with complementary gain envelopes: `markcut recipes show markcut:audio-phrase-crossfade`. An optional licensed whoosh/impact can motivate the visual transition; align its audible accent with the intended cut, not blindly with the loudest music sample. Avoid masking speech, double beats and unnecessary SFX. Preserve intentional silence or a resolved musical tail at the ending.
+
+Research provenance (XHS, 2026-12-11 UTC, signed-in page text and visible comments;
+full tutorial audio was not transcribed):
+[Jsn摄影笔记](https://www.xiaohongshu.com/explore/68da84e8000000001202238a)
+explicitly distinguishes narrative/voice-led cuts from music-led cuts in an author reply.
+[人类行为设计师-小周](https://www.xiaohongshu.com/explore/68a67b8d000000001d01ba77)
+flags music rights in the post and mentions song recognition in an author reply.
+[芝士蛋糕](https://www.xiaohongshu.com/explore/6adc400d000000002a03978a)
+has visible comment discussion of musical measures, whoosh and peak alignment,
+including unverified platform-AI summaries. Phrase-based audition, crossfade
+envelopes, selection criteria and signal checks above are Markcut engineering
+adaptations, not a verbatim or fully verified transcription of those tutorials.
+
 ## Music inspection
 
 ```sh

@@ -43,6 +43,14 @@ The recipes are **selection/authoring aids**. They do not change the authoritati
 
 Discover with `markcut recipes list --source markcut --category keyframe`. The ten cards cover camera motion (push, pullback, beat zoom, subject follow, impact), color and text, geometric mask reveal, audio swell, and cross dissolve. Each card provides its source reference, story intent, parameters, a copyable snippet and checks. Replace sample assets with authorized media; beat-zoom percentages are illustrative, not automatic beat detection. Apply existing Shot, Picture and Audio Craft workflows rather than introducing a separate editing stage.
 
+## Native audio recipes
+
+Discover with `markcut recipes list --source markcut --category audio`.
+`markcut:audio-phrase-crossfade` provides an overlapping two-stream gain example
+for a musical handoff. The keyframe category also includes Audio Swell.
+Use [Audio Craft](../references/audio-craft.md) for music selection, phrase
+alignment, measured mix and playback validation; tune all example values.
+
 ## Maintaining the registry
 
 - Add a new JSON file under `recipes/markcut/` named `<recipe-name>.json`; this file is the **single source of truth** for Markcut-owned recipe metadata. Include `name`, `title`, `category`, `description`, `parameters[]`, `durationSeconds`, and an actual compiling Markdown `snippet` (plus `view` for native map cards).

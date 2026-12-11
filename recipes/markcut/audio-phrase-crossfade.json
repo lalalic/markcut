@@ -1,0 +1,24 @@
+{
+  "name": "audio-phrase-crossfade",
+  "title": "Musical Phrase Crossfade",
+  "category": "audio",
+  "description": "Join two musical phrases or tracks with an overlapping, complementary gain envelope at a motivated transition.",
+  "use": "Music handoff, shorten a bed, bridge a story chapter or change mood without an abrupt audio seam.",
+  "durationSeconds": 6,
+  "duration": "6s",
+  "parameters": [
+    "src",
+    "startFrom",
+    "duration",
+    "volume",
+    "gain"
+  ],
+  "snippet": "## Music-Handoff\nlayout:parallel\n- image src:assets/source.jpg duration:6 fit:cover\n- audio id:music-out src:assets/music-a.wav startFrom:0 duration:6 volume:0.65 gain:[[0,1],[2.5,1],[3.5,0],[6,0]]\n- audio id:music-in src:assets/music-b.wav startFrom:0 duration:6 volume:0.65 gain:[[0,0],[2.5,0],[3.5,1],[6,1]]",
+  "notes": [
+    "Illustrative six-second local scene with a one-second overlap; audition actual phrase boundaries, beat phase and timbre and change both source offsets and envelope times. Both streams begin together; the incoming stream plays silently before the fade, so account for that pre-roll when selecting startFrom.",
+    "Linear complementary gains, not dB; lower volume or adjust envelopes based on measured source levels and rendered listening. Avoid doubled beats, clipping and speech masking; do not leave an existing root bed playing underneath this replacement.",
+    "Optional authorized whoosh/impact on an independent audio stream only when the picture motivates it; align the audible transient and verify without and with SFX.",
+    "Research inspiration: XHS https://www.xiaohongshu.com/explore/6adc400d000000002a03978a (visible comment discussion of measures, whoosh and peak alignment; tutorial audio not transcribed). The overlap and gains are Markcut engineering examples, not claimed tutorial settings.",
+    "Run markcut inspect video.md --audio, markcut verify video.md and listen to the seam in actual playback."
+  ]
+}

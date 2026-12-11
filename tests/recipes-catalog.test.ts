@@ -82,6 +82,18 @@ describe('Markcut-owned recipe catalog',()=>{
    }
   }
  });
+ it('compiles a musical phrase crossfade with independent complementary gain curves',()=>{
+  const recipe=getRecipe(native(),'markcut:audio-phrase-crossfade')!;
+  expect(recipe).toMatchObject({category:'audio',executable:true,durationSeconds:6});
+  const root=compileDescriptiveRoot(parseMarkdownDescriptive('# video\nwidth:320 height:240 fps:30\n\n'+recipe.snippet));
+  const scene=root.children[0] as any;
+  const tracks=scene.children.filter((n:any)=>n.type==='audio');
+  expect(tracks).toHaveLength(2);
+  expect(tracks.map((n:any)=>n.durationInSeconds)).toEqual([6,6]);
+  expect(tracks.map((n:any)=>n.volume)).toEqual([0.65,0.65]);
+  expect(tracks[0].gain).toEqual([[0,1],[2.5,1],[3.5,0],[6,0]]);
+  expect(tracks[1].gain).toEqual([[0,0],[2.5,0],[3.5,1],[6,1]]);
+ });
  it('supports future non-map Markcut recipes without requiring a map view',async()=>{
   const dir=await mkdtemp(join(tmpdir(),'markcut-other-recipe-'));
   try{
