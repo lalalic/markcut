@@ -6,8 +6,59 @@ Keep video.md authoritative and preserve separate source sound, narration,
 BGM, ambience and SFX. Choose sounds for narrative purpose, not quota.
 See [Sound effects](../docs/sound-effects.md) for asset syntax.
 
-Workflow: music inspection → rhythm/picture cut → baseline audio inspection →
-signal-driven mix proposal → reviewed gain → re-inspect and verify playback.
+Workflow: story/picture timing and source inspection → multi-track design →
+audio implementation → baseline audio inspection → reviewed mix → re-inspect
+and verify playback.
+
+## Mandatory multi-track design
+
+Before implementing a new soundtrack or revising a mix, design sound for every
+narrative scene in the current executable picture timeline. For a targeted
+revision, retain valid existing decisions and update the affected scenes and
+cross-scene boundaries. Plan the opening, body, turning points and ending,
+not just the loudness of a continuous music bed.
+
+- **Scene intent:** choose the intended viewer emotion, timing authority
+  (rhythm-, melody- or story-led), dominant sound and supporting sounds.
+  Design how the dominant role changes between scenes and why.
+- **Track coverage:** explicitly decide the role of narration, original
+  dialogue, other original/location sound, BGM (each cue/phrase), ambience,
+  SFX and intentional silence. For each scene, mark each role as used,
+  carried through, deliberately omitted/muted, or unavailable, with a specific
+  reason for material choices. Combined camera speech/ambience may remain one
+  physical stream; distinguish their intended roles without inventing stems.
+  Silence is an intentional mix state, not a required separate stream.
+- **Sound events:** for used sounds, decide the source or selection criteria,
+  scene-relative entry/exit, meaningful internal cues, foreground/support
+  priority, gain trajectory and relationship to overlapping sounds (e.g.
+  duck, sustain, bridge, contrast, or leave space). Where timing is not yet
+  resolved, state the cue and bind it to measured time before mix acceptance.
+  Use measured source timing rather than inventing offsets.
+- **Evidence and taste:** compare an appropriate alternative at a consequential
+  audio moment (e.g. different phrase, original sound only, a different
+  balance or intentional pause). Audition the combined audio and picture
+  where accessible. Prefer the treatment that serves the story; no mandatory
+  sound, effect, track count, music change or numeric loudness target.
+
+Keep this design in the existing `video.md`: root `instruction-sound` for
+shared soundtrack policy, scene `instruction-sound` for the seven-role
+coverage and sound hierarchy, and affected stream `instruction-sound` for
+material event, transition and mix reasons. Draft the scene decisions before
+applying sound edits; refine them against the actual authored trims, timing
+and gain. For example (illustrative reasoning, not executable mix controls):
+
+```md
+## Discovery
+instruction-sound:"Emotion: quiet surprise; story-led, dialogue leads. Narration: omitted to leave room for reaction; dialogue: retain original remark; original sound: retain footsteps after remark; BGM: carry instrumental bed, dip during words then recover on reveal; ambience: use camera room tone, no added layer; SFX: omit, genuine reaction is stronger; silence: no full mute, brief music pause before reveal."
+```
+
+Use native audio/video leaves and gain envelopes for actual sound. Do not
+create a second timeline, a new mandatory design sidecar or dummy silent
+tracks. `markcut timeline video.md` exposes the authored scene/stream
+decisions; `markcut inspect video.md --audio` supplies the actual multi-track
+JSON/SVG evidence. The SVG is derived inspection, not an editable design.
+Reconcile sound events with actual placement, overlap, trim and gain; remap
+after picture timing changes.
 
 ## Music-first or story-first
 
@@ -220,4 +271,12 @@ Resolve material diagnostics or state limitations. Run markcut verify video.md
 and inspect actual playback/MP4 when available; unavailable listening remains
 UNVERIFIED. Record evidence in the project's existing records.
 
-Record meaningful music, SFX, continuity and gain/mix choices in `instruction-sound` on the affected root, scene or stream. Verify the actual authored audio; the reason is not a gain control or a second timeline.
+Review the mandatory scene/track coverage against the executable timeline
+and decoded multi-track evidence. Reject missing design decisions, unexplained
+unused roles, unjustified blanket BGM, known speech masking, gratuitous SFX,
+flat or mismatched emotional progression when materially harmful, and
+differences between intended and actual sound. Identify the scene/time,
+observed evidence and requested correction; a technically clean mix alone is
+not an artistic pass. A justified restrained or silent treatment can win.
+Do not claim subjective listening or A/B preference when audible playback is
+unavailable; label it UNVERIFIED.
